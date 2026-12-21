@@ -38,6 +38,7 @@
       "version": "0.0.9",
       "sourceRepo": "https://github.com/tuya/TuyaOpen.git",
       "sourceBranch": "master",
+      "sourceCommit": "4ce8dd9c11e1d7b3a6e4291c5564bd6ab3824862",
       "buildApp": "apps/tuya.ai/your_chat_bot",
       "archiveType": "tar.bz2"
     },
