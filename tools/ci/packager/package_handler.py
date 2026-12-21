@@ -11,7 +11,24 @@ import hashlib
 
 
 class PackageHandler:
-    def git_clone(self, git_url, git_branch, clone_path, force_update=True):
+    def _checkout_commit(self, clone_path, git_commit):
+        try:
+            subprocess.run(
+                ["git", "-C", clone_path, "checkout", "--detach", git_commit],
+                check=True, capture_output=True, text=True
+            )
+        except subprocess.CalledProcessError:
+            subprocess.run(
+                ["git", "-C", clone_path, "fetch", "origin", git_commit],
+                check=True, capture_output=True, text=True
+            )
+            subprocess.run(
+                ["git", "-C", clone_path, "checkout", "--detach", "FETCH_HEAD"],
+                check=True, capture_output=True, text=True
+            )
+        logging.info(f"Checked out {git_commit} in {clone_path}")
+
+    def git_clone(self, git_url, git_branch, clone_path, force_update=True, git_commit=None):
         if os.path.exists(clone_path):
             if force_update:
                 logging.info(f"{clone_path} exists, updating to latest...")
@@ -28,6 +45,8 @@ class PackageHandler:
                         ["git", "-C", clone_path, "reset", "--hard", f"origin/{git_branch}"],
                         check=True, capture_output=True, text=True
                     )
+                    if git_commit:
+                        self._checkout_commit(clone_path, git_commit)
                     logging.info(f"Updated {clone_path} to latest {git_branch}")
 
                     submodule_path = os.path.join(clone_path, ".gitmodules")
@@ -56,6 +75,13 @@ class PackageHandler:
             return False
 
         logging.info(f"Clone {git_url} success")
+
+        if git_commit:
+            try:
+                self._checkout_commit(clone_path, git_commit)
+            except subprocess.CalledProcessError as e:
+                logging.error(f"Checkout commit {git_commit} failed: {e.stderr}")
+                return False
 
         submodule_path = os.path.join(clone_path, ".gitmodules")
         if os.path.exists(submodule_path):

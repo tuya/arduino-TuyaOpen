@@ -27,6 +27,7 @@ class PackagePlatform:
             self.package_info.source_branch,
             self.clone_path,
             force_update=True,
+            git_commit=getattr(self.package_info, "source_commit", None),
         ):
             return False
         logging.info(f"Clone {self.package_info.source_repo} success")

@@ -41,3 +41,5 @@
 -Wno-error
 -std=gnu99
 -Wno-old-style-declaration
+-include
+tal_compat.h

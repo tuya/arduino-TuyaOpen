@@ -74,6 +74,7 @@ def build_vendor(platform_key, platform_config, output_path):
         chip=platform_config["chip"],
         source_repo=platform_config["sourceRepo"],
         source_branch=platform_config["sourceBranch"],
+        source_commit=platform_config.get("sourceCommit"),
         output_path=output_path,
         compress_type=platform_config["archiveType"],
         build_app=platform_config.get("buildApp", "apps/tuya_cloud/switch_demo"),

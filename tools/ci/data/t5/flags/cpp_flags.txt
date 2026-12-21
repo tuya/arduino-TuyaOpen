@@ -42,3 +42,5 @@
 -Wl,-wrap,sprintf
 -Wl,-wrap,puts
 -Wl,-wrap,__assert_func
+-include
+tal_compat.h

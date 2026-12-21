@@ -84,6 +84,7 @@ jobs:
                       'chip': plat['chip'],
                       'sourceRepo': plat['sourceRepo'],
                       'sourceBranch': plat['sourceBranch'],
+                      'sourceCommit': plat.get('sourceCommit', ''),
                       'archiveType': plat.get('archiveType', 'tar.bz2'),
                   })
           if enabled:
@@ -167,9 +168,9 @@ jobs:
         uses: actions/cache@v5
         with:
           path: output/${{ matrix.toolName }}
-          key: tuyaopen-${{ matrix.platform }}-${{ matrix.sourceBranch }}-${{ github.run_id }}
+          key: tuyaopen-${{ matrix.platform }}-${{ matrix.sourceBranch }}-${{ matrix.sourceCommit }}-${{ github.run_id }}
           restore-keys: |
-            tuyaopen-${{ matrix.platform }}-${{ matrix.sourceBranch }}-
+            tuyaopen-${{ matrix.platform }}-${{ matrix.sourceBranch }}-${{ matrix.sourceCommit }}-
 
       - name: Package vendor SDK - ${{ matrix.platform }}
         run: |
