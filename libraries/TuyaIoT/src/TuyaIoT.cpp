@@ -294,7 +294,7 @@ int TuyaIoTCloudClass::remove(void)
 
 int TuyaIoTCloudClass::readBoardLicense(tuya_iot_license_t *license)
 {
-#if defined(ARDUINO_CHIP_T5)
+#if defined(ARDUINO_CHIP_T5) || defined(ARDUINO_CHIP_esp32)
     return tuya_authorize_read(license);
 #else
     return tuya_iot_license_read(license);
