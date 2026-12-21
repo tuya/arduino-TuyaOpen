@@ -57,9 +57,10 @@
       "toolName": "vendor-esp32",
       "boardName": "esp32",
       "chip": "esp32",
-      "version": "0.0.7",
+      "version": "0.0.8",
       "sourceRepo": "https://github.com/tuya/tuyaopen.git",
       "sourceBranch": "master",
+      "sourceCommit": "4ce8dd9c11e1d7b3a6e4291c5564bd6ab3824862",
       "buildApp": "apps/tuya_cloud/switch_demo",
       "archiveType": "tar.bz2"
     }

@@ -5,11 +5,12 @@ import hashlib
 
 
 class PackageInfo:
-    def __init__(self, name, version, chip, source_repo, source_branch, output_path, compress_type="tar.bz2", build_app="apps/tuya_cloud/switch_demo"):
+    def __init__(self, name, version, chip, source_repo, source_branch, output_path, compress_type="tar.bz2", build_app="apps/tuya_cloud/switch_demo", source_commit=None):
         self.name = name
         self.version = version
         self.source_repo = source_repo
         self.source_branch = source_branch
+        self.source_commit = source_commit
         self.output_path = output_path
         self.compress_type = compress_type
         self.chip = chip
@@ -28,7 +29,7 @@ class PackageInfo:
         self.package_sha256 = sha256.hexdigest()
 
     def __repr__(self):
-        fields = ["name", "version", "chip", "source_repo", "source_branch",
+        fields = ["name", "version", "chip", "source_repo", "source_branch", "source_commit",
                   "output_path", "package_name", "package_size", "package_sha256"]
         lines = [f"  {f}: {getattr(self, f)}" for f in fields]
         return "PackageInfo(\n" + "\n".join(lines) + "\n)"

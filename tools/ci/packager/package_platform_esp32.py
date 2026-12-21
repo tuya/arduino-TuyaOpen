@@ -9,6 +9,8 @@ from .package_platform import PackagePlatform
 
 
 class PackagePlatformEsp32(PackagePlatform):
+    SDK_INCLUDE_PREFIXES = ("src/", "tuyaopen-core/")
+
     def copy_from_string(self, input_str, output_lib_path):
         tmp_list = [x for x in input_str.split() if x]
         lib_fragments = sorted(set(lib for lib in tmp_list if lib.endswith(".a")))
@@ -129,23 +131,37 @@ class PackagePlatformEsp32(PackagePlatform):
             for item in compile_list if item.startswith("-I")
         ))
 
-        tuya_open_include_list = [x for x in include_list if x.startswith("src/")]
+        tuya_open_include_list = sorted(
+            x for x in include_list if x.startswith(self.SDK_INCLUDE_PREFIXES)
+        )
         with open(os.path.join(output_path, "include_tuya_open.txt"), "w") as f:
             f.write("\n".join(tuya_open_include_list) + "\n")
 
-        tuyaos_adapter_include_list = [
-            x for x in include_list if x.startswith("platform/ESP32/tuya_open_sdk/tuyaos_adapter/")
+        # The platform copy of tuya_cloud_types.h lacks legacy types such as
+        # CHAR_T; this copy must win when the headers are resolved.
+        explicit_tkl_includes = [
+            "platform/ESP32/tuya_open_sdk/tuyaos_adapter/tuyaopen/include/common",
+            "platform/ESP32/tuya_open_sdk/build/config",
+            "platform/ESP32/tuya_open_sdk/tuyaos_adapter/include",
+            "platform/ESP32/tuya_open_sdk/tuyaos_adapter/include/security",
         ]
+        tuyaos_adapter_include_list = sorted(
+            x for x in include_list
+            if x.startswith("platform/ESP32/tuya_open_sdk/tuyaos_adapter/")
+            and x not in explicit_tkl_includes
+        )
         with open(os.path.join(output_path, "include_tkl.txt"), "w") as f:
-            f.write("platform/ESP32/tuya_open_sdk/build/config\n")
-            f.write("platform/ESP32/tuya_open_sdk/tuyaos_adapter/include\n")
-            f.write("platform/ESP32/tuya_open_sdk/tuyaos_adapter/include/security\n")
+            for item in explicit_tkl_includes:
+                f.write(f"{item}\n")
             for item in tuyaos_adapter_include_list:
                 f.write(f"{item}\n")
 
-        vendor_include_list = [x for x in include_list if x.startswith("platform/ESP32/esp-idf/")]
+        vendor_include_list = sorted(
+            x for x in include_list if x.startswith("platform/ESP32/esp-idf/")
+        )
         with open(os.path.join(output_path, "include_vendor.txt"), "w") as f:
             f.write("\n".join(vendor_include_list) + "\n")
+        return True
 
     def copy_assets(self, output_tmp_path):
         build_ninja_path = os.path.join(
