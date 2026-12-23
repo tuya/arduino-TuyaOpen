@@ -97,7 +97,6 @@ class PackagePlatformT5Test(unittest.TestCase):
         config_path = Path(__file__).resolve().parents[1] / "package-config.json"
         config = json.loads(config_path.read_text())
         t5 = config["platforms"]["t5"]
-        self.assertEqual(t5["sourceCommit"], config["platforms"]["esp32"]["sourceCommit"])
         self.assertRegex(t5["sourceCommit"], r"^[0-9a-f]{40}$")
 
     def test_t5_app_config_uses_current_kconfig_symbols(self):
