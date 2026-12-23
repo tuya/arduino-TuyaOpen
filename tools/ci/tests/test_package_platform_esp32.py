@@ -64,6 +64,8 @@ class PackagePlatformEsp32IncludeTest(unittest.TestCase):
             self.assertEqual(
                 tkl_lines,
                 [
+                    "platform/ESP32/esp-idf/components/lwip/include",
+                    "platform/ESP32/esp-idf/components/lwip/lwip/src/include",
                     "platform/ESP32/tuya_open_sdk/tuyaos_adapter/tuyaopen/include/common",
                     "platform/ESP32/tuya_open_sdk/build/config",
                     "platform/ESP32/tuya_open_sdk/tuyaos_adapter/include",
@@ -73,7 +75,13 @@ class PackagePlatformEsp32IncludeTest(unittest.TestCase):
             )
 
             vendor_lines = (output_path / "include_vendor.txt").read_text().splitlines()
-            self.assertEqual(vendor_lines, ["platform/ESP32/esp-idf/components/foo/include"])
+            self.assertEqual(
+                vendor_lines,
+                [
+                    "platform/ESP32/esp-idf/components/foo/include",
+                    "platform/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/include/freertos",
+                ],
+            )
 
     def test_esp32_compile_flags_force_include_tal_compat(self):
         flags_dir = Path(__file__).resolve().parents[1] / "data" / "esp32" / "flags"
@@ -87,7 +95,7 @@ class PackagePlatformEsp32IncludeTest(unittest.TestCase):
         config = json.loads(config_path.read_text())
         esp32 = config["platforms"]["esp32"]
         self.assertTrue(esp32["enabled"])
-        self.assertEqual(esp32["version"], "0.0.8")
+        self.assertEqual(esp32["version"], "0.0.9")
         self.assertRegex(esp32["sourceCommit"], r"^[0-9a-f]{40}$")
 
 
