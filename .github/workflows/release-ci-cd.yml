@@ -340,13 +340,36 @@ jobs:
             $rel.Substring($repoRoot.Length + 1)
           }
 
+          $baseSketch = "libraries/AIcomponents/examples/00_IoT_SimpleExample/00_IoT_SimpleExample.ino"
+          $esp32Libraries = @(
+            "BLE",
+            "DNSServer",
+            "HTTPClient",
+            "Log",
+            "MQTTClient",
+            "SPI",
+            "Ticker",
+            "TuyaIoT",
+            "WiFi",
+            "Wire"
+          )
+
           $matrix = @()
           foreach ($board in ($boardChipMap.Keys | Sort-Object)) {
             $chip = $boardChipMap[$board]
             if ($chip -eq "T5") {
               $sketches = $allSketches -join ";"
+            } elseif ($chip -eq "esp32") {
+              $selectedSketches = @($baseSketch)
+              foreach ($sketch in $allSketches) {
+                $parts = $sketch -split '/'
+                if ($parts.Length -gt 2 -and $parts[0] -eq "libraries" -and $esp32Libraries -contains $parts[1]) {
+                  $selectedSketches += $sketch
+                }
+              }
+              $sketches = $selectedSketches -join ";"
             } else {
-              $sketches = "libraries/AIcomponents/examples/00_IoT_SimpleExample/00_IoT_SimpleExample.ino"
+              $sketches = $baseSketch
             }
             $matrix += @{ board = $board; sketches = $sketches }
           }

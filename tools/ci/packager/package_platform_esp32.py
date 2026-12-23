@@ -145,20 +145,34 @@ class PackagePlatformEsp32(PackagePlatform):
             "platform/ESP32/tuya_open_sdk/tuyaos_adapter/include",
             "platform/ESP32/tuya_open_sdk/tuyaos_adapter/include/security",
         ]
+        # ESP-IDF's lwIP wrapper and the real lwIP headers must be found before
+        # tuyaos_adapter's sockets.h wrapper, otherwise the same BSD wrappers
+        # are defined twice.
+        lwip_priority_includes = [
+            "platform/ESP32/esp-idf/components/lwip/include",
+            "platform/ESP32/esp-idf/components/lwip/lwip/src/include",
+        ]
         tuyaos_adapter_include_list = sorted(
             x for x in include_list
             if x.startswith("platform/ESP32/tuya_open_sdk/tuyaos_adapter/")
             and x not in explicit_tkl_includes
         )
         with open(os.path.join(output_path, "include_tkl.txt"), "w") as f:
-            for item in explicit_tkl_includes:
+            for item in lwip_priority_includes + explicit_tkl_includes:
                 f.write(f"{item}\n")
             for item in tuyaos_adapter_include_list:
                 f.write(f"{item}\n")
 
-        vendor_include_list = sorted(
-            x for x in include_list if x.startswith("platform/ESP32/esp-idf/")
-        )
+        # Some common Arduino libraries use the legacy flat FreeRTOS include
+        # names. ESP-IDF exposes them under the freertos/ prefix.
+        explicit_vendor_includes = [
+            "platform/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/include/freertos",
+        ]
+        vendor_include_list = sorted(set(
+            explicit_vendor_includes + [
+                x for x in include_list if x.startswith("platform/ESP32/esp-idf/")
+            ]
+        ))
         with open(os.path.join(output_path, "include_vendor.txt"), "w") as f:
             f.write("\n".join(vendor_include_list) + "\n")
         return True
