@@ -21,7 +21,7 @@ void delay(unsigned long ms)
 
 void delayMicroseconds(unsigned int us)
 {
-    // Note: tuya open sdk not support delayMicroseconds
+    // Note: tuya open sdk does not support delayMicroseconds
     unsigned int ms = ((us / 1000) == 0) ? 1 : (us / 1000);
 
     tal_system_sleep((uint32_t)ms);

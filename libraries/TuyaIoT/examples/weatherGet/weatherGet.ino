@@ -309,7 +309,7 @@ void weatherGetDemo(void)
 
         int              number = 7;
         std::vector<int> weatherV, tempV, humiV, uviV, mbarV;
-        // temp, pressure not support forecast in Mainland China
+        // temp, pressure not supported in the forecast for Mainland China
         // please use getForecastConditionsCN() to get forecast weather in Mainland China
         rt = TuyaWeather.getForecastConditions(number, weatherV, tempV, humiV, uviV, mbarV);
         if (OPRT_OK != rt) {

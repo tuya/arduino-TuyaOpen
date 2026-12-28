@@ -603,14 +603,14 @@ int TuyaIoTWeatherClass::getForecastConditions(int number, std::vector<int>& wea
       if (item) {
         temp.push_back(item->valueint);
       } else {
-        temp.push_back(0); // Not support forecast temperature in Mainland China
+        temp.push_back(0); // Forecast temperature is not supported in Mainland China
       }
 
       item = cJSON_GetObjectItem(dataObj, String("w.pressure." + String(i)).c_str());
       if (item) {
         mbar.push_back(item->valueint);
       } else {
-        mbar.push_back(0); // Not support forecast atmospheric pressure in Mainland China
+        mbar.push_back(0); // Forecast atmospheric pressure is not supported in Mainland China
       }
 
       item = cJSON_GetObjectItem(dataObj, String("w.humidity." + String(i)).c_str());
