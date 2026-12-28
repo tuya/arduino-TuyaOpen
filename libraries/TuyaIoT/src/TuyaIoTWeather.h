@@ -105,7 +105,7 @@ public:
 
   // Get forecast weather conditions
   int getForecastConditions(int number, std::vector<int>& weather, std::vector<int>& temp, std::vector<int>& humi, std::vector<int>& uvi, std::vector<int>& mbar);
-  int getForecastConditionsCN(int number, std::vector<int>& weather, std::vector<int>& humi, std::vector<int>& uvi); // Temp, pressure not support forecast in Mainland China
+  int getForecastConditionsCN(int number, std::vector<int>& weather, std::vector<int>& humi, std::vector<int>& uvi); // Temp, pressure not supported in the forecast for Mainland China
 
   int getForecastWind(int number, std::vector<String>& windDir, std::vector<String>& windSpeed);
 
