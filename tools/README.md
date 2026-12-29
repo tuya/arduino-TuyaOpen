@@ -51,7 +51,7 @@ arduino-cli compile -b tuya_open:tuya_open:WAVESHARE_ESP32S3_AMOLED_18 libraries
 
 [BoardCheck](../libraries/Peripherals/examples/BoardCheck/BoardCheck.ino) 供串口和外设自检。串口监视器使用 115200，检查板名、灯和按键。星智应显示黑白棋盘，微雪应显示彩条并在触摸时打印坐标。微雪的 SD 片选为扩展 IO，不能直接用 GPIO0 代替。屏幕测试由该示例显式初始化，应用可按需参考。
 
-没有直连 LED 的板型用 0xFF 表示不可用。可寻址 RGB 灯需要对应协议，普通 digitalWrite 不能控制颜色。核心不会自动初始化 PMIC、屏幕、摄像头、音频、离线语音模型或扩展 IO。C2 依照上游 TKL_Kconfig 为 Wi-Fi 保留堆空间，未链接蓝牙。当前 ESP SDK 链接器提示 mkdir、opendir、readdir、closedir 缺少实现，分区菜单不提供通用文件系统挂载。
+没有直连 LED 的板型用 0xFF 表示不可用。可寻址 RGB 灯需要对应协议，普通 digitalWrite 不能控制颜色。核心不会自动初始化 PMIC、屏幕、摄像头、音频、离线语音模型或扩展 IO。C2 依照上游 TKL_Kconfig 为 Wi-Fi 保留堆空间，未链接蓝牙。ESP 分区菜单用于设置 Flash 和 OTA 布局，不会自动挂载文件系统。
 
 暂未加入的 ESP 目标包括依赖协处理器的 P4-C6 和有特殊供电或串口要求的 XTEINK 系列。T2、T3、T5、TUYA_T5AI_BOARD、TUYA_T5AI_CORE、XH_WB5E 和 LN882H 保留原入口。
 
@@ -103,7 +103,7 @@ arduino-cli compile --fqbn tuya_open:tuya_open:SEEED_ESP32S3_XIAO_SENSE librarie
 
 ### ESP 串口上传与数据保留
 
-ESP32、C2、C3、C6 和 S3 共用 vendor-esp32 0.0.11 的 `tyutool_cli` 写入固件。Arduino 会自动选择对应的工具，无需手动安装。请同时更新核心与 vendor 包。每次生成 `*_QIO.bin` 时，构建目录会写入同名 JSON，记录板型、芯片、Flash、S3 的 PSRAM 与控制台以及完整镜像的 SHA-256。单独调用 Arduino CLI 上传时请保留这两个文件，选择与编译时一致的板卡和存储配置。缺少清单、文件损坏或配置变更时请重新编译。
+ESP32、C2、C3、C6 和 S3 共用 vendor-esp32 0.0.12 的 `tyutool_cli` 写入固件。Arduino 会自动选择对应的工具，无需手动安装。请同时更新核心与 vendor 包。每次生成 `*_QIO.bin` 时，构建目录会写入同名 JSON，记录板型、芯片、Flash、S3 的 PSRAM 与控制台以及完整镜像的 SHA-256。单独调用 Arduino CLI 上传时请保留这两个文件，选择与编译时一致的板卡和存储配置。缺少清单、文件损坏或配置变更时请重新编译。
 
 esptool 负责构建镜像及上传前的只读检查。TyuTool 负责两种模式的写入和写后校验。写入失败直接报错，不切换工具、不自动重试。
 
@@ -263,7 +263,7 @@ Linux x86-64 默认自动下载构建工具和输入。离线打包可指定下�
 
 ### ESP 文件系统限制
 
-当前固定 SDK 的经典 ESP32、C2、C3、C6 关闭了 VFS I/O。C 系列可能在链接时提示 mkdir、opendir、readdir 和 closedir 没有实现。请勿依赖这些目录操作。S3 六套配置启用了 VFS I/O 和目录支持，仍需实测挂载的文件系统。Flash 容量及 OTA 分区的选择不依赖这些目录操作。不能只在草图里补定义 CONFIG_VFS_SUPPORT_IO，需重编配套的 SDK 组件并验证内存及文件读写。
+ESP32 0.0.12、C2/C3/C6 0.0.2 在打包时启用 ESP-IDF 的 VFS I/O 和目录支持。S3 沿用已有配置。五个目标都会检查生成的 sdkconfig.h，并确认 libvfs.a 提供 `mkdir`、`opendir`、`readdir`、`closedir`。请同步更新核心和 Vendor，无需在草图定义 SDK 宏。目录操作需要已经注册并挂载的文件系统，仍需在目标板上验证介质、挂载路径及实际读写。
 
 ### 维护 ESP 烧录工具
 
@@ -282,6 +282,6 @@ Linux x86-64 默认自动下载构建工具和输入。离线打包可指定下�
 - Wire 支持主机，默认引脚使用 `Wire.begin()`。动态选脚可使用 `Wire.begin(sda, scl, 400000)`。LN882H 保留 SDK 固定引脚。重复起始条件取决于底层驱动。发送缓冲溢出后 `endTransmission()` 返回 1，不发送不完整命令。
 - `SPI.transfer(buf, len)` 会把收到的字节写回缓冲区。循环发送同一内容时每次都要准备新的发送数据。LN882H 0.0.3 仅发送。XH WB5E 的默认 SPI 时钟脚未确认，SCK 为 0xFF。微雪 AMOLED 的 SS 为 0xFF，SD 片选需使用扩展 IO。
 - TUYA_T5AI_BOARD 与 TUYA_T5AI_CORE 额外提供 Serial1 和 Serial2。使用前核对板载外设和 SDK 日志是否占用串口。Serial.flush() 仍缺少统一的发送完成通知。
-- Adafruit BusIO 1.17.4 的 ARM 分支访问寄存器。当前只在 ESP 系列启用它的发布检查。ARM 平台需要上游选用通用 GPIO 路径，避免给寄存器宏提供无效地址。
+- 使用库管理器原版 Adafruit BusIO 1.17.4 和 RTClib 2.1.4 即可。ARM 核心选择 BusIO 的通用 GPIO 路径，无需修改第三方库。使用硬件 SPI 时仍需确认板级引脚和收发能力。
 
 仓库内部测试位于 `tools/ci`，不会进入用户安装包。在仓库内参阅 [测试说明](https://github.com/tuya/arduino-TuyaOpen/tree/main/tools/ci)。

@@ -22,11 +22,10 @@ class Acceptance(unittest.TestCase):
     def test_ecosystem_coverage_and_versions(self):
         boards = {j["board"] for j in compile_matrix()["include"] if j["ecosystem"]}
         self.assertEqual(set(ecosystem.EXAMPLES), boards)
-        for board, (library, _) in ecosystem.EXAMPLES.items():
-            available = set(ecosystem.LIBRARIES)
-            if board.startswith("esp32"):
-                available.update(ecosystem.ESP_LIBRARIES)
-            self.assertIn(library, available)
+        for library, _ in [*ecosystem.EXAMPLES.values(), *ecosystem.BUSIO_EXAMPLES]:
+            self.assertIn(library, ecosystem.LIBRARIES)
+        self.assertEqual(set(ecosystem.BUSIO_EXAMPLES), {
+            ("Adafruit BusIO", "i2c_readwrite"), ("Adafruit BusIO", "spi_readwrite")})
         self.assertEqual(ecosystem.version_key("2.8"), ecosystem.version_key("2.8.0"))
         self.assertNotEqual(ecosystem.version_key("2.8.1"), ecosystem.version_key("2.8.0"))
 

@@ -171,6 +171,9 @@ jobs:
           python-version: "3.11"
       - name: Build and check ESP TyuTool
         run: python tools/ci/tyutool/build.py uploaders
+      - name: Verify packaged macOS tools
+        if: runner.os == 'macOS'
+        run: python -m tools.ci.tyutool.verify_macos uploaders "${{ matrix.os }}"
       - uses: actions/upload-artifact@v5
         with:
           name: tyutool-${{ matrix.os }}

@@ -13,10 +13,11 @@ LIBRARIES = {
     "OneButton": "2.6.1", "TinyGPSPlus": "1.0.3", "NTPClient": "3.2.1",
     "Adafruit Unified Sensor": "1.1.15", "CRC32": "2.0.1",
     "ArduinoHttpClient": "0.6.1", "StreamUtils": "1.9.2",
+    "Adafruit BusIO": "1.17.4", "RTClib": "2.1.4",
 }
-ESP_LIBRARIES = {"Adafruit BusIO": "1.17.4", "RTClib": "2.1.4"}
+BUSIO_EXAMPLES = (("Adafruit BusIO", "i2c_readwrite"), ("Adafruit BusIO", "spi_readwrite"))
 # Exercise a different upstream sketch on each platform in addition to the
-# shared integration sketch. BusIO's ARM fast GPIO path requires port registers.
+# shared integration sketch.
 EXAMPLES = {
     "t2": ("Bounce2", "bounce_basic"),
     "t3": ("OneButton", "FunctionalButton"),
@@ -49,8 +50,6 @@ def main():
     if args.config_file:
         cli += ["--config-file", args.config_file]
     pins = dict(LIBRARIES)
-    if any(b.startswith("esp32") for b in boards):
-        pins.update(ESP_LIBRARIES)
     if args.install:
         subprocess.run(cli + ["lib", "update-index"], check=True)
         subprocess.run(cli + ["lib", "install"] + [f"{n}@{v}" for n, v in pins.items()], check=True)
@@ -61,9 +60,7 @@ def main():
             parser.error(f"Expected {name}@{version}. Use --install in an isolated CLI environment.")
     results = []
     for board in boards:
-        examples = [EXAMPLES[board]]
-        if board.startswith("esp32"):
-            examples.append(("Adafruit BusIO", "i2c_readwrite"))
+        examples = [EXAMPLES[board], *BUSIO_EXAMPLES]
         sketches = [ROOT / "sketches/Ecosystem"]
         sketches += [Path(installed[n]["install_dir"]) / "examples" / example for n, example in examples]
         for sketch in sketches:

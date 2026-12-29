@@ -18,25 +18,31 @@
 #include <Adafruit_Sensor.h>
 #include <CRC32.h>
 #include <StreamUtils.h>
+#include <Adafruit_SPIDevice.h>
+#include <RTClib.h>
 
 #if !defined(ARDUINO_ARCH_TUYA_OPEN) || !defined(TUYA_HAS_IOT)
 #error Missing Arduino architecture or IoT capability
 #endif
 
-WiFiClient   tcp;
-WiFiUDP      udp;
-PubSubClient mqtt(tcp);
-HttpClient   http(tcp, "localhost", 80);
-NTPClient    ntp(udp);
-TinyGPSPlus  gps;
-Bounce       button;
-OneButton    click;
+WiFiClient         tcp;
+WiFiUDP            udp;
+PubSubClient       mqtt(tcp);
+HttpClient         http(tcp, "localhost", 80);
+NTPClient          ntp(udp);
+TinyGPSPlus        gps;
+Bounce             button;
+OneButton          click;
+RTC_DS3231         rtc;
+Adafruit_SPIDevice spiDevice(SS);
 
 void setup()
 {
     Serial.begin(115200);
     JsonDocument doc;
     doc["pins"]   = MOSI + MISO + SCK + SS;
+    doc["rtc"]    = rtc.begin();
+    doc["spi"]    = spiDevice.begin();
     doc["irq"]    = digitalPinToInterrupt(1);
     doc["crc"]    = CRC32::calculate("123456789", 9);
     doc["sensor"] = sizeof(sensors_event_t);

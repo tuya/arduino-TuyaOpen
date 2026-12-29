@@ -17,7 +17,7 @@ recipe.preproc.macros="{compiler.cmd.cpp}" {compiler.flags.cpp} {preproc.macros.
 recipe.c.o.pattern="{compiler.cmd.c}" {compiler.flags.c} {appBuild.flags} -DARDUINO={runtime.ide.version} -DARDUINO_ARCH_{build.arch} -DARDUINO_TUYA_OPEN -DTUYA_HAS_IOT=1 -DARDUINO_{build.board} -DARDUINO_CHIP_{build.chip} -DBOARD_NAME="{build.board}" {compiler.includes} {includes} "{source_file}" -o "{object_file}"
 
 ## Compile cpp files
-recipe.cpp.o.pattern="{compiler.cmd.cpp}" {compiler.flags.cpp} {appBuild.flags} -DARDUINO={runtime.ide.version} -DARDUINO_ARCH_{build.arch} -DARDUINO_TUYA_OPEN -DTUYA_HAS_IOT=1 -DARDUINO_{build.board} -DARDUINO_CHIP_{build.chip} -DBOARD_NAME="{build.board}" {compiler.includes} {includes} "{source_file}" -o "{object_file}"
+recipe.cpp.o.pattern="{compiler.cmd.cpp}" {compiler.flags.cpp} {appBuild.flags} -DARDUINO={runtime.ide.version} -DARDUINO_ARCH_{build.arch} -DARDUINO_TUYA_OPEN -DTUYA_HAS_IOT=1 -DARDUINO_{build.board} -DARDUINO_CHIP_{build.chip} -DBOARD_NAME="{build.board}" {compiler.includes} {includes} -include "{build.core.path}/BusIOCompat.h" "{source_file}" -o "{object_file}"
 
 ## Compile S files
 recipe.S.o.pattern="{compiler.cmd.S}" {compiler.flags.S} {appBuild.flags} -DARDUINO={runtime.ide.version} -DARDUINO_ARCH_{build.arch} -DARDUINO_TUYA_OPEN -DTUYA_HAS_IOT=1 -DARDUINO_{build.board} -DARDUINO_CHIP_{build.chip} -DBOARD_NAME="{build.board}" {compiler.includes} {includes} "{source_file}" -o "{object_file}"

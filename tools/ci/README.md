@@ -18,6 +18,8 @@ python3 tools/ci/compile_matrix.py
 推送到独立分支 `ci/phase3-acceptance` 会触发 [候选验收](../../.github/workflows/candidate.yml)。每个提交独立验收，修复提交不会取消上一轮未结束的板型。流程只读取仓库和已发布索引，候选版本 1.4.11 仅用于隔离测试。流程不创建标签、Release 或更新公开索引。
 
 - 编译验收使用 Linux 和 Windows 的 TyuTool，清单带有 compile_only 标记，正式发布流程会拒绝该清单。发布时仍须构建含 macOS 两种架构在内的四套工具。九个 Vendor 和 Arduino Core 从独立工作目录打包。T2、T3、LN882H 使用固定哈希的已发布 SDK 重新归档，T5 从固定 SDK 重编选定组件，五个 ESP 目标使用源码构建。
+- [macOS 工具验收](../../.github/workflows/macos-tyutool.yml) 在相关文件变更时独立运行，覆盖 Apple Silicon 和 Intel。与正式发布共用构建、目录安装、架构检查和版本命令。五个芯片的命令测试使用不存在的串口，不能代替硬件烧录。候选包仍仅用于编译。
+- ESP32、C2、C3、C6 通过 `tos.py build --prepare-only` 取得 SDK 固定的平台版本，在打包工作区启用 VFS，构建结束恢复配置。所有 ESP 配置检查生成的头文件和 libvfs.a 内的四个目录函数。Linux 打包环境需提供 GNU nm。
 - stage 校验所有归档的大小和 SHA-256，生成临时索引。下载 candidate 制品后需将候选归档放入 CLI 的 staging/packages，再添加本地索引。索引内候选 URL 没有公开发布。
 - Windows 板型任务从 CLI 安装目录编译示例，BoardSelfTest 使用仓库内的测试草图。每个编译项必须返回成功并生成非空 QIO 固件。logs-板型制品保留各项日志、results.json 和适用的生态库结果。
 
@@ -33,9 +35,9 @@ python3 tools/ci/ecosystem.py --config-file /path/to/arduino-cli.yaml --install 
 
 使用 `--board esp32s3` 可限定单个平台，参数可重复。库已安装时去掉 `--install`，版本不一致会直接失败。每项使用独立临时构建目录，编译或链接失败、缺少最终 QIO 固件、固件为空都会使进程返回非零。报告中的字节数指 QIO 文件大小，包含引导及分区布局开销。
 
-- 每个平台编译一个十库组合草图和一个上游示例。五个 ESP 平台额外编译 BusIO 的 i2c_readwrite。具体版本及示例见 [ecosystem.py](ecosystem.py)。
+- 九个平台分别编译十二库组合草图、一个上游示例，以及 BusIO 的 i2c_readwrite 和 spi_readwrite。具体版本及示例见 [ecosystem.py](ecosystem.py)。
 - OneButton 的 SimpleOneButton 仅为部分架构提供 PIN_INPUT 和 PIN_LED。使用同库的 FunctionalButton 做跨平台验证，实际接线按板型调整。
-- Adafruit BusIO 1.17.4 在 ARM 平台启用了寄存器访问。建议上游识别 ARDUINO_ARCH_TUYA_OPEN，使用通用 GPIO 路径。发布检查不改写第三方库。
+- Adafruit BusIO 和 RTClib 使用库管理器原版。编译成功不保证外设接线、应答或时序正确。
 - 发布 CI 在每个板型都编译 00_IoT_SimpleExample 和 BoardSelfTest。存储菜单组合另用基础 IoT 示例检查。测试固件只通过显式命令启动外设检查。
 
 ## 实验室验收
@@ -68,6 +70,8 @@ python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi -
 3. 使用陪测 MCU 检查中断计数、PWM 波形、串口回环及 I²C 重复起始。摄像头使用 CameraRestart 连续开关 100 次，并检查实际画面、音频录播和剩余堆空间。
 4. 隔离测试账号和热点，另测配网、DP 上报与下发、断网恢复。升级测试需要两版有明显标识的固件，检查切槽、保留数据及断电恢复。以上需要单独的实验室条件，当前流水线不宣称已经验证。
 
-### BusIO 上游适配验证
+### BusIO 兼容处理
 
-[最小差异](compat/Adafruit_BusIO-1.17.4.patch) 供维护者向上游提议。仅在独立的测试库副本中验证过。该修改让 BusIO 在本架构使用已有的通用 GPIO 路径，四种 ARM 芯片均能编译 i2c_readwrite。当前 Library Manager 原包仍有上述限制。脚本不会自动应用补丁，补丁也不随核心包分发。
+库发现完成后，C++ 编译命令预包含 `BusIOCompat.h`。仅当 ARM 构建能找到 SPI 和 Adafruit_SPIDevice 时才加载它们。Arduino 和 SPI 按真实目标加载，随后仅在读取 BusIO 头文件期间保存、隐藏并恢复 `__arm__`，让 1.17.4 使用通用 GPIO。草图、BusIO 源码和依赖库由此使用相同的类布局。无需修改用户库或提供虚假的寄存器地址。
+
+[上游建议补丁](compat/Adafruit_BusIO-1.17.4.patch) 不参与安装、构建或分发。后续若上游支持 `ARDUINO_ARCH_TUYA_OPEN`，更新版本时应同时验证新旧版本，再评估移除兼容头。

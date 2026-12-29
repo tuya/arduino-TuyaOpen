@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 
+from contextlib import contextmanager
 import logging
+import re
 import os
 import shutil
 import json
@@ -17,6 +19,35 @@ RELEASE_HOSTS = ("linux", "windows", "mac/arm64", "mac/x86_64")
 COMPILE_HOSTS = ("linux", "windows")
 
 
+@contextmanager
+def vfs_config(defaults):
+    """Enable VFS in the private platform checkout before ESP-IDF builds its archives."""
+    original = defaults.read_bytes()
+    config = original.decode("utf-8")
+    disabled = "# CONFIG_VFS_SUPPORT_IO is not set"
+    if config.splitlines().count(disabled) != 1 or "CONFIG_VFS_SUPPORT_DIR" in config:
+        raise ValueError(f"Unexpected VFS defaults in {defaults}")
+    try:
+        defaults.write_text(config.replace(disabled, "CONFIG_VFS_SUPPORT_IO=y\nCONFIG_VFS_SUPPORT_DIR=y"))
+        yield
+    finally:
+        defaults.write_bytes(original)
+
+
+def verify_vfs(header, library):
+    config = header.read_text()
+    for key in ("CONFIG_VFS_SUPPORT_IO", "CONFIG_VFS_SUPPORT_DIR"):
+        if not re.search(rf"^#define\s+{key}\s+1\b", config, re.M):
+            raise ValueError(f"Missing {key} in {header}")
+    # The TKL calls POSIX names. Check that libvfs provides them directly,
+    # so the linker cannot silently fall back to newlib's ENOSYS stubs.
+    symbols = subprocess.check_output(["nm", "-g", "--defined-only", library], text=True)
+    defined = set(re.findall(r"^\S+ T (\w+)$", symbols, re.M))
+    missing = {"mkdir", "opendir", "readdir", "closedir"} - defined
+    if missing:
+        raise ValueError(f"Missing VFS functions in {library}: {sorted(missing)}")
+
+
 def install_tyutool(source, tools, *, hosts=RELEASE_HOSTS):
     for host in hosts:
         folder = source / host
@@ -27,6 +58,15 @@ def install_tyutool(source, tools, *, hosts=RELEASE_HOSTS):
             shutil.copy2(folder / name, tools / host / name)
         # GitHub artifact downloads do not preserve executable bits.
         (tools / host / binary).chmod(0o755)
+
+
+def install_esp_tools(source, bundle, tools, *, hosts=RELEASE_HOSTS):
+    shutil.copytree(source, tools,
+                    ignore=shutil.ignore_patterns("espefuse*", "espsecure*", "esp_rfc2217_server*"))
+    for host in RELEASE_HOSTS:
+        binary = tools / host / ("esptool.exe" if host == "windows" else "esptool")
+        binary.chmod(0o755)
+    install_tyutool(bundle, tools, hosts=hosts)
 
 
 class PackagePlatformEsp32(PackagePlatform):
@@ -230,6 +270,7 @@ class PackagePlatformEsp32(PackagePlatform):
             shutil.rmtree(output_lib_path)
         os.makedirs(output_lib_path)
         self.copy_from_string(link_info, output_lib_path)
+        verify_vfs(Path(build_ninja_path).parent / "config/sdkconfig.h", Path(output_lib_path, "libvfs.a"))
 
         link_path = ""
         with open(build_ninja_path, "r") as f:
@@ -274,9 +315,8 @@ class PackagePlatformEsp32(PackagePlatform):
         # One copy of esptool for the entire platform, supplied by vendor-esp32.
         tools = Path(output_tmp_path, "packager-tools")
         if chip == "esp32":
-            shutil.copytree(Path(self.data_path, "packager-tools"), tools,
-                            ignore=shutil.ignore_patterns("espefuse*", "espsecure*", "esp_rfc2217_server*"))
-            install_tyutool(self.tyutool_dir, tools, hosts=self.uploader_hosts)
+            install_esp_tools(Path(self.data_path, "packager-tools"), self.tyutool_dir, tools,
+                              hosts=self.uploader_hosts)
         tools.mkdir(exist_ok=True)
         self.prepare_images(tools)
         return self.copy_tuya_open(output_tmp_path, archive=archive)
@@ -332,7 +372,14 @@ class PackagePlatformEsp32(PackagePlatform):
             shutil.rmtree(output)
         output.mkdir(parents=True)
         if self.package_info.chip != "esp32s3":
-            return self.build_and_copy(output)
+            # Have tos.py fetch the platform revision pinned by this SDK.
+            # No firmware is compiled until the IDF defaults have been set.
+            ini = os.path.join(self.config_path, "app_default.config")
+            if not self.set_platform_ini(ini) or not self.build_platform(prepare_only=True):
+                return False
+            defaults = Path(self.vendor_path, "tuya_open_sdk", f"sdkconfig_{self.package_info.chip}")
+            with vfs_config(defaults):
+                return self.build_and_copy(output)
 
         for ram, console in self.profiles:
             logging.info("Building S3 with %s PSRAM and %s console", ram, console)

@@ -3,28 +3,63 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from packager.package_platform_esp32 import PackagePlatformEsp32, install_tyutool
+from packager.package_platform_esp32 import PackagePlatformEsp32, install_esp_tools, install_tyutool, vfs_config, verify_vfs
 
 
 class PackagePlatformEsp32IncludeTest(unittest.TestCase):
+    def test_vfs_defaults_restored_after_failed_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            defaults = Path(tmp, "sdkconfig_esp32c2")
+            original = b"CONFIG_OTHER=y\n# CONFIG_VFS_SUPPORT_IO is not set\n"
+            defaults.write_bytes(original)
+            with self.assertRaises(RuntimeError):
+                with vfs_config(defaults):
+                    self.assertIn("CONFIG_VFS_SUPPORT_IO=y", defaults.read_text())
+                    self.assertIn("CONFIG_VFS_SUPPORT_DIR=y", defaults.read_text())
+                    raise RuntimeError("failed build")
+            self.assertEqual(defaults.read_bytes(), original)
+            for bad in ("", original.decode() * 2, "CONFIG_VFS_SUPPORT_IO=y"):
+                defaults.write_text(bad)
+                with self.assertRaises(ValueError), vfs_config(defaults):
+                    self.fail("Unexpected upstream defaults")
+
+    @patch("subprocess.check_output")
+    def test_vfs_requires_config_and_real_directory_symbols(self, nm):
+        with tempfile.TemporaryDirectory() as tmp:
+            header = Path(tmp, "sdkconfig.h")
+            header.write_text("#define CONFIG_VFS_SUPPORT_IO 1\n")
+            lib = Path(tmp, "libvfs.a")
+            with self.assertRaisesRegex(ValueError, "SUPPORT_DIR"):
+                verify_vfs(header, lib)
+            header.write_text(header.read_text() + "#define CONFIG_VFS_SUPPORT_DIR 1\n")
+            nm.return_value = "0000 T mkdir\n0000 T opendir\n0000 T readdir\n0000 T esp_vfs_closedir\n"
+            with self.assertRaisesRegex(ValueError, "closedir"):
+                verify_vfs(header, lib)
+            nm.return_value += "0000 T closedir\n"
+            verify_vfs(header, lib)
+
     def test_release_requires_all_tyutool_hosts_and_restores_permissions(self):
         with tempfile.TemporaryDirectory() as tmp:
             bundle, tools = Path(tmp, "uploaders"), Path(tmp, "packager-tools")
             for host in ("linux", "windows", "mac/arm64", "mac/x86_64"):
-                (tools / host).mkdir(parents=True)
+                folder = Path(tmp, "input", host)
+                folder.mkdir(parents=True)
+                (folder / ("esptool.exe" if host == "windows" else "esptool")).write_bytes(b"exe")
                 (bundle / host).mkdir(parents=True)
                 name = "tyutool_cli.exe" if host == "windows" else "tyutool_cli"
                 for file in (name, "tyutool-LICENSE.txt", "tyutool-NOTICE.txt"):
                     (bundle / host / file).write_text(host)
-            install_tyutool(bundle, tools)
+            install_esp_tools(Path(tmp, "input"), bundle, tools)
             self.assertEqual((tools / "windows/tyutool_cli.exe").read_text(), "windows")
             for host in ("linux", "mac/arm64", "mac/x86_64"):
                 self.assertTrue(os.access(tools / host / "tyutool_cli", os.X_OK))
+                self.assertTrue(os.access(tools / host / "esptool", os.X_OK))
             (bundle / "mac/arm64/tyutool_cli").unlink()
             with self.assertRaises(FileNotFoundError):
                 install_tyutool(bundle, tools)
@@ -128,7 +163,7 @@ class PackagePlatformEsp32IncludeTest(unittest.TestCase):
         config = json.loads(config_path.read_text())
         esp32 = config["platforms"]["esp32"]
         self.assertTrue(esp32["enabled"])
-        self.assertEqual(esp32["version"], "0.0.11")
+        self.assertEqual(esp32["version"], "0.0.12")
         self.assertRegex(esp32["sourceCommit"], r"^[0-9a-f]{40}$")
 
 

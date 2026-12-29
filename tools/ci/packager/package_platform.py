@@ -65,7 +65,7 @@ class PackagePlatform:
         logging.info(f"Copy {ini_file} to {app_ini_file}")
         return True
 
-    def build_platform(self):
+    def build_platform(self, *, prepare_only=False):
         tos = os.path.join(self.clone_path, "tos.py")
         if not os.path.exists(tos):
             logging.error(f"tos.py not found: {tos}")
@@ -89,9 +89,10 @@ class PackagePlatform:
                     "-c",
                     'source "$1/export.sh" || exit $?; '
                     '"$OPEN_SDK_PYTHON" "$1/tos.py" clean -f || true; '
-                    'exec "$OPEN_SDK_PYTHON" "$1/tos.py" build',
+                    'exec "$OPEN_SDK_PYTHON" "$1/tos.py" build "${@:2}"',
                     "package-platform-build",
                     self.clone_path,
+                    *(["--prepare-only"] if prepare_only else []),
                 ],
                 cwd=work_dir,
                 stdout=subprocess.PIPE,

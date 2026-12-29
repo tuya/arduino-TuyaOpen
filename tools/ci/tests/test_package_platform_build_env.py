@@ -40,6 +40,7 @@ class PackagePlatformBuildEnvironmentTest(unittest.TestCase):
             )
             platform = PackagePlatform(package_info, str(root / "staging"))
 
+            self.assertTrue(platform.build_platform(prepare_only=True))
             self.assertTrue(platform.build_platform())
             self.assertTrue(
                 invocations.exists(),
@@ -49,6 +50,8 @@ class PackagePlatformBuildEnvironmentTest(unittest.TestCase):
             self.assertEqual(
                 invocations.read_text().splitlines(),
                 [
+                    f"{sdk}/tos.py clean -f",
+                    f"{sdk}/tos.py build --prepare-only",
                     f"{sdk}/tos.py clean -f",
                     f"{sdk}/tos.py build",
                 ],
