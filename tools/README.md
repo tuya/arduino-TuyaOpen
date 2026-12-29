@@ -261,6 +261,10 @@ Linux x86-64 默认自动下载构建工具和输入。离线打包可指定下�
 4. 本地执行 `python3 -m unittest discover -s tools/ci/tests -v` 和 `python3 tools/ci/compile_matrix.py`。发布流水线在同一标签打包，基于全局索引生成测试索引，检查历史条目、工具链及归档元数据。Windows 作业安装指定版本后编译通用板示例、额外容量、S3 的 18 种组合以及具体 ESP 板型的 IoT、SPI、Wire 示例。T5 系列检查所有示例，TUYA_T5AI_BOARD 额外复用同一构建目录编译微信和 Chatbot 两种双语双字体 YourChatBot，另编译 OLED 布局并检查各自的 ELF 注册函数。所有编译通过后才更新全局索引。仓库根目录的 package.json 与 package_cn.json 是历史文件。
 5. 上板验收还需独立验证启动日志、引脚、联网、授权、双槽 OTA 和断电恢复。构建通过不能替代这些结果。
 
+### ESP 文件系统限制
+
+当前固定 SDK 的经典 ESP32、C2、C3、C6 关闭了 VFS I/O。C 系列可能在链接时提示 mkdir、opendir、readdir 和 closedir 没有实现。请勿依赖这些目录操作。S3 六套配置启用了 VFS I/O 和目录支持，仍需实测挂载的文件系统。Flash 容量及 OTA 分区的选择不依赖这些目录操作。不能只在草图里补定义 CONFIG_VFS_SUPPORT_IO，需重编配套的 SDK 组件并验证内存及文件读写。
+
 ### 维护 ESP 烧录工具
 
 发布 CI 从 [TyuTool v3.2.10](https://github.com/tuya/tyutool/tree/v3.2.10) 的固定提交构建 `tyutool_cli`。本仓库的 [补丁](ci/tyutool/arduino.patch) 注册 ESP32-C2，使用底层的 `Chip::Esp32c2`，并启用 ESP 写后校验。其余芯片沿用原有的 tyutool 工具依赖和命令行。升级 TyuTool 时应检查上游的 C2 支持并复核补丁。

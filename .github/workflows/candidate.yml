@@ -35,13 +35,13 @@ jobs:
       - id: matrix
         run: |
           echo "boards=$(python3 tools/ci/compile_matrix.py)" >> "$GITHUB_OUTPUT"
-          echo "packages=$(jq -c '["arduino"] + [.platforms | to_entries[] | select(.value.enabled) | .key]' tools/ci/package-config.json)" >> "$GITHUB_OUTPUT"
+          echo "packages=$(jq -c '["arduino"] + [.platforms | to_entries[] | select(.value.enabled and .key != "esp32") | .key]' tools/ci/package-config.json)" >> "$GITHUB_OUTPUT"
 
   uploader:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-15, macos-15-intel]
+        os: [ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -57,14 +57,14 @@ jobs:
           retention-days: 3
 
   package:
-    needs: [prepare, uploader]
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 160
     strategy:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(needs.prepare.outputs.packages) }}
-    steps:
+    steps: &package_steps
       - uses: actions/checkout@v5
         with:
           submodules: true
@@ -83,7 +83,9 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           pip install -r tools/ci/requirements.txt
-          python tools/ci/package_release.py --version "$CANDIDATE" --target "$TARGET" --output "$RUNNER_TEMP/out"
+          args=()
+          if [[ "$TARGET" == esp32 ]]; then args+=(--compile-only); fi
+          python tools/ci/package_release.py --version "$CANDIDATE" --target "$TARGET" --output "$RUNNER_TEMP/out" "${args[@]}"
       - uses: actions/upload-artifact@v5
         with:
           name: sdk-${{ matrix.target }}
@@ -95,8 +97,18 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # Only the shared ESP32 package embeds TyuTool.
+  package-esp32:
+    needs: [prepare, uploader]
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    strategy:
+      matrix:
+        target: [esp32]
+    steps: *package_steps
+
   stage:
-    needs: package
+    needs: [package, package-esp32]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

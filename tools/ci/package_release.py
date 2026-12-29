@@ -60,7 +60,7 @@ def build_arduino(version, checkout_path, output_path):
     }
 
 
-def build_vendor(platform_key, platform_config, output_path):
+def build_vendor(platform_key, platform_config, output_path, *, compile_only=False):
     logging.info(f"=== Packaging vendor SDK: {platform_key} ===")
 
     family = "esp32" if platform_key.startswith("esp32") else platform_key
@@ -101,7 +101,7 @@ def build_vendor(platform_key, platform_config, output_path):
             raise ValueError(f"Unsupported SDK target for {platform_key}")
         from packager.sdk_targets.t5 import package_sdk
         package_sdk(packager, platform_config["resourceBase"])
-    elif not packager.package():
+    elif not (packager.package(compile_only=compile_only) if family == "esp32" else packager.package()):
         logging.error(f"Vendor SDK packaging failed for {platform_key}")
         return None
 
@@ -130,7 +130,11 @@ def main():
     parser.add_argument("--output", default=None, help="Output directory (default: ./output/<version>)")
     parser.add_argument("--checkout-path", default=None, help="Path to checked-out Arduino repo (for arduino target)")
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
+    parser.add_argument("--compile-only", action="store_true",
+                        help="Linux/Windows candidate only. Cannot be staged for release.")
     args = parser.parse_args()
+    if args.compile_only and args.target != "esp32":
+        parser.error("--compile-only applies only to the shared esp32 uploader package")
 
     logging.basicConfig(
         level=getattr(logging, args.log_level),
@@ -142,6 +146,8 @@ def main():
     os.makedirs(output_path, exist_ok=True)
 
     manifest = {"version": args.version, "artifacts": []}
+    if args.compile_only:
+        manifest["compile_only"] = True
     failed = False
 
     targets = []
@@ -165,7 +171,7 @@ def main():
             result = build_arduino(args.version, checkout, output_path)
         else:
             platform_config = config["platforms"][target]
-            result = build_vendor(target, platform_config, output_path)
+            result = build_vendor(target, platform_config, output_path, compile_only=args.compile_only)
 
         if result:
             manifest["artifacts"].append(result)

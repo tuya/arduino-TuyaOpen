@@ -13,11 +13,13 @@ from .package_platform import PackagePlatform
 from .s3_profiles import share_files, s3_config, verify_profile
 
 
-def install_tyutool(source, tools, *, all_hosts=True):
-    for host in ("linux", "windows", "mac/arm64", "mac/x86_64"):
+RELEASE_HOSTS = ("linux", "windows", "mac/arm64", "mac/x86_64")
+COMPILE_HOSTS = ("linux", "windows")
+
+
+def install_tyutool(source, tools, *, hosts=RELEASE_HOSTS):
+    for host in hosts:
         folder = source / host
-        if not all_hosts and host != "linux":
-            continue
         binary = "tyutool_cli.exe" if host == "windows" else "tyutool_cli"
         for name in (binary, "tyutool-LICENSE.txt", "tyutool-NOTICE.txt"):
             if not (folder / name).stat().st_size:
@@ -274,7 +276,7 @@ class PackagePlatformEsp32(PackagePlatform):
         if chip == "esp32":
             shutil.copytree(Path(self.data_path, "packager-tools"), tools,
                             ignore=shutil.ignore_patterns("espefuse*", "espsecure*", "esp_rfc2217_server*"))
-            install_tyutool(self.tyutool_dir, tools, all_hosts=self.all_hosts)
+            install_tyutool(self.tyutool_dir, tools, hosts=self.uploader_hosts)
         tools.mkdir(exist_ok=True)
         self.prepare_images(tools)
         return self.copy_tuya_open(output_tmp_path, archive=archive)
@@ -306,16 +308,17 @@ class PackagePlatformEsp32(PackagePlatform):
         metadata = dict(chip=chip, offsets=offsets, elf2image=args, sizes=self.flash_sizes)
         (tools / "flash.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
-    def package(self):
+    def package(self, *, compile_only=False):
         self.vendor_path = os.path.join(self.clone_path, "platform", "ESP32")
         if self.package_info.chip == "esp32":
             bundle = os.getenv("TYUTOOL_BUNDLE")
-            self.all_hosts = bool(bundle)
             if bundle:
+                self.uploader_hosts = COMPILE_HOSTS if compile_only else RELEASE_HOSTS
                 self.tyutool_dir = Path(bundle)
             else:
-                if os.getenv("GITHUB_ACTIONS") == "true":
-                    raise ValueError("Release requires the four-host TYUTOOL_BUNDLE")
+                self.uploader_hosts = ("linux",)
+                if compile_only or os.getenv("GITHUB_ACTIONS") == "true":
+                    raise ValueError("CI requires a TYUTOOL_BUNDLE")
                 logging.warning("Local Linux-only TyuTool build. Set TYUTOOL_BUNDLE for distribution.")
                 self.tyutool_dir = Path(self.package_info.output_path, "tyutool")
                 builder = Path(__file__).resolve().parents[1] / "tyutool" / "build.py"

@@ -7,7 +7,7 @@ import shutil
 import sys
 
 
-def stage_release(artifacts, output, version, config):
+def stage_release(artifacts, output, version, config, *, candidate=False):
     expected = {f"arduino_tuya_open-{version}.zip"}
     for platform in config["platforms"].values():
         if platform.get("enabled"):
@@ -16,6 +16,8 @@ def stage_release(artifacts, output, version, config):
     files = {}
     for manifest in sorted(artifacts.glob("*/manifest.json")):
         data = json.loads(manifest.read_text(encoding="utf-8"))
+        if data.get("compile_only") and not candidate:
+            raise ValueError(f"Cannot publish compile-only artifact: {manifest}")
         if data["version"] != version:
             raise ValueError(f"Wrong release version in {manifest}")
         for item in data["artifacts"]:
@@ -40,6 +42,8 @@ def stage_release(artifacts, output, version, config):
     for name, (source, _) in files.items():
         shutil.copyfile(source, output / name)
     merged = dict(version=version, artifacts=[entry for _, entry in files.values()])
+    if candidate:
+        merged["compile_only"] = True
     (output / "manifest.json").write_text(json.dumps(merged, indent=2), encoding="utf-8")
 
 

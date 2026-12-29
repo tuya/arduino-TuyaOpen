@@ -41,6 +41,18 @@ class StageReleaseTest(unittest.TestCase):
         self.stage()
         self.assertTrue((self.output / self.core.name).is_file())
 
+    def test_compile_only_artifact_cannot_be_published(self):
+        sdk = self.artifact("vendor-esp32", "vendor-esp32-0.0.11.tar.bz2")
+        path = sdk.parent / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["compile_only"] = True
+        path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "compile-only"):
+            self.stage()
+        self.assertFalse(self.output.exists())
+        stage_release(self.root / "artifacts", self.output, "1.4.10", self.config, candidate=True)
+        self.assertTrue(json.loads((self.output / "manifest.json").read_text())["compile_only"])
+
     def test_wrong_release_is_rejected(self):
         self.artifact("vendor-esp32", "vendor-esp32-0.0.11.tar.bz2", "1.4.9")
         with self.assertRaises(ValueError):

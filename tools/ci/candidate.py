@@ -20,7 +20,7 @@ def stage(directory, version):
     owner, repo = package["githubOwner"], package["githubRepo"]
     base = json.loads((directory / "base.json").read_text(encoding="utf-8"))
     dest = directory / "candidate"
-    stage_release(directory / "artifacts", dest, version, config)
+    stage_release(directory / "artifacts", dest, version, config, candidate=True)
     manifest = json.loads((dest / "manifest.json").read_text(encoding="utf-8"))
     index = generate_index(base, manifest, config, version, owner, repo)
     errors, warnings = validate_index_data(index, version, manifest, base, config, owner, repo)

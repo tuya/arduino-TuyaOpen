@@ -29,6 +29,22 @@ class PackagePlatformEsp32IncludeTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 install_tyutool(bundle, tools)
 
+    def test_candidate_needs_windows_and_linux_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle, tools = Path(tmp, "uploaders"), Path(tmp, "tools")
+            for host in ("linux", "windows"):
+                (tools / host).mkdir(parents=True)
+                (bundle / host).mkdir(parents=True)
+                name = "tyutool_cli.exe" if host == "windows" else "tyutool_cli"
+                for filename in (name, "tyutool-LICENSE.txt", "tyutool-NOTICE.txt"):
+                    (bundle / host / filename).write_text(host)
+            install_tyutool(bundle, tools, hosts=("linux", "windows"))
+            with self.assertRaises(FileNotFoundError):
+                install_tyutool(bundle, tools)
+            (bundle / "windows/tyutool_cli.exe").unlink()
+            with self.assertRaises(FileNotFoundError):
+                install_tyutool(bundle, tools, hosts=("linux", "windows"))
+
     def test_get_include_flags_collects_tuyaopen_core_and_platform_paths(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

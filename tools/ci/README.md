@@ -17,7 +17,7 @@ python3 tools/ci/compile_matrix.py
 
 推送到独立分支 `ci/phase3-acceptance` 会触发 [候选验收](../../.github/workflows/candidate.yml)。同一分支的新提交会替换正在进行的验收。流程只读取仓库和已发布索引，候选版本 1.4.11 仅用于隔离测试。流程不创建标签、Release 或更新公开索引。
 
-- 四种主机分别构建 TyuTool。九个 Vendor 和 Arduino Core 从独立工作目录打包。T2、T3、LN882H 使用固定哈希的已发布 SDK 重新归档，T5 从固定 SDK 重编选定组件，五个 ESP 目标使用源码构建。
+- 编译验收使用 Linux 和 Windows 的 TyuTool，清单带有 compile_only 标记，正式发布流程会拒绝该清单。发布时仍须构建含 macOS 两种架构在内的四套工具。九个 Vendor 和 Arduino Core 从独立工作目录打包。T2、T3、LN882H 使用固定哈希的已发布 SDK 重新归档，T5 从固定 SDK 重编选定组件，五个 ESP 目标使用源码构建。
 - stage 校验所有归档的大小和 SHA-256，生成临时索引。下载 candidate 制品后需将候选归档放入 CLI 的 staging/packages，再添加本地索引。索引内候选 URL 没有公开发布。
 - Windows 板型任务从 CLI 安装目录编译示例，BoardSelfTest 使用仓库内的测试草图。每个编译项必须返回成功并生成非空 QIO 固件。logs-板型制品保留各项日志、results.json 和适用的生态库结果。
 
