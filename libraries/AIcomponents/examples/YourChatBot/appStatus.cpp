@@ -59,7 +59,9 @@ OPERATE_RET appStatusInit()
     
     // Display initial status
     updateWifiDisplay(gLastWifiStatus);
+#if !defined(TUYA_T5_RESOURCES) || (UI_TYPE == BOT_UI_USER)
     updateStatusDisplay(INITIALIZING);
+#endif
     appStatusUpdateMode(TuyaAI.getChatMode());
     
     // Create and start display status update timer

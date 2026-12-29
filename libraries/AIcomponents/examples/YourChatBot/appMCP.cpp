@@ -25,19 +25,29 @@
 /***********************************************************
 ***********************variable define**********************
 ***********************************************************/
+#if !defined(TUYA_HAS_CAMERA) || TUYA_HAS_CAMERA
+#define APP_PHOTO_TOOL 1
 static Camera gCamera;
+#if !defined(TUYA_DISPLAY_COUNT) || defined(TUYA_DISPLAY_ILI9488)
+#define APP_PHOTO_PREVIEW 1
 static Display gDisplay;
+#endif
+#endif
 /***********************************************************
 ***********************MCP Tool Callbacks*******************
 ***********************************************************/
 static void mcpRegisterExampleTool_1(void);
+#ifdef APP_PHOTO_TOOL
 static void mcpRegisterExampleTool_2(void);
+#endif
 static void mcpRegisterExampleTool_3(void);
 static void mcpRegisterExampleTool_4(void);
 
 static OPERATE_RET onGetDeviceInfo(MCPPropertyList_t properties, MCPReturnValue_t retVal, void *userData);
 static OPERATE_RET onSetVolume(MCPPropertyList_t properties, MCPReturnValue_t retVal, void *userData);
+#ifdef APP_PHOTO_TOOL
 static OPERATE_RET onTakePhoto(MCPPropertyList_t properties, MCPReturnValue_t retVal, void *userData);
+#endif
 static OPERATE_RET onSetMode(MCPPropertyList_t properties, MCPReturnValue_t retVal, void *userData);
 /***********************************************************
 ***********************MCP Initialization*******************
@@ -51,7 +61,11 @@ static OPERATE_RET mcpRegisterTool(void *data) {
     }
 
     mcpRegisterExampleTool_1();
-    mcpRegisterExampleTool_2();
+#ifdef APP_PHOTO_TOOL
+    if (gCamera.isInitialized()) {
+        mcpRegisterExampleTool_2();
+    }
+#endif
     mcpRegisterExampleTool_3();
     mcpRegisterExampleTool_4();
     
@@ -68,24 +82,23 @@ static OPERATE_RET mcpRegisterTool(void *data) {
 OPERATE_RET appMCPInit(void) {
     PR_DEBUG("appMCPInit called");
     OPERATE_RET rt = OPRT_OK;
+#ifdef APP_PHOTO_TOOL
+    CameraFormat format = CameraFormat::JPEG;
+#ifdef APP_PHOTO_PREVIEW
+    if (gDisplay.begin() == OPRT_OK) {
+        format = CameraFormat::JPEG_YUV422;
+    }
+#endif
+    if (gCamera.begin(CameraResolution::RES_480X480, CAMERA_FPS, format, EncodingQuality::LOW) != OPRT_OK) {
+        PR_ERR("Camera unavailable, omitting the photo tool");
+    }
+#endif
     rt = tal_event_subscribe(EVENT_MQTT_CONNECTED, "mcpRegisterTool", mcpRegisterTool, SUBSCRIBE_TYPE_ONETIME);
     if (rt != OPRT_OK) {
         PR_ERR("Failed to subscribe to MQTT event: %d", rt);
         return rt;
     }
 
-    // Initialize display
-    if (OPRT_OK != gDisplay.begin()) {
-        PR_ERR("Failed to initialize display: %d", rt);
-    }
-    PR_DEBUG("Display initialized");
-
-    // Initialize camera
-    if (OPRT_OK != gCamera.begin(CameraResolution::RES_480X480, CAMERA_FPS, 
-                      CameraFormat::JPEG_YUV422, EncodingQuality::LOW)) {
-        PR_ERR("Failed to initialize camera");
-    }
-    PR_DEBUG("Camera initialized");
     return rt;
 }
 
@@ -122,6 +135,7 @@ static OPERATE_RET onGetDeviceInfo(MCPPropertyList_t properties,
     return OPRT_OK;
 }
 
+#ifdef APP_PHOTO_TOOL
 /**
  * @brief Take photo callback
  */
@@ -130,32 +144,29 @@ static OPERATE_RET onTakePhoto(MCPPropertyList_t properties,
                         void *userData) {
     PR_DEBUG("Taking photo");
     
-    TuyaAI.UI.disableUpdateLVGL();
-
-    CameraFrame jpegFrame;
-    CameraFrame yuv422Frame;
-    gDisplay.fillScreen(0x000000);
-    uint8_t time = 50;
-    while (1) {
-        gCamera.getFrame(yuv422Frame, CameraFormat::YUV422, 100);   
-        gDisplay.displayYUV422Frame(yuv422Frame.data, yuv422Frame.width, yuv422Frame.height);
-        PR_DEBUG("YUV422 Camera width: %d, height: %d, dataLen: %d", 
-                 yuv422Frame.width, yuv422Frame.height, yuv422Frame.dataLen);
-                 PR_DEBUG("time =%d", time);
-        if (time-- == 0) {
-            break;
+#ifdef APP_PHOTO_PREVIEW
+    if (gDisplay.isInitialized()) {
+        TuyaAI.UI.disableUpdateLVGL();
+        CameraFrame frame;
+        for (unsigned i = 0; i < 50; ++i) {
+            if (gCamera.getFrame(frame, CameraFormat::YUV422, 100) != OPRT_OK ||
+                gDisplay.displayYUV422Frame(frame.data, frame.width, frame.height) != OPRT_OK) {
+                break;
+            }
+            delay(10);
         }
-        delay(10);
+        gDisplay.fillScreen(0x000000);
+        TuyaAI.UI.enableUpdateLVGL();
     }
-    gCamera.getFrame(jpegFrame, CameraFormat::JPEG, 100);
-    PR_DEBUG("JPEG Camera width: %d, height: %d, dataLen: %d", 
-                jpegFrame.width, jpegFrame.height, jpegFrame.dataLen);
-    TuyaAI.MCP.setReturnImage(retVal, MCP_MIME_JPEG, jpegFrame.data, jpegFrame.dataLen);
-    gDisplay.fillScreen(0x000000);
-    TuyaAI.UI.enableUpdateLVGL();
-    PR_DEBUG("Photo taken");
-    return OPRT_OK;
+#endif
+    CameraFrame jpeg;
+    OPERATE_RET rt = gCamera.getFrame(jpeg, CameraFormat::JPEG, 500);
+    if (rt != OPRT_OK) {
+        return rt;
+    }
+    return TuyaAI.MCP.setReturnImage(retVal, MCP_MIME_JPEG, jpeg.data, jpeg.dataLen);
 }
+#endif
 
 /**
  * @brief Set volume callback
@@ -200,6 +211,7 @@ static void mcpRegisterExampleTool_1(void) {
     PR_INFO("MCP: device_info_get tool registered");
 }
 
+#ifdef APP_PHOTO_TOOL
 static void mcpRegisterExampleTool_2(void) {
     // Register tool with multiple properties
     TuyaMCPPropDef photoProps[] = {
@@ -219,6 +231,7 @@ static void mcpRegisterExampleTool_2(void) {
     );
     PR_INFO("MCP: device_camera_take_photo tool registered");
 }
+#endif
 
 static void mcpRegisterExampleTool_3(void) { 
     // Register tool with integer property (range 0-100)

@@ -1,0 +1,71 @@
+# Arduino-TuyaOpen 发布验证
+
+这些脚本和测试固件只供维护者使用。打包器排除整个 `tools/ci`。用户说明在 [TuyaOpen.io](https://github.com/Tuya-Community/TuyaOpen.io/tree/master/i18n/zh/docusaurus-plugin-content-docs/current/hardware/tuya-t5/develop-with-Arduino)。
+
+## 本机和 PR
+
+使用已初始化 ArduinoCore-API 子模块的工作树，在仓库根目录运行以下命令。主机测试需要 Python 3、gcc 和 g++。
+
+```sh
+python3 -m unittest discover -s tools/ci/tests -v
+python3 tools/ci/compile_matrix.py
+```
+
+主机测试使用编译过的 C/C++ 实现检查 PWM、中断、串口资源、Wire 缓冲区、SPI 数据回填、Wi-Fi 扫描释放、摄像头及资源选择。自检协议测试在内存中运行真实草图，将输出送给同一个报告解析器。ESP 模拟用例覆盖正常分区、物理容量不足、OTA 槽缺失、重叠、大小错误、越界，以及启用 PSRAM 后容量为零。关闭 PSRAM 时应省略该检查。模拟结果只能验证判断逻辑。
+
+## GitHub Actions 候选验收
+
+推送到独立分支 `ci/phase3-acceptance` 会触发 [候选验收](../../.github/workflows/candidate.yml)。同一分支的新提交会替换正在进行的验收。流程只读取仓库和已发布索引，候选版本 1.4.11 仅用于隔离测试。流程不创建标签、Release 或更新公开索引。
+
+- 四种主机分别构建 TyuTool。九个 Vendor 和 Arduino Core 从独立工作目录打包。T2、T3、LN882H 使用固定哈希的已发布 SDK 重新归档，T5 从固定 SDK 重编选定组件，五个 ESP 目标使用源码构建。
+- stage 校验所有归档的大小和 SHA-256，生成临时索引。下载 candidate 制品后需将候选归档放入 CLI 的 staging/packages，再添加本地索引。索引内候选 URL 没有公开发布。
+- Windows 板型任务从 CLI 安装目录编译示例，BoardSelfTest 使用仓库内的测试草图。每个编译项必须返回成功并生成非空 QIO 固件。logs-板型制品保留各项日志、results.json 和适用的生态库结果。
+
+## 候选包和第三方库
+
+先把待验收版本安装到独立的 Arduino CLI 配置目录。以下命令从 Library Manager 安装固定版本，会影响所选配置的用户库目录。
+
+```sh
+python3 tools/ci/ecosystem.py --config-file /path/to/arduino-cli.yaml --install --report ecosystem.json
+```
+
+使用 `--board esp32s3` 可限定单个平台，参数可重复。库已安装时去掉 `--install`，版本不一致会直接失败。每项使用独立临时构建目录，编译或链接失败、缺少最终 QIO 固件、固件为空都会使进程返回非零。报告中的字节数指 QIO 文件大小，包含引导及分区布局开销。
+
+- 每个平台编译一个十库组合草图和一个上游示例。五个 ESP 平台额外编译 BusIO 的 i2c_readwrite。具体版本及示例见 [ecosystem.py](ecosystem.py)。
+- OneButton 的 SimpleOneButton 仅为部分架构提供 PIN_INPUT 和 PIN_LED。使用同库的 FunctionalButton 做跨平台验证，实际接线按板型调整。
+- Adafruit BusIO 1.17.4 在 ARM 平台启用了寄存器访问。建议上游识别 ARDUINO_ARCH_TUYA_OPEN，使用通用 GPIO 路径。发布检查不改写第三方库。
+- 发布 CI 在每个板型都编译 00_IoT_SimpleExample 和 BoardSelfTest。存储菜单组合另用基础 IoT 示例检查。测试固件只通过显式命令启动外设检查。
+
+## 实验室验收
+
+仅在指定的测试设备上使用。先通过已安装候选包的 Arduino 上传流程烧录 [BoardSelfTest](sketches/BoardSelfTest/BoardSelfTest.ino)，沿用 TyuTool。ESP 使用与编译时完全相同的板型及存储选项。完整镜像会覆盖 NVS 与 OTA 状态。授权设备需预先确认数据保护和恢复方案。
+
+`acceptance.py` 需要 pyserial，仅读写指定的日志串口，波特率为 115200。它不会自动发现端口、写固件或上传日志。以下示例使用已烧录的测试板。
+
+```sh
+python3 tools/ci/acceptance.py TUYA_T5AI_BOARD --port /dev/ttyACM1 --report board.json
+python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi --report s3.json
+```
+
+| 检查 | 前置条件和通过条件 |
+| --- | --- |
+| 默认 | 同一轮测试返回正确板名，100 ms 延时落在 80 到 300 ms，1 KiB 内存写读一致 |
+| ESP | 实际 Flash 不小于所选布局，两个 OTA 槽大小符合预期、无重叠且未越界 |
+| S3 | 启用 PSRAM 时检测到非零容量。通用 S3 请按菜单传入 opi、qspi 或 none |
+| --license | 已授权的测试板，读取授权成功。只输出状态 |
+| --wifi | 附近有测试热点，至少扫描到一个 AP。连接及云端验证需另测 |
+| --spi | 仅限空闲的 SPI 总线，断开其他设备并短接 MOSI 与 MISO。单字节、双字节和缓冲区回环一致 |
+| --i2c 0x3c | 已接好指定地址的器件，空写地址探测收到响应。底层驱动需支持地址探测 |
+
+每轮请求携带板名和新的随机标识。旧日志不计入结果。缺项、重复项、失败、超时或缺少结束标记都会返回非零。未选项目不计入通过项。开机较慢时先等串口就绪再运行。报告只保留板名、检查项和状态，不记录授权内容。
+
+## 后续发布条件
+
+1. 把候选归档保存在临时制品库，按 SHA-256 安装和验收。现有正式流程仍先上传版本附件，再通过编译检查更新全局索引。后续应让通过验收的归档直接晋级，避免重新构建。
+2. 每种芯片至少一块样板。通用 S3 另备 OPI、QSPI、无 PSRAM 样板。不同容量及串口要求按实物登记。没有样板的配置保持“只编译”状态。
+3. 使用陪测 MCU 检查中断计数、PWM 波形、串口回环及 I²C 重复起始。摄像头使用 CameraRestart 连续开关 100 次，并检查实际画面、音频录播和剩余堆空间。
+4. 隔离测试账号和热点，另测配网、DP 上报与下发、断网恢复。升级测试需要两版有明显标识的固件，检查切槽、保留数据及断电恢复。以上需要单独的实验室条件，当前流水线不宣称已经验证。
+
+### BusIO 上游适配验证
+
+[最小差异](compat/Adafruit_BusIO-1.17.4.patch) 供维护者向上游提议。仅在独立的测试库副本中验证过。该修改让 BusIO 在本架构使用已有的通用 GPIO 路径，四种 ARM 芯片均能编译 i2c_readwrite。当前 Library Manager 原包仍有上述限制。脚本不会自动应用补丁，补丁也不随核心包分发。

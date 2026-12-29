@@ -1,0 +1,6 @@
+{
+  "hardware": {
+    "display": "ili9488",
+    "camera": "gc2145"
+  }
+}

@@ -6,12 +6,13 @@
  * @copyright Copyright (c) 2021-2025 Tuya Inc. All Rights Reserved.
  */
 #include "TuyaAI.h"
+#include "TuyaResources.h"
 #include <string.h>
 
 #if defined(ENABLE_COMP_AI_DISPLAY) && (ENABLE_COMP_AI_DISPLAY == 1)
 #include "ai_ui_manage.h"
 #include "ai_ui_chat_wechat.h"
-// #include "ai_ui_chat_chatbot.h"
+#include "ai_ui_chat_chatbot.h"
 #include "ai_ui_chat_oled.h"
 #include "ai_ui_icon_font.h"
 #endif
@@ -25,7 +26,7 @@
 
 TuyaUIClass::TuyaUIClass() {
     _initialized = false;
-    _uiType = BOT_UI_WECHAT;
+    _uiType = TUYA_AI_UI;
     _displayCallback = nullptr;
 }
 
@@ -36,6 +37,12 @@ TuyaUIClass::~TuyaUIClass() {
 }
 
 OPERATE_RET TuyaUIClass::begin(int uiType) {
+#if defined(TUYA_DISPLAY_COUNT) && TUYA_DISPLAY_COUNT == 0
+    return OPRT_NOT_SUPPORTED;
+#endif
+    if (uiType != BOT_UI_USER && uiType != TUYA_AI_UI) {
+        return OPRT_NOT_SUPPORTED;
+    }
     if (_initialized) {
         return OPRT_OK;
     }
@@ -51,21 +58,19 @@ OPERATE_RET TuyaUIClass::begin(int uiType) {
             lv_vendor_start(5, 1024*8);
             break;
 
-        case BOT_UI_WECHAT:
+#if TUYA_AI_UI != BOT_UI_USER
+        case TUYA_AI_UI:
+#if TUYA_AI_UI == BOT_UI_WECHAT
             TUYA_CALL_ERR_RETURN(ai_ui_chat_wechat_register());
+#elif TUYA_AI_UI == BOT_UI_CHATBOT
+            TUYA_CALL_ERR_RETURN(ai_ui_chat_chatbot_register());
+#elif TUYA_AI_UI == BOT_UI_OLED
+            TUYA_CALL_ERR_RETURN(ai_ui_chat_oled_register());
+#else
+#error "Unsupported TUYA_AI_UI"
+#endif
             break;
-
-        // case BOT_UI_CHATBOT:
-            // TUYA_CALL_ERR_RETURN(ai_ui_chat_chatbot_register());
-            // break;
-
-        // case BOT_UI_OLED:
-            // TUYA_CALL_ERR_RETURN(ai_ui_chat_oled_register());
-            // break;
-
-        default:
-            TUYA_CALL_ERR_RETURN(ai_ui_chat_wechat_register());
-            break;
+#endif
     }
     
 #if defined(ENABLE_COMP_AI_DISPLAY) && (ENABLE_COMP_AI_DISPLAY == 1)
@@ -73,6 +78,9 @@ OPERATE_RET TuyaUIClass::begin(int uiType) {
     if (uiType != BOT_UI_USER) {
         // Internal UI initialization
         rt = ai_ui_init();
+#ifdef TUYA_T5_RESOURCES
+        if (rt == OPRT_OK && !tuya_ui::attach()) return OPRT_MALLOC_FAILED;
+#endif
         if (rt != OPRT_OK) {
             return rt;
         }
@@ -107,6 +115,9 @@ int TuyaUIClass::getType() {
 }
 
 OPERATE_RET TuyaUIClass::displayMessage(AI_UI_DISP_TYPE_E type, uint8_t *data, int len) {
+#if defined(TUYA_DISPLAY_COUNT) && TUYA_DISPLAY_COUNT == 0
+    return OPRT_NOT_SUPPORTED;
+#endif
     // If using custom UI callback, forward to it
     if (_uiType == BOT_UI_USER && _displayCallback != nullptr) {
         _displayCallback(type, data, len);
@@ -142,6 +153,12 @@ OPERATE_RET TuyaUIClass::displayWifiStatus(AI_UI_WIFI_STATUS_E status) {
 }
 
 OPERATE_RET TuyaUIClass::displayChatMode(AI_CHAT_MODE_E mode) {
+#ifdef TUYA_T5_RESOURCES
+    if (_uiType != BOT_UI_USER) {
+        tuya_ui::mode(mode);
+        return OPRT_OK;
+    }
+#endif
     const char *modeStr;
     switch (mode) {
         case AI_CHAT_MODE_HOLD:     modeStr = "HOLD"; break;

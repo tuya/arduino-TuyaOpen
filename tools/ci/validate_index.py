@@ -162,10 +162,11 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
     expected_boards = [dict(board) for board in base_platforms[0].get("boards", [])]
     expected_board_names = [board.get("name") for board in expected_boards]
     for platform_config in config.get("platforms", {}).values():
-        board_name = platform_config.get("boardName")
-        if board_name and board_name not in expected_board_names:
-            expected_board_names.append(board_name)
-            expected_boards.append({"name": board_name})
+        for board_name in [platform_config.get("boardName"), *platform_config.get("boardAliases", []),
+                           *platform_config.get("fixedBoards", {})]:
+            if board_name and board_name not in expected_board_names:
+                expected_board_names.append(board_name)
+                expected_boards.append({"name": board_name})
     board_names = [board.get("name") for board in target_platform.get("boards", []) if isinstance(board, dict)]
     if board_names != expected_board_names:
         errors.append("New platform must retain the base boards and add only configured boards")
@@ -189,6 +190,13 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
                 len(expected_dependencies),
             )
             expected_dependencies.insert(insert_at, dependency)
+    for compiler in config.get("toolchains", []):
+        name = compiler["name"]
+        matches = [dep for dep in expected_dependencies if dep["name"] == name]
+        if matches:
+            matches[0]["version"] = compiler["version"]
+        else:
+            expected_dependencies.append({"name": name, "version": compiler["version"], "packager": "tuya_open"})
     if target_platform.get("toolsDependencies") != expected_dependencies:
         errors.append("New platform toolsDependencies do not match the base index and enabled package config")
 
@@ -199,6 +207,11 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
     base_tools_by_key = _index_map(base_tools, tool_key, "base tool", errors)
     expected_tool_keys = set(base_tools_by_key)
     expected_tool_keys.update((name.lower(), tool_version) for name, tool_version, _ in enabled_tools)
+    for compiler in config.get("toolchains", []):
+        key = tool_key(compiler)
+        expected_tool_keys.add(key)
+        if tools_by_key.get(key) != compiler:
+            errors.append(f"Toolchain {key} must match the pinned archives and checksums")
     if set(tools_by_key) != expected_tool_keys:
         errors.append("Generated index must retain existing tools and include each enabled tool version")
 
@@ -273,7 +286,8 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
 
         template_tool = next(
             (entry for entry in base_tools if entry.get("name", "").lower() == tool_name.lower()),
-            base_tools[0] if base_tools else {},
+            {"systems": [{"host": host} for host in ("x86_64-linux-gnu", "x86_64-cygwin",
+                                                   "arm64-apple-darwin", "x86_64-apple-darwin")]},
         )
         expected_hosts = [system.get("host") for system in template_tool.get("systems", [])]
         systems = tool.get("systems", [])

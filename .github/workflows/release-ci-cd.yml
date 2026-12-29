@@ -32,9 +32,6 @@ jobs:
       vendor_matrix: ${{ steps.matrix.outputs.vendor_matrix }}
       has_vendors: ${{ steps.matrix.outputs.has_vendors }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
       - name: Determine release tag
         id: tag
         run: |
@@ -50,6 +47,18 @@ jobs:
           fi
           echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Release tag: $TAG"
+
+      - name: Check release board definitions
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.tag.outputs.release_tag }}
+          submodules: true
+
+      - name: Verify board generator and packaging tests
+        run: |
+          python3 script/make_boards.py
+          git diff --exit-code -- boards.txt
+          python3 -m unittest discover -s tools/ci/tests -v
 
       - name: Download current global index
         run: |
@@ -144,12 +153,39 @@ jobs:
             ${{ runner.temp }}/arduino-output/manifest.json
           retention-days: 3
 
+  build-tyutool:
+    needs: prepare
+    if: contains(needs.prepare.outputs.vendor_matrix, '"vendor-esp32"')
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.release_tag }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Build and check ESP TyuTool
+        run: python tools/ci/tyutool/build.py uploaders
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tyutool-${{ matrix.os }}
+          path: uploaders/
+          if-no-files-found: error
+          retention-days: 3
+
   # ============================================================
   # Stage 3: Pack vendor SDKs (parallel matrix)
   # ============================================================
   pack-vendor:
-    needs: prepare
-    if: needs.prepare.outputs.has_vendors == 'true'
+    needs: [prepare, build-tyutool]
+    if: >-
+      !cancelled() && needs.prepare.outputs.has_vendors == 'true' &&
+      (needs.build-tyutool.result == 'success' || needs.build-tyutool.result == 'skipped')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -157,6 +193,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.release_tag }}
 
       - name: Install dependencies
         run: |
@@ -172,7 +210,15 @@ jobs:
           restore-keys: |
             tuyaopen-${{ matrix.platform }}-${{ matrix.sourceBranch }}-${{ matrix.sourceCommit }}-
 
+      - uses: actions/download-artifact@v5
+        if: matrix.platform == 'esp32'
+        with:
+          pattern: tyutool-*
+          path: uploaders
+          merge-multiple: true
       - name: Package vendor SDK - ${{ matrix.platform }}
+        env:
+          TYUTOOL_BUNDLE: ${{ github.workspace }}/uploaders
         run: |
           TAG="${{ needs.prepare.outputs.release_tag }}"
           python tools/ci/package_release.py \
@@ -194,15 +240,19 @@ jobs:
   # Stage 4: Upload all artifacts to the Release
   # ============================================================
   upload-release-assets:
-    needs: [prepare, pack-arduino, pack-vendor]
-    if: >
-      always() &&
+    needs: [prepare, pack-arduino, build-tyutool, pack-vendor]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
       needs.pack-arduino.result == 'success' &&
-      (needs.pack-vendor.result == 'success' || needs.pack-vendor.result == 'skipped')
+      (needs.build-tyutool.result == 'success' || needs.build-tyutool.result == 'skipped') &&
+      ((needs.prepare.outputs.has_vendors == 'true' && needs.pack-vendor.result == 'success') ||
+       (needs.prepare.outputs.has_vendors == 'false' && needs.pack-vendor.result == 'skipped'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.release_tag }}
 
       - name: Download all artifacts
         uses: actions/download-artifact@v5
@@ -212,29 +262,7 @@ jobs:
       - name: Merge manifests and upload to Release
         run: |
           TAG="${{ needs.prepare.outputs.release_tag }}"
-          mkdir -p upload
-
-          # Collect all archives
-          find artifacts -name "*.zip" -o -name "*.tar.bz2" | while read f; do
-            cp "$f" upload/
-          done
-
-          # Merge manifests
-          python3 -c "
-          import json, glob, os
-          merged = {'version': '$TAG', 'artifacts': []}
-          seen = set()
-          for mf in glob.glob('artifacts/*/manifest.json'):
-              with open(mf) as f:
-                  data = json.load(f)
-              for a in data.get('artifacts', []):
-                  if a['name'] not in seen:
-                      seen.add(a['name'])
-                      merged['artifacts'].append(a)
-          with open('upload/manifest.json', 'w') as f:
-              json.dump(merged, f, indent=2)
-          print(f'Merged {len(merged[\"artifacts\"])} artifacts')
-          "
+          python3 tools/ci/stage_release.py "$TAG"
 
           # Upload to Release
           echo "Uploading assets to release $TAG..."
@@ -264,6 +292,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.release_tag }}
+          submodules: true
 
       - name: Test package index guards
         run: python3 -m unittest discover -s tools/ci/tests -p 'test_*.py' -v
@@ -317,67 +348,17 @@ jobs:
   # ============================================================
   get-boards:
     needs: [prepare, generate-test-index]
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.parse.outputs.matrix }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.release_tag }}
 
       - name: Build compile matrix from boards.txt
         id: parse
-        run: |
-          $boardChipMap = @{}
-          Get-Content boards.txt | ForEach-Object {
-            if ($_ -match '^([^#][A-Za-z0-9_]+)\.build\.chip=(.+)$') {
-              $boardChipMap[$Matches[1]] = $Matches[2].Trim()
-            }
-          }
-
-          $repoRoot = (Get-Location).Path -replace '\\','/'
-          $allSketches = Get-ChildItem -Path "libraries" -Filter "*.ino" -Recurse | ForEach-Object {
-            $rel = $_.FullName -replace '\\','/'
-            $rel.Substring($repoRoot.Length + 1)
-          }
-
-          $baseSketch = "libraries/AIcomponents/examples/00_IoT_SimpleExample/00_IoT_SimpleExample.ino"
-          $esp32Libraries = @(
-            "BLE",
-            "DNSServer",
-            "HTTPClient",
-            "Log",
-            "MQTTClient",
-            "SPI",
-            "Ticker",
-            "TuyaIoT",
-            "WiFi",
-            "Wire"
-          )
-
-          $matrix = @()
-          foreach ($board in ($boardChipMap.Keys | Sort-Object)) {
-            $chip = $boardChipMap[$board]
-            if ($chip -eq "T5") {
-              $sketches = $allSketches -join ";"
-            } elseif ($chip -eq "esp32") {
-              $selectedSketches = @($baseSketch)
-              foreach ($sketch in $allSketches) {
-                $parts = $sketch -split '/'
-                if ($parts.Length -gt 2 -and $parts[0] -eq "libraries" -and $esp32Libraries -contains $parts[1]) {
-                  $selectedSketches += $sketch
-                }
-              }
-              $sketches = $selectedSketches -join ";"
-            } else {
-              $sketches = $baseSketch
-            }
-            $matrix += @{ board = $board; sketches = $sketches }
-          }
-
-          $json = ConvertTo-Json -Compress @{ include = $matrix }
-          echo "matrix=$json" >> $env:GITHUB_OUTPUT
-          echo "Total board jobs: $($matrix.Count)"
-        shell: pwsh
+        run: echo "matrix=$(python3 tools/ci/compile_matrix.py)" >> "$GITHUB_OUTPUT"
 
   compile-test:
     needs: [prepare, generate-test-index, get-boards]
@@ -388,6 +369,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.release_tag }}
 
       - name: Download test index
         uses: actions/download-artifact@v5
@@ -413,12 +396,26 @@ jobs:
           arduino-cli config add board_manager.additional_urls $pkgUrl
           arduino-cli core update-index 2>&1 | Tee-Object -FilePath (Join-Path $logDir "core-update-index.log")
           if ($LASTEXITCODE -ne 0) { Write-Error "Failed to update core index."; exit 1 }
-          arduino-cli core install tuya_open:tuya_open 2>&1 | Tee-Object -FilePath (Join-Path $logDir "core-install.log")
+          arduino-cli core install "tuya_open:tuya_open@${{ needs.prepare.outputs.release_tag }}" 2>&1 | Tee-Object -FilePath (Join-Path $logDir "core-install.log")
           if ($LASTEXITCODE -ne 0) { Write-Error "Failed to install tuya_open core."; exit 1 }
           $installedStr = (arduino-cli core list) -join "`n"
           if ($installedStr -notmatch 'tuya_open') { Write-Error "tuya_open core not found."; exit 1 }
           echo "tuya_open core installed successfully from test index"
         shell: pwsh
+
+      - name: Verify selected T5 UI in linked firmware
+        if: matrix.board == 'TUYA_T5AI_BOARD'
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:LOCALAPPDATA "Arduino15/packages/tuya_open"
+          python tools/ci/check_t5_ui.py --package "$package" --version "${{ needs.prepare.outputs.release_tag }}"
+
+      - name: Compile Library Manager examples on each chipset
+        if: matrix.ecosystem
+        shell: pwsh
+        run: |
+          python tools/ci/ecosystem.py --install --board "${{ matrix.board }}" --report "${{ runner.temp }}/arduino-cli-logs/ecosystem.json"
+          if ($LASTEXITCODE -ne 0) { throw "Third-party library check failed" }
 
       - name: Compile sketches for ${{ matrix.board }}
         run: |
@@ -430,17 +427,30 @@ jobs:
           $logDir = Join-Path $env:RUNNER_TEMP "arduino-cli-logs"
           New-Item -ItemType Directory -Force -Path $logDir | Out-Null
           $compileLog = Join-Path $logDir "compile-sketches.log"
+          $buildPath = Join-Path $env:RUNNER_TEMP "Tuya Build"
           $i = 0
           foreach ($sketch in $sketches) {
             $i++
             echo "[$i/$total] Compiling: $sketch"
-            $output = arduino-cli compile --clean --fqbn $fqbn $sketch 2>&1
+            $output = arduino-cli compile --clean --build-path $buildPath --fqbn $fqbn $sketch 2>&1
             $compileExitCode = $LASTEXITCODE
             $output | Out-File -FilePath $compileLog -Append -Encoding utf8
             if ($compileExitCode -ne 0) {
               $failed += $sketch
               $failedLogs[$sketch] = $output -join "`n"
               echo "::error::Compilation failed: $sketch"
+            }
+          }
+          foreach ($options in ("${{ matrix.extra_options }}" -split ";" | Where-Object { $_ })) {
+            $target = "$($fqbn):$options"
+            $total++
+            echo "Testing board options $target"
+            $output = arduino-cli compile --clean --fqbn $target $($sketches[0]) 2>&1
+            $compileExitCode = $LASTEXITCODE
+            $output | Out-File -FilePath $compileLog -Append -Encoding utf8
+            if ($compileExitCode -ne 0) {
+              $failed += $target
+              $failedLogs[$target] = $output -join "`n"
             }
           }
           if ($failed.Count -gt 0) {
@@ -474,6 +484,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.release_tag }}
 
       - name: Download test index
         uses: actions/download-artifact@v5

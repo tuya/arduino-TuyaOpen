@@ -53,7 +53,7 @@ struct CameraFrame {
     uint16_t width;         /**< Frame width */
     uint16_t height;        /**< Frame height */
     uint32_t dataLen;       /**< Data length in bytes */
-    const uint8_t *data;    /**< Pointer to frame data (read-only) */
+    const uint8_t *data;    /**< Valid until the next successful read of this stream or end() */
     
     CameraFrame() : id(0), isIFrame(false), isComplete(false), 
                     width(0), height(0), dataLen(0), data(nullptr) {}
@@ -68,6 +68,8 @@ public:
      * @brief Constructor
      */
     Camera();
+    Camera(const Camera &) = delete;
+    Camera &operator=(const Camera &) = delete;
 
     /**
      * @brief Destructor
@@ -93,9 +95,11 @@ public:
                EncodingQuality quality = EncodingQuality::MEDIUM);
 
     /**
-     * @brief Stop camera and release resources
+     * @brief Detach callbacks, invalidate borrowed frames and stop capture.
+     * @return OPRT_OK on success. A failed driver stop is retried by end() or begin().
+     * @note Finish using returned frame pointers before calling end().
      */
-    void end();
+    OPERATE_RET end();
 
     /**
      * @brief Get camera frame with specified format
@@ -138,13 +142,6 @@ public:
      * @return true if initialized
      */
     bool isInitialized() const;
-
-    // Internal helper methods for callback processing (public for C callbacks)
-    void* getImpl() { return _impl; }
-
-private:
-    // Internal implementation (opaque pointer)
-    void *_impl;
 };
 
 #endif // __DVP_CAMERA_H__

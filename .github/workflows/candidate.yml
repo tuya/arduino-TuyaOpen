@@ -1,0 +1,173 @@
+name: Arduino candidate acceptance
+
+on:
+  push:
+    branches: ['ci/phase3-acceptance']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARDUINO_CLI_VERSION: '1.2.2'
+  # Synthetic version, isolated from all release tags and public indexes.
+  CANDIDATE: '1.4.11'
+  PYTHONUTF8: '1'
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.matrix.outputs.packages }}
+      boards: ${{ steps.matrix.outputs.boards }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - run: |
+          python3 script/make_boards.py
+          git diff --exit-code -- boards.txt
+          python3 -m unittest discover -s tools/ci/tests -v
+      - id: matrix
+        run: |
+          echo "boards=$(python3 tools/ci/compile_matrix.py)" >> "$GITHUB_OUTPUT"
+          echo "packages=$(jq -c '["arduino"] + [.platforms | to_entries[] | select(.value.enabled) | .key]' tools/ci/package-config.json)" >> "$GITHUB_OUTPUT"
+
+  uploader:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python tools/ci/tyutool/build.py uploaders
+      - uses: actions/upload-artifact@v5
+        with:
+          name: uploader-${{ matrix.os }}
+          path: uploaders/
+          if-no-files-found: error
+          retention-days: 3
+
+  package:
+    needs: [prepare, uploader]
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.prepare.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v5
+        if: matrix.target == 'esp32'
+        with:
+          pattern: uploader-*
+          path: uploaders
+          merge-multiple: true
+      - name: Build from clean inputs
+        env:
+          TYUTOOL_BUNDLE: ${{ github.workspace }}/uploaders
+          TARGET: ${{ matrix.target }}
+        run: |
+          pip install -r tools/ci/requirements.txt
+          python tools/ci/package_release.py --version "$CANDIDATE" --target "$TARGET" --output "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: sdk-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/out/manifest.json
+            ${{ runner.temp }}/out/*.tar.bz2
+            ${{ runner.temp }}/out/*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  stage:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: sdk-*
+          path: artifacts
+      - name: Verify archives and generate an unpublished index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download global -R tuya/arduino-TuyaOpen -p package_tuya_open_index.json -O base.json
+          python3 tools/ci/candidate.py stage . "$CANDIDATE"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: candidate
+          path: candidate/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  compile:
+    needs: [prepare, stage]
+    runs-on: windows-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.boards) }}
+    env:
+      BOARD: ${{ matrix.board }}
+      LOGS: ${{ github.workspace }}/logs
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: candidate
+          path: candidate
+      - name: Install the exact candidate using Arduino CLI
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force $env:LOGS | Out-Null
+          $url = "https://downloads.arduino.cc/arduino-cli/arduino-cli_$($env:ARDUINO_CLI_VERSION)_Windows_64bit.zip"
+          Invoke-WebRequest -Uri $url -OutFile cli.zip
+          Expand-Archive cli.zip -DestinationPath "$env:RUNNER_TEMP/cli"
+          $env:PATH = "$env:RUNNER_TEMP/cli;$env:PATH"
+          "$env:RUNNER_TEMP/cli" >> $env:GITHUB_PATH
+          $data = "$env:LOCALAPPDATA/Arduino15"
+          $cache = "$data/staging/packages"
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          Move-Item candidate/*.zip,candidate/*.tar.bz2 -Destination $cache
+          $index = (Resolve-Path candidate/package_tuya_open_index.json).Path -replace '\\','/'
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls "file:///$index"
+          arduino-cli core update-index
+          arduino-cli core install "tuya_open:tuya_open@$env:CANDIDATE" 2>&1 | Tee-Object "$env:LOGS/install.log"
+          $core = "$data/packages/tuya_open/hardware/tuya_open/$env:CANDIDATE"
+          if (!(Test-Path "$core/boards.txt") -or (Test-Path "$core/tools/ci")) { throw 'Invalid core layout' }
+          "INSTALLED=$core" >> $env:GITHUB_ENV
+          "SDK_READY=true" >> $env:GITHUB_ENV
+      - name: Compile installed examples, self-test and storage options
+        run: python tools/ci/candidate.py compile "$env:BOARD" "$env:INSTALLED" "$env:LOGS"
+      - name: Library Manager compatibility
+        if: ${{ !cancelled() && env.SDK_READY == 'true' && matrix.ecosystem }}
+        run: python tools/ci/ecosystem.py --install --board "$env:BOARD" --report "$env:LOGS/ecosystem.json"
+      - name: T5 UI and MCP identity
+        if: ${{ !cancelled() && env.SDK_READY == 'true' && matrix.board == 'TUYA_T5AI_BOARD' }}
+        run: python tools/ci/check_t5_ui.py --package "$env:LOCALAPPDATA/Arduino15/packages/tuya_open" --version "$env:CANDIDATE"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: logs-${{ matrix.board }}
+          path: logs/
+          retention-days: 14

@@ -86,6 +86,7 @@ OPERATE_RET appDisplayInit(uint8_t uiType)
 {
     if (OPRT_OK != TuyaAI.UI.begin(uiType)) {
         PR_ERR("TuyaAI.UI initialization failed");
+        return OPRT_COM_ERROR;
     }
 #if defined(UI_TYPE) && (UI_TYPE == BOT_UI_USER)
     _createUI();
@@ -219,6 +220,9 @@ void appDisplaySetStatus(const char *status)
 void appDisplaySetMode(int mode)
 {   
     if (!gReady) return;
+#if defined(TUYA_T5_RESOURCES) && (UI_TYPE != BOT_UI_USER)
+    TuyaAI.UI.displayChatMode((AI_CHAT_MODE_E)mode);
+#else
     const char *modeStr;
     switch (mode) {
         case AI_CHAT_MODE_HOLD:     modeStr = HOLD_TALK; break;
@@ -232,6 +236,7 @@ void appDisplaySetMode(int mode)
 #else
     // TuyaAI.UI.displayMessage(AI_UI_DISP_CHAT_MODE, (uint8_t *)modeStr, strlen(modeStr));
     PR_NOTICE("Mode: [%s]", modeStr);
+#endif
 #endif
 }
 

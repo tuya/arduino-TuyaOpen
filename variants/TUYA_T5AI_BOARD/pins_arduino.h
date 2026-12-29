@@ -1,3 +1,8 @@
+/**
+ * @file pins_arduino.h
+ * @brief Pin assignments for TUYA_T5AI_BOARD.
+ * @copyright Copyright (c) 2021-2026 Tuya Inc. All Rights Reserved.
+ */
 #ifndef __PINS_ARDUINO_H__
 #define __PINS_ARDUINO_H__
 
@@ -57,8 +62,8 @@ extern "C" {
 #define pin46 (46u)
 #define pin47 (47u)
 
-#define LED_BUILTIN     1
-#define BUTTON_BUILTIN  12
+#define LED_BUILTIN    1
+#define BUTTON_BUILTIN 12
 
 static const uint8_t A0 = (25u);
 static const uint8_t A1 = (24u);
@@ -75,25 +80,26 @@ static const uint8_t D4 = (36u);
 static const uint8_t D5 = (19u);
 
 // uart
+#define TUYA_HAS_AUX_UART 1
 static const uint8_t defaultSerial = 0;
-static const uint8_t TX = (11u);
-static const uint8_t RX = (10u);
-static const uint8_t TX1 = (0u);
-static const uint8_t RX1 = (1u);
-static const uint8_t TX2 = (31u);
-static const uint8_t RX2 = (30u);
+static const uint8_t TX            = (11u);
+static const uint8_t RX            = (10u);
+static const uint8_t TX1           = (0u);
+static const uint8_t RX1           = (1u);
+static const uint8_t TX2           = (31u);
+static const uint8_t RX2           = (30u);
 // static const uint8_t TX2 = (41u);
 // static const uint8_t RX2 = (40u);
 
 // adc
 #define TUYA_ADC_INVALID_VALUE (0xFFu)
 
-TUYA_ADC_NUM_E adcPinToNum(uint8_t pin);
-uint8_t adcPinToChannel(uint8_t pin);
+TUYA_ADC_NUM_E      adcPinToNum(uint8_t pin);
+uint8_t             adcPinToChannel(uint8_t pin);
 TUYA_ADC_BASE_CFG_T adcCfgGet(uint8_t pin);
 
 // pwm
-TUYA_PWM_NUM_E pwmPinToNum(uint8_t pin);
+TUYA_PWM_NUM_E      pwmPinToNum(uint8_t pin);
 TUYA_PWM_BASE_CFG_T pwmCfgGet(uint8_t pin);
 
 // i2c
@@ -101,10 +107,10 @@ static const uint8_t SCL = (20u);
 static const uint8_t SDA = (21u);
 
 // SPI
-#define SPI_DEFAULT_CLOCK  (8000000u)
+#define SPI_DEFAULT_CLOCK (8000000u)
 
-static const uint8_t SS = (15u);
-static const uint8_t SCK = (14u);
+static const uint8_t SS   = (15u);
+static const uint8_t SCK  = (14u);
 static const uint8_t MOSI = (16u);
 static const uint8_t MISO = (17u);
 

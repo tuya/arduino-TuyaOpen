@@ -13,6 +13,7 @@
  *
  */
 #include "TuyaAI.h"
+#include "TuyaResources.h"
 #include <string.h>
 #include "cJSON.h"
 extern "C" {
@@ -314,7 +315,11 @@ void TuyaAIClass::setAlertCallback(AIAlertCallback_t callback) {
 }
 
 const char* TuyaAIClass::getLanguageCode() {
+#ifdef TUYA_T5_RESOURCES
+    return TuyaResources.getLanguage();
+#else
     return LANG_CODE;
+#endif
 }
 
 /***********************************************************
@@ -544,7 +549,9 @@ static void __ai_handle_event(AI_NOTIFY_EVENT_T *event)
 #endif
         default:
 #if defined(ENABLE_COMP_AI_DISPLAY) && (ENABLE_COMP_AI_DISPLAY == 1)
+#if !defined(TUYA_DISPLAY_COUNT) || TUYA_DISPLAY_COUNT > 0
             ai_chat_ui_handle_event(event);
+#endif
 #endif
         break;
     }
@@ -610,6 +617,20 @@ static OPERATE_RET __ai_chat_mode_register(void)
 
 static void __ai_chat_disp_mode_state(AI_MODE_STATE_E state)
 {
+#ifdef TUYA_T5_RESOURCES
+    switch (state) {
+    case AI_MODE_STATE_INIT:
+    case AI_MODE_STATE_IDLE:
+        ai_ui_disp_msg(AI_UI_DISP_EMOTION, (uint8_t *)EMOJI_NEUTRAL, strlen(EMOJI_NEUTRAL));
+        tuya_ui::status("STANDBY");
+        break;
+    case AI_MODE_STATE_LISTEN: tuya_ui::status("LISTENING"); break;
+    case AI_MODE_STATE_UPLOAD: tuya_ui::status("UPLOADING"); break;
+    case AI_MODE_STATE_THINK: tuya_ui::status("THINKING"); break;
+    case AI_MODE_STATE_SPEAK: tuya_ui::status("SPEAKING"); break;
+    default: break;
+    }
+#else
     switch (state) {
     case AI_MODE_STATE_INIT:
     case AI_MODE_STATE_IDLE:
@@ -625,6 +646,7 @@ static void __ai_chat_disp_mode_state(AI_MODE_STATE_E state)
     default:
         break;
     }
+#endif
 }
 
 static void ai_chat_ui_handle_event(AI_NOTIFY_EVENT_T *event)
@@ -681,12 +703,10 @@ static void ai_chat_ui_handle_event(AI_NOTIFY_EVENT_T *event)
             __ai_chat_disp_mode_state(state);
         } break;
         case AI_USER_EVT_MODE_SWITCH: {
-            // AI_CHAT_MODE_E mode = (AI_CHAT_MODE_E)(uintptr_t)event->data;
-            // char          *name = ai_get_mode_name_str(mode);
-            // if (NULL == name) {
-            //     PR_NOTICE("mode name str is null");
-            //     break;
-            // }
+#ifdef TUYA_T5_RESOURCES
+            // HOLD has enum value zero, encoded as a null pointer.
+            tuya_ui::mode((int)(uintptr_t)event->data);
+#else
             if (event->data != nullptr) {
                 int modeValue = (int)(intptr_t)event->data;
                 PR_DEBUG("Internal mode switch event, new mode: %d", modeValue);
@@ -700,6 +720,7 @@ static void ai_chat_ui_handle_event(AI_NOTIFY_EVENT_T *event)
                 }
                 ai_ui_disp_msg(AI_UI_DISP_CHAT_MODE, (uint8_t *)modeStr, strlen(modeStr));
             }
+#endif
         } break;
         case AI_USER_EVT_VIDEO_DISPLAY_START: {
             AI_NOTIFY_VIDEO_START_T *video_start = (AI_NOTIFY_VIDEO_START_T *)(event->data);

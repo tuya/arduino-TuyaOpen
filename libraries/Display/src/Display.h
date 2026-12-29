@@ -21,7 +21,12 @@ public:
 
     // Initialization and device management
     OPERATE_RET begin();
+    OPERATE_RET begin(uint8_t index);  // 0 = primary, 1 = second eye
     void end();
+
+    // Optional touch input for direct drawing (leave touch to LVGL when using TuyaUI).
+    OPERATE_RET beginTouch();
+    bool readTouch(uint16_t &x, uint16_t &y);  // First contact, in native panel coordinates.
 
     // Display control
     OPERATE_RET setBrightness(uint8_t brightness);  // 0-100

@@ -1,0 +1,10 @@
+{
+  "defines": { "TUYA_AI_UI": "BOT_UI_CHATBOT" },
+  "resources": {
+    "languages": ["zh-CN", "en-US"],
+    "defaultLanguage": "zh-CN",
+    "fonts": ["puhui_14_1", "puhui_18_2"],
+    "defaultFont": "puhui_18_2",
+    "audio": ["zh-CN", "en-US"]
+  }
+}

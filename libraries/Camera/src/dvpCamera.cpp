@@ -6,18 +6,21 @@
  */
 
 #include "dvpCamera.h"
+#include <initializer_list>
 
-#if defined (ENABLE_EX_MODULE_CAMERA) && (ENABLE_EX_MODULE_CAMERA ==1)
-#include "tdd_camera_gc2145.h"
-#endif
 #include "tdl_camera_manage.h"
 #include "tdl_camera_driver.h"
 
-// Internal implementation structure (hidden from users)
+// The paired T5 vendor reports incomplete rollback separately from the open error.
+extern "C" OPERATE_RET tuya_arduino_camera_open(TDL_CAMERA_HANDLE_T, TDL_CAMERA_CFG_T *, TDL_CAMERA_HANDLE_T *);
+
+namespace {
+// T5 has a single DVP receiver. Neither the locks nor callback state belong to
+// a sketch object: the SDK can call us even after an unsuccessful close.
 struct CameraImpl {
+    Camera *owner;
     TDL_CAMERA_HANDLE_T cameraHandle;
-    bool initialized;
-    
+    uint32_t generation;
     uint16_t width;
     uint16_t height;
     uint16_t fps;
@@ -26,6 +29,7 @@ struct CameraImpl {
     // Frame buffers for caching
     struct FrameBuffer {
         uint8_t *data;
+        uint8_t *delivered;  // Owned until the next successful read of this stream.
         uint32_t dataLen;
         uint16_t frameId;
         uint16_t width;
@@ -38,94 +42,95 @@ struct CameraImpl {
     FrameBuffer rawFrame;
     FrameBuffer encodedFrame;
     
-    MUTEX_HANDLE rawMutex;
-    MUTEX_HANDLE encodedMutex;
 };
 
-// Static instance pointer for callbacks
-static Camera *g_cameraInstance = nullptr;
+CameraImpl session{};
+MUTEX_HANDLE controlMutex = nullptr;
+MUTEX_HANDLE frameMutex = nullptr;
+TDL_CAMERA_HANDLE_T pendingClose = nullptr; // Protected by controlMutex.
 
-// Internal callback handlers
-static OPERATE_RET rawFrameCallback(TDL_CAMERA_HANDLE_T hdl, TDL_CAMERA_FRAME_T *frame)
+// T5 builds with -fno-threadsafe-statics. Publish each process-wide mutex once.
+OPERATE_RET ensureMutex(MUTEX_HANDLE &slot)
 {
-    if (g_cameraInstance == nullptr || g_cameraInstance->getImpl() == nullptr) {
-        return OPRT_COM_ERROR;
-    }
-    
-    CameraImpl *impl = static_cast<CameraImpl*>(g_cameraInstance->getImpl());
-    
-    tal_mutex_lock(impl->rawMutex);
-    
-    // Free old data if exists
-    if (impl->rawFrame.data != nullptr) {
-        tal_psram_free(impl->rawFrame.data);
-        impl->rawFrame.data = nullptr;
-    }
-    
-    // Allocate and copy new frame data
-    impl->rawFrame.dataLen = frame->data_len;
-    impl->rawFrame.data = (uint8_t*)tal_psram_malloc(frame->data_len);
-    if (impl->rawFrame.data != nullptr) {
-        memcpy(impl->rawFrame.data, frame->data, frame->data_len);
-        impl->rawFrame.frameId = frame->id;
-        impl->rawFrame.width = frame->width;
-        impl->rawFrame.height = frame->height;
-        impl->rawFrame.isIFrame = frame->is_i_frame;
-        impl->rawFrame.isComplete = frame->is_complete;
-        impl->rawFrame.ready = true;
-    }
-    
-    tal_mutex_unlock(impl->rawMutex);
-    
+    if (__atomic_load_n(&slot, __ATOMIC_ACQUIRE))
+        return OPRT_OK;
+    MUTEX_HANDLE created = nullptr;
+    OPERATE_RET rt = tal_mutex_create_init(&created);
+    if (rt != OPRT_OK)
+        return rt;
+    MUTEX_HANDLE empty = nullptr;
+    if (!__atomic_compare_exchange_n(&slot, &empty, created, false, __ATOMIC_RELEASE, __ATOMIC_RELAXED))
+        tal_mutex_release(created);
     return OPRT_OK;
 }
 
-static OPERATE_RET encodedFrameCallback(TDL_CAMERA_HANDLE_T hdl, TDL_CAMERA_FRAME_T *frame)
+class Lock {
+    MUTEX_HANDLE handle;
+public:
+    explicit Lock(MUTEX_HANDLE &slot) : handle(__atomic_load_n(&slot, __ATOMIC_ACQUIRE))
+    {
+        if (handle && tal_mutex_lock(handle) != OPRT_OK)
+            handle = nullptr;
+    }
+    ~Lock() { if (handle) tal_mutex_unlock(handle); }
+    explicit operator bool() const { return handle != nullptr; }
+    Lock(const Lock &) = delete;
+    Lock &operator=(const Lock &) = delete;
+};
+
+// Keep pending and delivered frames separate. The SDK calls from worker tasks.
+OPERATE_RET cacheFrame(TDL_CAMERA_HANDLE_T handle, TDL_CAMERA_FRAME_T *frame, bool encoded)
 {
-    if (g_cameraInstance == nullptr || g_cameraInstance->getImpl() == nullptr) {
-        return OPRT_COM_ERROR;
+    Lock lock(frameMutex);
+    if (!lock || !session.owner || handle != session.cameraHandle || !frame || !frame->data || !frame->data_len)
+        return OPRT_INVALID_PARM;
+    auto &pending = encoded ? session.encodedFrame : session.rawFrame;
+    if (pending.data)
+        tal_psram_free(pending.data);
+    pending.data = static_cast<uint8_t *>(tal_psram_malloc(frame->data_len));
+    pending.ready = pending.data != nullptr;
+    if (!pending.ready) {
+        return OPRT_MALLOC_FAILED;
     }
-    
-    CameraImpl *impl = static_cast<CameraImpl*>(g_cameraInstance->getImpl());
-    
-    tal_mutex_lock(impl->encodedMutex);
-    
-    // Free old data if exists
-    if (impl->encodedFrame.data != nullptr) {
-        tal_psram_free(impl->encodedFrame.data);
-        impl->encodedFrame.data = nullptr;
-    }
-    
-    // Allocate and copy new frame data
-    impl->encodedFrame.dataLen = frame->data_len;
-    impl->encodedFrame.data = (uint8_t*)tal_psram_malloc(frame->data_len);
-    if (impl->encodedFrame.data != nullptr) {
-        memcpy(impl->encodedFrame.data, frame->data, frame->data_len);
-        impl->encodedFrame.frameId = frame->id;
-        impl->encodedFrame.width = frame->width;
-        impl->encodedFrame.height = frame->height;
-        impl->encodedFrame.isIFrame = frame->is_i_frame;
-        impl->encodedFrame.isComplete = frame->is_complete;
-        impl->encodedFrame.ready = true;
-    }
-    
-    tal_mutex_unlock(impl->encodedMutex);
-    
+    memcpy(pending.data, frame->data, frame->data_len);
+    pending.dataLen = frame->data_len;
+    pending.frameId = frame->id;
+    pending.width = frame->width;
+    pending.height = frame->height;
+    pending.isIFrame = frame->is_i_frame;
+    pending.isComplete = frame->is_complete;
     return OPRT_OK;
 }
 
-Camera::Camera()
-    : _impl(nullptr)
+OPERATE_RET rawFrameCallback(TDL_CAMERA_HANDLE_T handle, TDL_CAMERA_FRAME_T *frame)
 {
-    g_cameraInstance = this;
+    return cacheFrame(handle, frame, false);
 }
+
+OPERATE_RET encodedFrameCallback(TDL_CAMERA_HANDLE_T handle, TDL_CAMERA_FRAME_T *frame)
+{
+    return cacheFrame(handle, frame, true);
+}
+
+// Never hold the frame lock while the driver waits for queued callbacks.
+OPERATE_RET finishClose()
+{
+    if (!pendingClose)
+        return OPRT_OK;
+    OPERATE_RET rt = tdl_camera_dev_close(pendingClose);
+    if (rt == OPRT_OK)
+        pendingClose = nullptr;
+    else
+        PR_ERR("Camera stop failed (%d), retry before opening another session", rt);
+    return rt;
+}
+} // namespace
+
+Camera::Camera() = default;
 
 Camera::~Camera()
 {
     end();
-    if (g_cameraInstance == this) {
-        g_cameraInstance = nullptr;
-    }
 }
 
 OPERATE_RET Camera::begin()
@@ -136,10 +141,23 @@ OPERATE_RET Camera::begin()
 OPERATE_RET Camera::begin(CameraResolution resolution, uint16_t fps, 
                    CameraFormat format, EncodingQuality quality)
 {
-    if (_impl != nullptr && static_cast<CameraImpl*>(_impl)->initialized) {
-        PR_WARN("Camera already initialized");
-        return OPRT_OK;
-    }
+#if defined(TUYA_HAS_CAMERA) && !TUYA_HAS_CAMERA
+    return OPRT_NOT_SUPPORTED;
+#endif
+    OPERATE_RET rt = ensureMutex(controlMutex);
+    if (rt != OPRT_OK)
+        return rt;
+    Lock control(controlMutex);
+    if (!control)
+        return OPRT_COM_ERROR;
+    if (session.owner)
+        return session.owner == this ? OPRT_OK : OPRT_COM_ERROR;
+    rt = finishClose();
+    if (rt != OPRT_OK)
+        return rt;
+    rt = ensureMutex(frameMutex);
+    if (rt != OPRT_OK)
+        return rt;
 
     // Map resolution to width and height
     uint16_t width, height;
@@ -167,69 +185,17 @@ OPERATE_RET Camera::begin(CameraResolution resolution, uint16_t fps,
             break;
     }
 
-    // Allocate implementation structure
-    _impl = tal_psram_malloc(sizeof(CameraImpl));
-    if (_impl == nullptr) {
-        PR_ERR("Failed to allocate camera implementation");
-        return OPRT_MALLOC_FAILED;
-    }
-    
-    CameraImpl *impl = static_cast<CameraImpl*>(_impl);
-    memset(impl, 0, sizeof(CameraImpl));
-    
-    // Create mutexes
-    OPERATE_RET rt = tal_mutex_create_init(&impl->rawMutex);
-    if (rt != OPRT_OK) {
-        PR_ERR("Failed to create raw mutex: %d", rt);
-        tal_psram_free(_impl);
-        _impl = nullptr;
-        return rt;
-    }
-    
-    rt = tal_mutex_create_init(&impl->encodedMutex);
-    if (rt != OPRT_OK) {
-        PR_ERR("Failed to create encoded mutex: %d", rt);
-        tal_mutex_release(impl->rawMutex);
-        tal_psram_free(_impl);
-        _impl = nullptr;
-        return rt;
-    }
-    
-    // Find camera device
     static char camera_name[] = CAMERA_NAME;
-    impl->cameraHandle = tdl_camera_find_dev(camera_name);
-    if (impl->cameraHandle == nullptr) {
-        PR_ERR("Camera device not found: %s", camera_name);
-        tal_mutex_release(impl->rawMutex);
-        tal_mutex_release(impl->encodedMutex);
-        tal_psram_free(_impl);
-        _impl = nullptr;
+    auto handle = tdl_camera_find_dev(camera_name);
+    if (!handle)
         return OPRT_NOT_FOUND;
-    }
-    
-    // Get camera capabilities
     TDL_CAMERA_DEV_INFO_T devInfo;
-    rt = tdl_camera_dev_get_info(impl->cameraHandle, &devInfo);
-    if (rt != OPRT_OK) {
-        PR_ERR("Failed to get camera info: %d", rt);
-        tal_mutex_release(impl->rawMutex);
-        tal_mutex_release(impl->encodedMutex);
-        tal_psram_free(_impl);
-        _impl = nullptr;
+    rt = tdl_camera_dev_get_info(handle, &devInfo);
+    if (rt != OPRT_OK)
         return rt;
-    }
-    
-    // Validate parameters
-    if (width > devInfo.max_width || height > devInfo.max_height || fps > devInfo.max_fps) {
-        PR_ERR("Invalid camera parameters: %dx%d@%dfps (max: %dx%d@%dfps)", 
-               width, height, fps, devInfo.max_width, devInfo.max_height, devInfo.max_fps);
-        tal_mutex_release(impl->rawMutex);
-        tal_mutex_release(impl->encodedMutex);
-        tal_psram_free(_impl);
-        _impl = nullptr;
+    if (width > devInfo.max_width || height > devInfo.max_height || fps > devInfo.max_fps)
         return OPRT_INVALID_PARM;
-    }
-    
+
     // Configure camera
     TDL_CAMERA_CFG_T config;
     memset(&config, 0, sizeof(TDL_CAMERA_CFG_T));
@@ -329,188 +295,129 @@ OPERATE_RET Camera::begin(CameraResolution resolution, uint16_t fps,
             break;
     }
     
-    // Open camera
-    rt = tdl_camera_dev_open(impl->cameraHandle, &config);
-    if (rt != OPRT_OK) {
-        PR_ERR("Failed to open camera: %d", rt);
-        tal_mutex_release(impl->rawMutex);
-        tal_mutex_release(impl->encodedMutex);
-        tal_psram_free(_impl);
-        _impl = nullptr;
+    rt = tuya_arduino_camera_open(handle, &config, &pendingClose);
+    if (rt != OPRT_OK)
         return rt;
+
+    Lock frames(frameMutex);
+    if (!frames) {
+        pendingClose = handle;
+        finishClose();
+        return OPRT_COM_ERROR;
     }
-    
-    // Store configuration
-    impl->width = width;
-    impl->height = height;
-    impl->fps = fps;
-    impl->format = format;
-    impl->initialized = true;
-    
-    // Set global instance for callbacks
-    g_cameraInstance = this;
-    
-    PR_NOTICE("Camera initialized: %dx%d @ %d fps, format: %d", width, height, fps, (int)format);
+    session.cameraHandle = handle;
+    session.width = width;
+    session.height = height;
+    session.fps = fps;
+    session.format = format;
+    ++session.generation;
+    session.owner = this;
     return OPRT_OK;
 }
 
-void Camera::end()
+OPERATE_RET Camera::end()
 {
-    if (_impl == nullptr) {
-        return;
+    if (!__atomic_load_n(&controlMutex, __ATOMIC_ACQUIRE))
+        return OPRT_OK;
+    Lock control(controlMutex);
+    if (!control)
+        return OPRT_COM_ERROR;
+    if (!session.owner)
+        return finishClose();
+    if (session.owner != this)
+        return OPRT_OK;
+
+    {
+        Lock frames(frameMutex);
+        if (!frames)
+            return OPRT_COM_ERROR;
+        pendingClose = session.cameraHandle;
+        session.owner = nullptr;
+        session.cameraHandle = nullptr;
+        for (auto *buffer : {&session.rawFrame, &session.encodedFrame}) {
+            if (buffer->data)
+                tal_psram_free(buffer->data);
+            if (buffer->delivered)
+                tal_psram_free(buffer->delivered);
+            *buffer = {};
+        }
     }
-    
-    CameraImpl *impl = static_cast<CameraImpl*>(_impl);
-    
-    if (impl->initialized) {
-        tdl_camera_dev_close(impl->cameraHandle);
-        impl->initialized = false;
-    }
-    
-    // Free frame buffers
-    if (impl->rawFrame.data != nullptr) {
-        tal_psram_free(impl->rawFrame.data);
-    }
-    if (impl->encodedFrame.data != nullptr) {
-        tal_psram_free(impl->encodedFrame.data);
-    }
-    
-    // Release mutexes
-    if (impl->rawMutex != nullptr) {
-        tal_mutex_release(impl->rawMutex);
-    }
-    if (impl->encodedMutex != nullptr) {
-        tal_mutex_release(impl->encodedMutex);
-    }
-    
-    tal_psram_free(_impl);
-    _impl = nullptr;
-    
-    PR_DEBUG("Camera closed");
+    return finishClose();
 }
 
 OPERATE_RET Camera::getFrame(CameraFrame &frame, CameraFormat format, uint32_t timeoutMs)
 {
-    if (_impl == nullptr) {
-        PR_ERR("Camera not initialized");
-        return OPRT_COM_ERROR;
-    }
-    
-    CameraImpl *impl = static_cast<CameraImpl*>(_impl);
-    
-    if (!impl->initialized) {
-        PR_ERR("Camera not initialized");
-        return OPRT_COM_ERROR;
-    }
-    
-    // Check if requested format is available
-    bool canGetYUV422 = false;
-    bool canGetEncoded = false;
-    
-    switch (impl->format) {
-        case CameraFormat::YUV422:
-            canGetYUV422 = true;
-            break;
-        case CameraFormat::JPEG:
-        case CameraFormat::H264:
-            canGetEncoded = true;
-            break;
-        case CameraFormat::JPEG_YUV422:
-        case CameraFormat::H264_YUV422:
-            canGetYUV422 = true;
-            canGetEncoded = true;
-            break;
-    }
-    
-    // Determine which buffer to use based on requested format
-    CameraImpl::FrameBuffer *targetBuffer = nullptr;
-    MUTEX_HANDLE targetMutex = nullptr;
-    
-    if (format == CameraFormat::YUV422) {
-        if (!canGetYUV422) {
-            PR_ERR("YUV422 format not available. Camera initialized with format: %d", (int)impl->format);
+    const uint32_t start = tal_system_get_millisecond();
+    uint32_t generation;
+    {
+        Lock frames(frameMutex);
+        if (!frames || session.owner != this)
+            return OPRT_COM_ERROR;
+        if (format != CameraFormat::YUV422 && format != CameraFormat::JPEG && format != CameraFormat::H264)
+            return OPRT_INVALID_PARM;
+        const bool jpegPair = session.format == CameraFormat::JPEG_YUV422;
+        const bool h264Pair = session.format == CameraFormat::H264_YUV422;
+        const bool raw = format == CameraFormat::YUV422;
+        if (format != session.format && !(jpegPair && (raw || format == CameraFormat::JPEG)) &&
+            !(h264Pair && (raw || format == CameraFormat::H264)))
             return OPRT_NOT_SUPPORTED;
-        }
-        targetBuffer = &impl->rawFrame;
-        targetMutex = impl->rawMutex;
-    } else if (format == CameraFormat::JPEG || format == CameraFormat::H264) {
-        if (!canGetEncoded) {
-            PR_ERR("Encoded format not available. Camera initialized with format: %d", (int)impl->format);
-            return OPRT_NOT_SUPPORTED;
-        }
-        targetBuffer = &impl->encodedFrame;
-        targetMutex = impl->encodedMutex;
-    } else {
-        PR_ERR("Invalid format requested: %d", (int)format);
-        return OPRT_INVALID_PARM;
+        generation = session.generation;
     }
-    
-    // Wait for frame with timeout
-    uint32_t startTime = tal_system_get_millisecond();
-    while (!targetBuffer->ready) {
-        if (timeoutMs > 0 && (tal_system_get_millisecond() - startTime) >= timeoutMs) {
+    for (;;) {
+        {
+            Lock frames(frameMutex);
+            if (!frames || session.owner != this || session.generation != generation)
+                return OPRT_COM_ERROR;
+            auto &buffer = format == CameraFormat::YUV422 ? session.rawFrame : session.encodedFrame;
+            if (buffer.ready) {
+                if (buffer.delivered)
+                    tal_psram_free(buffer.delivered);
+                buffer.delivered = buffer.data;
+                buffer.data = nullptr;
+                buffer.ready = false;
+                frame.id = buffer.frameId;
+                frame.isIFrame = buffer.isIFrame;
+                frame.isComplete = buffer.isComplete;
+                frame.width = buffer.width;
+                frame.height = buffer.height;
+                frame.dataLen = buffer.dataLen;
+                frame.data = buffer.delivered;
+                return OPRT_OK;
+            }
+        }
+        const uint32_t elapsed = tal_system_get_millisecond() - start;
+        if (elapsed >= timeoutMs)
             return OPRT_TIMEOUT;
-        }
-        tal_system_sleep(10);
+        tal_system_sleep(timeoutMs - elapsed < 10 ? timeoutMs - elapsed : 10);
     }
-    
-    tal_mutex_lock(targetMutex);
-    
-    if (targetBuffer->ready && targetBuffer->data != nullptr) {
-        frame.id = targetBuffer->frameId;
-        frame.isIFrame = targetBuffer->isIFrame;
-        frame.isComplete = targetBuffer->isComplete;
-        frame.width = targetBuffer->width;
-        frame.height = targetBuffer->height;
-        frame.dataLen = targetBuffer->dataLen;
-        frame.data = targetBuffer->data;
-        
-        targetBuffer->ready = false;  // Mark as consumed
-        
-        tal_mutex_unlock(targetMutex);
-        return OPRT_OK;
-    }
-    
-    tal_mutex_unlock(targetMutex);
-    return OPRT_COM_ERROR;
 }
 
 uint16_t Camera::getWidth() const
 {
-    if (_impl == nullptr) {
-        return 0;
-    }
-    return static_cast<CameraImpl*>(_impl)->width;
+    Lock frames(frameMutex);
+    return frames && session.owner == this ? session.width : 0;
 }
 
 uint16_t Camera::getHeight() const
 {
-    if (_impl == nullptr) {
-        return 0;
-    }
-    return static_cast<CameraImpl*>(_impl)->height;
+    Lock frames(frameMutex);
+    return frames && session.owner == this ? session.height : 0;
 }
 
 uint16_t Camera::getFPS() const
 {
-    if (_impl == nullptr) {
-        return 0;
-    }
-    return static_cast<CameraImpl*>(_impl)->fps;
+    Lock frames(frameMutex);
+    return frames && session.owner == this ? session.fps : 0;
 }
 
 CameraFormat Camera::getFormat() const
 {
-    if (_impl == nullptr) {
-        return CameraFormat::YUV422;
-    }
-    return static_cast<CameraImpl*>(_impl)->format;
+    Lock frames(frameMutex);
+    return frames && session.owner == this ? session.format : CameraFormat::YUV422;
 }
 
 bool Camera::isInitialized() const
 {
-    if (_impl == nullptr) {
-        return false;
-    }
-    return static_cast<CameraImpl*>(_impl)->initialized;
+    Lock frames(frameMutex);
+    return frames && session.owner == this;
 }

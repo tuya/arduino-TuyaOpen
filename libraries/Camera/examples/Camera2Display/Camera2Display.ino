@@ -60,7 +60,7 @@ void loop()
     CameraFrame frame;
     
     // Get YUV422 frame from camera
-    if (camera.getFrame(frame, CameraFormat::YUV422, 100)) {
+    if (OPRT_OK == camera.getFrame(frame, CameraFormat::YUV422, 100)) {
         // Display the frame
         if (OPRT_OK != display.displayYUV422Frame(frame.data, frame.width, frame.height)) {
             PR_ERR("Failed to display frame");

@@ -4,14 +4,20 @@
  * @copyright Copyright (c) 2021-2026 Tuya Inc. All Rights Reserved.
  */
 
+#ifndef TUYA_PRODUCT_ID
+#define TUYA_PRODUCT_ID "qhivvyqawogv04e4"
+#endif
+
 #include "tLed.h"
 
 #include "TuyaIoT.h"
 #include <Log.h>
 
 #define ledPin LED_BUILTIN
-// Turn on LED when output low level
-tLed led(ledPin, LOW);
+#ifndef LED_BUILTIN_ACTIVE
+#define LED_BUILTIN_ACTIVE LOW
+#endif
+tLed led(ledPin, LED_BUILTIN_ACTIVE);
 
 // button
 #define buttonPin         BUTTON_BUILTIN
@@ -51,14 +57,10 @@ void setup()
         license.authkey = (char *)TUYA_DEVICE_AUTHKEY;
         Serial.println("Replace the TUYA_DEVICE_UUID and TUYA_DEVICE_AUTHKEY contents, otherwise the demo cannot work");
     }
-    Serial.print("uuid: ");
-    Serial.println(license.uuid);
-    Serial.print("authkey: ");
-    Serial.println(license.authkey);
     TuyaIoT.setLicense(license.uuid, license.authkey);
 
     // The "PROJECT_VERSION" comes from the "PROJECT_VERSION" field in "appConfig.json"
-    TuyaIoT.begin("qhivvyqawogv04e4", PROJECT_VERSION);
+    TuyaIoT.begin(TUYA_PRODUCT_ID, PROJECT_VERSION);
 }
 
 void loop()

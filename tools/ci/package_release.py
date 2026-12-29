@@ -63,7 +63,8 @@ def build_arduino(version, checkout_path, output_path):
 def build_vendor(platform_key, platform_config, output_path):
     logging.info(f"=== Packaging vendor SDK: {platform_key} ===")
 
-    data_path = os.path.join(SCRIPT_DIR, "data", platform_key)
+    family = "esp32" if platform_key.startswith("esp32") else platform_key
+    data_path = os.path.join(SCRIPT_DIR, "data", family)
     if not os.path.exists(data_path):
         logging.error(f"Data directory not found: {data_path}")
         return None
@@ -80,7 +81,7 @@ def build_vendor(platform_key, platform_config, output_path):
         build_app=platform_config.get("buildApp", "apps/tuya_cloud/switch_demo"),
     )
 
-    cls = PLATFORM_CLASSES.get(platform_key)
+    cls = PLATFORM_CLASSES.get(family)
     if cls is None:
         logging.error(f"Unknown platform: {platform_key}")
         return None
@@ -88,7 +89,19 @@ def build_vendor(platform_key, platform_config, output_path):
     config_path = os.path.join(SCRIPT_DIR, "config", platform_key)
 
     packager = cls(info, data_path, config_path)
-    if not packager.package():
+    if family == "esp32":
+        packager.flash_sizes = platform_config["flashSizes"]
+    if platform_key == "esp32s3":
+        packager.profiles = [(ram, console) for ram in platform_config["psramModes"]
+                             for console in platform_config["consoleModes"]]
+    if "binaryBase" in platform_config:
+        packager.repackage_binary(platform_config["binaryBase"])
+    elif "sdkTarget" in platform_config:
+        if platform_key != "t5" or platform_config["sdkTarget"] != "arduino-t5":
+            raise ValueError(f"Unsupported SDK target for {platform_key}")
+        from packager.sdk_targets.t5 import package_sdk
+        package_sdk(packager, platform_config["resourceBase"])
+    elif not packager.package():
         logging.error(f"Vendor SDK packaging failed for {platform_key}")
         return None
 
@@ -112,7 +125,7 @@ def main():
     parser.add_argument(
         "--target",
         required=True,
-        help="Target to build: 'arduino', platform name (e.g. 't2'), 'enabled', or 'all'",
+        help="Target to build: 'arduino', platform name (e.g. 't2'), 'enabled', 'release', or 'all'",
     )
     parser.add_argument("--output", default=None, help="Output directory (default: ./output/<version>)")
     parser.add_argument("--checkout-path", default=None, help="Path to checked-out Arduino repo (for arduino target)")
@@ -125,7 +138,7 @@ def main():
     )
 
     config = load_config()
-    output_path = args.output or os.path.join(SCRIPT_DIR, "output", args.version)
+    output_path = os.path.abspath(args.output or os.path.join(SCRIPT_DIR, "output", args.version))
     os.makedirs(output_path, exist_ok=True)
 
     manifest = {"version": args.version, "artifacts": []}
@@ -134,8 +147,10 @@ def main():
     targets = []
     if args.target == "arduino":
         targets = ["arduino"]
-    elif args.target == "enabled":
-        targets = [k for k, v in config["platforms"].items() if v.get("enabled")]
+    elif args.target in ("enabled", "release"):
+        if args.target == "release":
+            targets.append("arduino")
+        targets.extend(k for k, v in config["platforms"].items() if v.get("enabled"))
     elif args.target == "all":
         targets = ["arduino"] + list(config["platforms"].keys())
     elif args.target in config["platforms"]:

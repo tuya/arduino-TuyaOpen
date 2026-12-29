@@ -31,7 +31,7 @@
 /***********************************************************
 ***********************function define**********************
 ***********************************************************/
-#if defined (TUYA_T5AI_BOARD_EX_MODULE_35565LCD) && (TUYA_T5AI_BOARD_EX_MODULE_35565LCD ==1)
+#if defined(TUYA_DISPLAY_ILI9488)
 static OPERATE_RET __board_register_display(void)
 {
     OPERATE_RET rt = OPRT_OK;
@@ -61,6 +61,7 @@ static OPERATE_RET __board_register_display(void)
 
     TUYA_CALL_ERR_RETURN(tdd_disp_rgb_ili9488_register(DISPLAY_NAME, &display_cfg));
 
+#if TUYA_HAS_TOUCH
     TDD_TP_GT1151_INFO_T tp_cfg = {
         .i2c_cfg =
             {
@@ -83,10 +84,11 @@ static OPERATE_RET __board_register_display(void)
 
     TUYA_CALL_ERR_RETURN(tdd_tp_i2c_gt1151_register(DISPLAY_NAME, &tp_cfg));
 #endif
+#endif
 
     return rt;
 }
-#elif defined (TUYA_T5AI_BOARD_EX_MODULE_EYES) && (TUYA_T5AI_BOARD_EX_MODULE_EYES ==1)
+#elif defined(TUYA_DISPLAY_ST7735S)
 static OPERATE_RET __board_register_display(void)
 {
     OPERATE_RET rt = OPRT_OK;
@@ -116,7 +118,7 @@ static OPERATE_RET __board_register_display(void)
     TUYA_CALL_ERR_RETURN(tdd_disp_spi_st7735s_register(DISPLAY_NAME, &display_cfg));
 #endif
 
-#if defined(ENABLE_EYES_TWO_LCD) && (ENABLE_EYES_TWO_LCD == 1)
+#if TUYA_DISPLAY_COUNT == 2
     DISP_SPI_DEVICE_CFG_T display2_cfg;
 
     memset(&display2_cfg, 0, sizeof(DISP_SPI_DEVICE_CFG_T));
@@ -138,12 +140,12 @@ static OPERATE_RET __board_register_display(void)
 
     display2_cfg.power.pin  = BOARD_LCD_POWER_PIN;
 
-    TUYA_CALL_ERR_RETURN(tdd_disp_spi_st7735s_register(DISPLAY_NAME_2, &display2_cfg));
+    TUYA_CALL_ERR_RETURN(tdd_disp_spi_st7735s_register(TUYA_SECOND_DISPLAY_NAME, &display2_cfg));
 #endif
 
     return rt;
 }
-#elif defined (TUYA_T5AI_BOARD_EX_MODULE_096_OLED) && (TUYA_T5AI_BOARD_EX_MODULE_096_OLED ==1)
+#elif defined(TUYA_DISPLAY_SSD1306)
 static OPERATE_RET __board_register_display(void)   
 {
     OPERATE_RET rt = OPRT_OK;
@@ -183,7 +185,7 @@ static OPERATE_RET __board_register_display(void)
 #endif
 
 
-#if defined (ENABLE_EX_MODULE_CAMERA) && (ENABLE_EX_MODULE_CAMERA ==1)
+#if TUYA_HAS_CAMERA
 static OPERATE_RET __board_register_camera(void)
 {
 #if defined(CAMERA_NAME)
@@ -204,7 +206,11 @@ static OPERATE_RET __board_register_camera(void)
         .clk = BOARD_CAMERA_CLK,
     };
 
-    TUYA_CALL_ERR_RETURN(tdd_camera_dvp_gc2145_register(CAMERA_NAME, &camera_cfg)); 
+#if defined(TUYA_CAMERA_OV2640)
+    TUYA_CALL_ERR_RETURN(tdd_camera_dvp_ov2640_register(CAMERA_NAME, &camera_cfg));
+#else
+    TUYA_CALL_ERR_RETURN(tdd_camera_dvp_gc2145_register(CAMERA_NAME, &camera_cfg));
+#endif
 #endif
 
     return OPRT_OK;

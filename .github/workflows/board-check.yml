@@ -1,0 +1,31 @@
+name: Board and packaging checks
+
+on:
+  pull_request:
+    paths:
+      - 'boards.txt'
+      - 'platform.txt'
+      - 'script/make_boards.py'
+      - 'variants/**'
+      - 'cores/**'
+      - 'ArduinoCore-API'
+      - 'libraries/**'
+      - 'tools/**'
+      - '.github/workflows/*yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - name: Check generated board definitions
+        run: |
+          python3 script/make_boards.py
+          git diff --exit-code -- boards.txt
+      - name: Test board matrix, firmware metadata and release index
+        run: python3 -m unittest discover -s tools/ci/tests -v

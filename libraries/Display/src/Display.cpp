@@ -11,10 +11,16 @@
 #include "tdl_display_driver.h"
 #include "tdl_display_format.h"
 #include "tdl_display_fb_manage.h"
+#if TUYA_HAS_TOUCH
+#include "tdl_tp_manage.h"
+#endif
 
 // Internal implementation structure (hidden from users)
 struct DisplayImpl {
     TDL_DISP_HANDLE_T dispHandle;
+#if TUYA_HAS_TOUCH
+    TDL_TP_HANDLE_T touch;
+#endif
     TDL_DISP_FRAME_BUFF_T *frameBuffer;
     TDL_DISP_DEV_INFO_T devInfo;
     TDL_FB_MANAGE_HANDLE_T fbManage;
@@ -29,9 +35,9 @@ struct DisplayImpl {
     uint8_t bytesPerPixel;
     uint8_t pixelsPerByte;
     uint8_t numFrameBuffers;
+    uint8_t index;
 };
 
-static char display_name[] = DISPLAY_NAME;
 
 Display::Display() 
     : _impl(nullptr)
@@ -46,15 +52,28 @@ Display::~Display()
 
 OPERATE_RET Display::begin()
 {
-    if (_impl != nullptr && static_cast<DisplayImpl*>(_impl)->initialized) {
-        PR_WARN("Display already initialized");
-        return OPRT_OK;
-    }
+    return begin(0);
+}
 
-#if !defined(DISPLAY_NAME)
-    PR_ERR("DISPLAY_NAME not defined");
+OPERATE_RET Display::begin(uint8_t index)
+{
+    if (_impl != nullptr && static_cast<DisplayImpl*>(_impl)->initialized) {
+        return static_cast<DisplayImpl*>(_impl)->index == index ? OPRT_OK : OPRT_INVALID_PARM;
+    }
+#if defined(TUYA_DISPLAY_COUNT) && TUYA_DISPLAY_COUNT == 0
     return OPRT_NOT_SUPPORTED;
 #endif
+    static char primary[] = DISPLAY_NAME;
+    char *display_name = primary;
+    if (index != 0) {
+#ifdef TUYA_SECOND_DISPLAY_NAME
+        if (index != 1) return OPRT_INVALID_PARM;
+        static char secondary[] = TUYA_SECOND_DISPLAY_NAME;
+        display_name = secondary;
+#else
+        return OPRT_NOT_SUPPORTED;
+#endif
+    }
 
     // Allocate implementation structure
     _impl = tal_psram_malloc(sizeof(DisplayImpl));
@@ -68,10 +87,11 @@ OPERATE_RET Display::begin()
 
     OPERATE_RET rt = OPRT_OK;
     
+    impl->index = index;
     // Find display device
     impl->dispHandle = tdl_disp_find_dev(display_name);
     if (impl->dispHandle == nullptr) {
-        PR_ERR("Display device %s not found", DISPLAY_NAME);
+        PR_ERR("Display device %s not found", display_name);
         tal_psram_free(_impl);
         _impl = nullptr;
         return OPRT_NOT_FOUND;
@@ -139,6 +159,12 @@ OPERATE_RET Display::begin()
     impl->frameBuffer->width = impl->width;
     impl->frameBuffer->height = impl->height;
 
+    impl->initialized = true;
+    if (impl->pixelFormat != TUYA_PIXEL_FMT_RGB565)
+        return OPRT_OK;
+#if defined(TUYA_HAS_CAMERA) && !TUYA_HAS_CAMERA
+    return OPRT_OK;
+#endif
     // Initialize frame buffer management for camera frames
     rt = tdl_disp_fb_manage_init(&impl->fbManage);
     if (rt != OPRT_OK) {
@@ -156,10 +182,50 @@ OPERATE_RET Display::begin()
         PR_DEBUG("Frame buffer manager initialized with %d buffers", impl->numFrameBuffers);
     }
 
-    impl->initialized = true;
     PR_DEBUG("Display initialized: %dx%d, fmt=%d, bpp=%d", impl->width, impl->height, impl->pixelFormat, impl->bitsPerPixel);
     
     return OPRT_OK;
+}
+
+OPERATE_RET Display::beginTouch()
+{
+#if TUYA_HAS_TOUCH
+    if (!isInitialized())
+        return OPRT_COM_ERROR;
+    auto *impl = static_cast<DisplayImpl *>(_impl);
+    if (impl->touch)
+        return OPRT_OK;
+    static char name[] = DISPLAY_NAME;
+    auto handle = tdl_tp_find_dev(name);
+    if (!handle)
+        return OPRT_NOT_FOUND;
+    OPERATE_RET rt = tdl_tp_dev_open(handle);
+    if (rt == OPRT_OK)
+        impl->touch = handle;
+    return rt;
+#else
+    return OPRT_NOT_SUPPORTED;
+#endif
+}
+
+bool Display::readTouch(uint16_t &x, uint16_t &y)
+{
+#if TUYA_HAS_TOUCH
+    auto *impl = static_cast<DisplayImpl *>(_impl);
+    if (!impl || !impl->touch)
+        return false;
+    TDL_TP_POS_T pos{};
+    uint8_t count = 0;
+    if (tdl_tp_dev_read(impl->touch, 1, &pos, &count) != OPRT_OK || !count)
+        return false;
+    x = pos.x;
+    y = pos.y;
+    return true;
+#else
+    (void)x;
+    (void)y;
+    return false;
+#endif
 }
 
 void Display::end()
@@ -176,9 +242,12 @@ void Display::end()
         return;
     }
 
+#if TUYA_HAS_TOUCH
+    if (impl->touch)
+        tdl_tp_dev_close(impl->touch);
+#endif
     if (impl->fbManage != nullptr) {
-        // Frame buffers managed by fb manager will be freed automatically
-        impl->fbManage = nullptr;
+        tdl_disp_fb_manage_release(&impl->fbManage);
     }
 
     if (impl->frameBuffer != nullptr) {

@@ -9,16 +9,20 @@
 
 #include "tuya_cloud_types.h"
 
-#if defined (TUYA_T5AI_BOARD_EX_MODULE_35565LCD) && (TUYA_T5AI_BOARD_EX_MODULE_35565LCD ==1)
+#if defined(TUYA_DISPLAY_ILI9488)
 #include "tdd_disp_ili9488.h"
+#if TUYA_HAS_TOUCH
 #include "tdd_tp_gt1151.h"
-#elif defined (TUYA_T5AI_BOARD_EX_MODULE_EYES) && (TUYA_T5AI_BOARD_EX_MODULE_EYES ==1)
+#endif
+#elif defined(TUYA_DISPLAY_ST7735S)
 #include "tdd_disp_st7735s.h"
-#elif defined (TUYA_T5AI_BOARD_EX_MODULE_096_OLED) && (TUYA_T5AI_BOARD_EX_MODULE_096_OLED ==1)
+#elif defined(TUYA_DISPLAY_SSD1306)
 #include "tdd_disp_ssd1306.h"
 #endif
 
-#if defined (ENABLE_EX_MODULE_CAMERA) && (ENABLE_EX_MODULE_CAMERA ==1)
+#if defined(TUYA_CAMERA_OV2640)
+#include "tdd_camera_ov2640.h"
+#elif TUYA_HAS_CAMERA
 #include "tdd_camera_gc2145.h"
 #endif
 
@@ -29,7 +33,7 @@ extern "C" {
 /***********************************************************
 ************************macro define************************
 ***********************************************************/
-#if defined (TUYA_T5AI_BOARD_EX_MODULE_35565LCD) && (TUYA_T5AI_BOARD_EX_MODULE_35565LCD ==1)
+#if defined(TUYA_DISPLAY_ILI9488)
 #define BOARD_LCD_SW_SPI_CLK_PIN     TUYA_GPIO_NUM_49
 #define BOARD_LCD_SW_SPI_CSX_PIN     TUYA_GPIO_NUM_48
 #define BOARD_LCD_SW_SPI_SDA_PIN     TUYA_GPIO_NUM_50
@@ -50,7 +54,7 @@ extern "C" {
 #define BOARD_TP_I2C_SCL_PIN         TUYA_GPIO_NUM_13
 #define BOARD_TP_I2C_SDA_PIN         TUYA_GPIO_NUM_15
 
-#elif defined (TUYA_T5AI_BOARD_EX_MODULE_EYES) && (TUYA_T5AI_BOARD_EX_MODULE_EYES ==1)
+#elif defined(TUYA_DISPLAY_ST7735S)
 #define BOARD_LCD_BL_TYPE            TUYA_DISP_BL_TP_GPIO 
 #define BOARD_LCD_BL_PIN             TUYA_GPIO_NUM_25
 #define BOARD_LCD_BL_ACTIVE_LV       TUYA_GPIO_LEVEL_HIGH
@@ -60,11 +64,6 @@ extern "C" {
 #define BOARD_LCD_PIXELS_FMT         TUYA_PIXEL_FMT_RGB565
 #define BOARD_LCD_ROTATION           TUYA_DISPLAY_ROTATION_180
 
-// #define BOARD_LCD_SPI_PORT          TUYA_SPI_NUM_3
-// #define BOARD_LCD_SPI_CLK           48000000
-// #define BOARD_LCD_SPI_CS_PIN        TUYA_GPIO_NUM_3
-// #define BOARD_LCD_SPI_DC_PIN        TUYA_GPIO_NUM_5
-// #define BOARD_LCD_SPI_RST_PIN       TUYA_GPIO_NUM_45
 
 #define BOARD_LCD_SPI_PORT           TUYA_SPI_NUM_2
 #define BOARD_LCD_SPI_CLK            48000000
@@ -74,21 +73,16 @@ extern "C" {
 
 #define BOARD_LCD_POWER_PIN          TUYA_GPIO_NUM_MAX
 
-#if defined(ENABLE_EYES_TWO_LCD) && (ENABLE_EYES_TWO_LCD == 1)
+#if TUYA_DISPLAY_COUNT == 2
 #define BOARD_LCD_SPI2_PORT          TUYA_SPI_NUM_3
 #define BOARD_LCD_SPI2_CLK           48000000
 #define BOARD_LCD_SPI2_CS_PIN        TUYA_GPIO_NUM_3
 #define BOARD_LCD_SPI2_DC_PIN        TUYA_GPIO_NUM_5
 #define BOARD_LCD_SPI2_RST_PIN       TUYA_GPIO_NUM_45
 
-// #define BOARD_LCD_SPI2_PORT           TUYA_SPI_NUM_2
-// #define BOARD_LCD_SPI2_CLK            48000000
-// #define BOARD_LCD_SPI2_CS_PIN         TUYA_GPIO_NUM_23
-// #define BOARD_LCD_SPI2_DC_PIN         TUYA_GPIO_NUM_7
-// #define BOARD_LCD_SPI2_RST_PIN        TUYA_GPIO_NUM_6
 #endif
 
-#elif defined (TUYA_T5AI_BOARD_EX_MODULE_096_OLED) && (TUYA_T5AI_BOARD_EX_MODULE_096_OLED ==1)
+#elif defined(TUYA_DISPLAY_SSD1306)
 #define BOARD_LCD_BL_TYPE            TUYA_DISP_BL_TP_NONE 
 
 #define BOARD_LCD_WIDTH              128
@@ -104,7 +98,7 @@ extern "C" {
 #define BOARD_LCD_POWER_PIN          TUYA_GPIO_NUM_MAX
 #endif
 
-#if defined (ENABLE_EX_MODULE_CAMERA) && (ENABLE_EX_MODULE_CAMERA ==1)
+#if TUYA_HAS_CAMERA
 #define BOARD_CAMERA_I2C_PORT        TUYA_I2C_NUM_0
 #define BOARD_CAMERA_I2C_SCL         TUYA_GPIO_NUM_13
 #define BOARD_CAMERA_I2C_SDA         TUYA_GPIO_NUM_15

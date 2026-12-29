@@ -10,13 +10,14 @@
 #include "TuyaIoT.h"
 #include "Log.h"
 #include "lang_config.h"
+#include <TuyaResources.h>
 
 #include "cJSON.h"
 #include "netmgr.h"
 
 #include "appButton.h"
 #include "appDisplay.h"
-#include "appMCP.h"
+#include "AppMCP.h"
 #include "appStatus.h"
 #include "appAudioRecord.h"
 /***********************************************************
@@ -25,14 +26,16 @@
 // Device credentials (replace with your own)
 #define TUYA_DEVICE_UUID    "uuidxxxxxxxxxxxxxxxx"
 #define TUYA_DEVICE_AUTHKEY "keyxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-#define TUYA_PRODUCT_ID     "9inb01mvjqh5zhhr"
+#ifndef TUYA_PRODUCT_ID
+#define TUYA_PRODUCT_ID "9inb01mvjqh5zhhr"
+#endif
 
 // Audio recording configuration
 #define ENABLE_AUDIO_RECORDING 0 // Set to 1 to enable MIC/TTS recording to SD card
 
 // Hardware pins
-#define LED_PIN    1
-#define BUTTON_PIN 12
+#define LED_PIN    LED_BUILTIN
+#define BUTTON_PIN BUTTON_BUILTIN
 
 #define DPID_VOLUME 3
 /***********************************************************
@@ -76,6 +79,10 @@ void setup()
     TuyaIoT.setLicense(TUYA_DEVICE_UUID, TUYA_DEVICE_AUTHKEY);
     TuyaIoT.begin(TUYA_PRODUCT_ID, PROJECT_VERSION);
 
+#ifdef TUYA_T5_RESOURCES
+    TuyaResources.begin();
+#endif
+
     // Initialize TuyaAI core
     AIConfig_t aiConfig = {AI_CHAT_MODE_WAKEUP, 70, aiEventCallback, aiStateCallback, NULL};
     if (OPRT_OK != TuyaAI.begin(aiConfig)) {
@@ -87,20 +94,24 @@ void setup()
         PR_ERR("TuyaAI Audio initialization failed");
     }
 
+#if !defined(TUYA_DISPLAY_COUNT) || TUYA_DISPLAY_COUNT > 0
     // Initialize UI subsystem
     if (OPRT_OK != appDisplayInit(UI_TYPE)) {
         PR_ERR("UI initialization failed");
     }
+#endif
 
     // Initialize button handling
-    if (OPRT_OK != appButtonInit(BUTTON_PIN)) {
+    if (BUTTON_PIN != 0xFF && OPRT_OK != appButtonInit(BUTTON_PIN)) {
         PR_ERR("Button initialization failed");
     }
 
+#if !defined(TUYA_DISPLAY_COUNT) || TUYA_DISPLAY_COUNT > 0
     // Initialize status monitoring (WiFi status, heap print, etc.)
     if (OPRT_OK != appStatusInit()) {
         PR_ERR("Status monitoring initialization failed");
     }
+#endif
 
     if (OPRT_OK != appMCPInit()) {
         PR_ERR("MCP initialization failed (may not be enabled)");
@@ -442,6 +453,8 @@ static void aiEventCallback(AI_USER_EVT_TYPE_E event, uint8_t *data, uint32_t le
  */
 static void aiStateCallback(AI_MODE_STATE_E state)
 {
+    // The built-in UI already handles this event using the selected dictionary.
+#if !defined(TUYA_T5_RESOURCES) || (UI_TYPE == BOT_UI_USER)
     const char *stateStr;
     switch (state) {
     case AI_MODE_STATE_IDLE:
@@ -469,6 +482,7 @@ static void aiStateCallback(AI_MODE_STATE_E state)
 
     PR_DEBUG("AI State: %s", stateStr);
     appDisplaySetStatus(stateStr);
+#endif
 
 #if ENABLE_AUDIO_RECORDING
     // Start MIC recording when entering LISTENING state

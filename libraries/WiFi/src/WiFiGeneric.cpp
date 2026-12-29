@@ -21,8 +21,10 @@
 #include "lwip/dns.h"
 #include "lwip/err.h"
 #include <vector>
+#if !defined(ARDUINO_CHIP_LN882H)
 #include "lwip_netif_address.h"
 #include "net.h"
+#endif
 #include "tal_api.h"
 #include "tkl_wifi.h"
 #include "tal_wifi.h"

@@ -3,6 +3,8 @@
 import os
 import shutil
 import logging
+from pathlib import Path
+import runpy
 
 from .package_handler import PackageHandler
 
@@ -63,16 +65,36 @@ def _version_update(arduino_path, version):
 
 
 def _ignore_patterns(checkout_path):
-    base_ignore = shutil.ignore_patterns(".git", "output")
-    ci_data_path = os.path.normpath(os.path.join(checkout_path, "tools", "ci", "data"))
+    base_ignore = shutil.ignore_patterns(".git", "output", ".venv", "__pycache__", "*.pyc")
+    tools_path = os.path.normpath(os.path.join(checkout_path, "tools"))
 
     def _ignore(directory, contents):
         ignored = base_ignore(directory, contents)
-        if os.path.normpath(directory) == ci_data_path:
-            ignored = set(contents)
+        if os.path.normpath(directory) == tools_path:
+            ignored.add("ci")
         return ignored
 
     return _ignore
+
+
+def write_example_guides(root):
+    """Add read-only reference tabs to the staged examples, never the user's sketches."""
+    root = Path(root)
+    reference = runpy.run_path(str(root / "tools/sketch_version/options.py"))["reference"]
+    for sketch in (root / "libraries").glob("*/examples/*/*.ino"):
+        if sketch.stem != sketch.parent.name:
+            continue
+        if sketch.stem in {"YourChatBot", "07_Resources", "06_AI_TuyaUI"}:
+            groups = {"hardware", "defines", "resources"}
+        elif sketch.stem in {"T5AI_Expansion", "Camera2Display", "Camera2SDcard"}:
+            groups = {"hardware"}
+        elif (sketch.parent / "appConfig.json").exists() or sketch.stem == "BoardCheck":
+            groups = set()
+        else:
+            continue
+        content = "// Generated configuration reference. Changes here have no effect.\n"
+        content += "".join("// " + line + "\n" if line else "//\n" for line in reference(groups))
+        (sketch.parent / "TuyaOptions.h").write_text(content, encoding="utf-8")
 
 
 def package_arduino(checkout_path, version, output_path):
@@ -99,6 +121,7 @@ def package_arduino(checkout_path, version, output_path):
                         ignore=_ignore_patterns(checkout_path))
 
         _version_update(tmp_output_path, version)
+        write_example_guides(tmp_output_path)
 
         remove_list = [
             ".github/",

@@ -14,8 +14,8 @@
 extern "C" {
 #endif
 
-// UI type selection: BOT_UI_USER(0) for custom, BOT_UI_WECHAT(1) for default WeChat style
-#define UI_TYPE             BOT_UI_WECHAT
+// UI type selection: BOT_UI_USER(0) for custom, TUYA_AI_UI for the configured layout
+#define UI_TYPE             TUYA_AI_UI
 
 /**
  * @brief Initialize the display

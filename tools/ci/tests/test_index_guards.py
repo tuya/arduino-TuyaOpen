@@ -206,12 +206,16 @@ class ReleaseWorkflowSafetyTest(unittest.TestCase):
         self.assertIn("group: release-index-${{ github.repository }}", workflow)
         self.assertIn("queue: max", workflow)
 
-    def test_t5_is_disabled_for_this_release(self):
+    def test_t5_resource_release_uses_a_pinned_base_and_new_version(self):
         config = json.loads(
             (Path(__file__).resolve().parents[1] / "package-config.json").read_text()
         )
 
-        self.assertFalse(config["platforms"]["t5"]["enabled"])
+        t5 = config["platforms"]["t5"]
+        self.assertTrue(t5["enabled"])
+        self.assertRegex(t5["resourceBase"]["sha256"], r"^[a-f0-9]{64}$")
+        self.assertTrue(t5["resourceBase"]["url"].endswith("/vendor-T5-0.0.9.tar.bz2"))
+        self.assertNotEqual(t5["version"], "0.0.9")
 
 
 if __name__ == "__main__":

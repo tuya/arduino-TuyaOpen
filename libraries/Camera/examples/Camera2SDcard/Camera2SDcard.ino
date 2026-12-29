@@ -33,7 +33,10 @@
 ***********************************************************/
 // Global objects
 Camera camera;
+#if !defined(TUYA_DISPLAY_COUNT) || defined(TUYA_DISPLAY_ILI9488)
+#define CAMERA_PREVIEW
 Display display;
+#endif
 Button captureButton;
 VFSFILE sdcard(SDCARD);
 
@@ -65,6 +68,7 @@ void setup()
     PR_NOTICE("=======Camera to SD card example========");
     PR_NOTICE("Compile time:        %s", __DATE__);
     
+#ifdef CAMERA_PREVIEW
     // Initialize display
     if (OPRT_OK != display.begin()) {
         PR_ERR("Failed to initialize display");
@@ -73,33 +77,34 @@ void setup()
     display.setBrightness(100);
     display.clear(0x000000);  // Black
     PR_NOTICE("Display initialized");
+#endif
     
     // Check SD card (automatically mounted by VFSFILE constructor)
-    if (OPRT_OK != sdcard.exist("/")) {
+    if (!sdcard.exist("/")) {
         PR_ERR("SD card not mounted! Please insert SD card.");
         while (1) { delay(1000); }
     }
     PR_NOTICE("SD card ready");
     
-    // Initialize camera
+    // Request the extra raw stream only for live preview.
 #ifdef MODE_JPEG_CAPTURE
-    if (OPRT_OK != camera.begin(CameraResolution::RES_480X480, CAMERA_FPS, 
-                      CameraFormat::JPEG_YUV422, EncodingQuality::MEDIUM)) {
+#ifdef CAMERA_PREVIEW
+    const CameraFormat format = CameraFormat::JPEG_YUV422;
+#else
+    const CameraFormat format = CameraFormat::JPEG;
+#endif
+#else
+#ifdef CAMERA_PREVIEW
+    const CameraFormat format = CameraFormat::H264_YUV422;
+#else
+    const CameraFormat format = CameraFormat::H264;
+#endif
+#endif
+    if (OPRT_OK != camera.begin(CameraResolution::RES_480X480, CAMERA_FPS, format, EncodingQuality::MEDIUM)) {
         PR_ERR("Failed to initialize camera");
         while (1) { delay(1000); }
     }
-    PR_NOTICE("Camera initialized: JPEG + YUV422 mode");
-#endif
 
-#ifdef MODE_H264_RECORD
-    if (!camera.begin(CameraResolution::RES_480X480, CAMERA_FPS, 
-                      CameraFormat::H264_YUV422, EncodingQuality::MEDIUM)) {
-        PR_ERR("Failed to initialize camera");
-        while (1) { delay(1000); }
-    }
-    PR_NOTICE("Camera initialized: H264 + YUV422 mode");
-#endif
-    
     PinConfig_t pinCfg;
     pinCfg.pin = BUTTON_PIN;
     pinCfg.level = TUYA_GPIO_LEVEL_LOW;
@@ -121,13 +126,15 @@ void setup()
 
 void loop()
 {
+#ifdef CAMERA_PREVIEW
     CameraFrame yuvFrame;
     
     // Always get and display YUV422 frame for live view
-    if (camera.getFrame(yuvFrame, CameraFormat::YUV422, 100)) {
+    if (OPRT_OK == camera.getFrame(yuvFrame, CameraFormat::YUV422, 100)) {
         display.displayYUV422Frame(yuvFrame.data, yuvFrame.width, yuvFrame.height);
     }
-    
+#endif
+
 #ifdef MODE_JPEG_CAPTURE
     // Handle JPEG capture
     if (captureRequested) {
@@ -135,7 +142,7 @@ void loop()
         
         CameraFrame jpegFrame;
         // Get JPEG frame
-        if (camera.getFrame(jpegFrame, CameraFormat::JPEG, 500)) {
+        if (OPRT_OK == camera.getFrame(jpegFrame, CameraFormat::JPEG, 500)) {
             // Generate filename with timestamp
             char filename[64];
             snprintf(filename, sizeof(filename), 
@@ -173,7 +180,7 @@ void loop()
     if (isRecording) {
         CameraFrame h264Frame;
         // Get H264 frame
-        if (camera.getFrame(h264Frame, CameraFormat::H264, 100)) {
+        if (OPRT_OK == camera.getFrame(h264Frame, CameraFormat::H264, 100)) {
             if (videoFile) {
                 int written = sdcard.write((const char*)h264Frame.data, 
                                           h264Frame.dataLen, videoFile);

@@ -89,10 +89,11 @@ def generate_index(base_index, manifest, config, version, owner, repo):
 
     existing_boards = {b["name"] for b in new_platform.get("boards", [])}
     for _, plat_config in config["platforms"].items():
-        board_name = plat_config["boardName"]
-        if board_name not in existing_boards:
-            new_platform["boards"].append({"name": board_name})
-            logging.info(f"Added board: {board_name}")
+        for board_name in [plat_config["boardName"], *plat_config.get("boardAliases", []),
+                           *plat_config.get("fixedBoards", {})]:
+            if board_name not in existing_boards:
+                new_platform["boards"].append({"name": board_name})
+                existing_boards.add(board_name)
 
     tools_deps = new_platform.get("toolsDependencies", [])
     for plat_key, plat_config in config["platforms"].items():
@@ -123,6 +124,16 @@ def generate_index(base_index, manifest, config, version, owner, repo):
                     break
             tools_deps.insert(insert_idx, new_dep)
             logging.info(f"Added toolsDependency: {tool_name} {new_version}")
+
+    for tool in config.get("toolchains", []):
+        name = tool["name"]
+        dep = next((d for d in tools_deps if d["name"] == name), None)
+        if dep is None:
+            dep = {"packager": "tuya_open", "name": name}
+            tools_deps.append(dep)
+        dep["version"] = tool["version"]
+        if not any(t["name"] == name and t["version"] == tool["version"] for t in tools):
+            tools.append(copy.deepcopy(tool))
 
     new_platform["toolsDependencies"] = tools_deps
     platforms.insert(0, new_platform)

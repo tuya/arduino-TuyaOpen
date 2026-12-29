@@ -1,3 +1,8 @@
+/**
+ * @file wiring_analog.cpp
+ * @brief ADC sampling and eight-bit Arduino PWM output.
+ * @copyright Copyright (c) 2021-2026 Tuya Inc. All Rights Reserved.
+ */
 #include "Arduino.h"
 
 #include "tkl_adc.h"
@@ -5,8 +10,8 @@
 
 int analogRead(pin_size_t pinNumber)
 {
-    OPERATE_RET rt = OPRT_OK;
-    int32_t readValue = 0;
+    OPERATE_RET rt        = OPRT_OK;
+    int32_t     readValue = 0;
 
     uint8_t adcChannel = adcPinToChannel(pinNumber);
     if (TUYA_ADC_INVALID_VALUE == adcChannel) {
@@ -34,7 +39,7 @@ void analogReference(uint8_t mode)
     return;
 }
 
-// value: 0-100
+// Arduino default 8-bit duty, converted to TKL hundredths of a percent.
 void analogWrite(pin_size_t pinNumber, int value)
 {
     OPERATE_RET rt = OPRT_OK;
@@ -46,7 +51,8 @@ void analogWrite(pin_size_t pinNumber, int value)
 
     TUYA_PWM_BASE_CFG_T pwmCfg = pwmCfgGet(pinNumber);
 
-    pwmCfg.duty = value * 100; // duty 0-10000, 5000 is 50%
+    value       = value < 0 ? 0 : (value > 255 ? 255 : value);
+    pwmCfg.duty = (value * 10000 + 127) / 255;
 
     rt = tkl_pwm_init(pwmNum, &pwmCfg);
     if (OPRT_OK != rt) {

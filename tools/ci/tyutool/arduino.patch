@@ -1,0 +1,166 @@
+diff --git a/crates/tyutool-cli/src/main.rs b/crates/tyutool-cli/src/main.rs
+index 3f32383..b55cf15 100644
+--- a/crates/tyutool-cli/src/main.rs
++++ b/crates/tyutool-cli/src/main.rs
+@@ -219,4 +219,5 @@ const SUPPORTED_DEVICES: &[&str] = &[
+     "gd32vw553",
+     "esp32",
++    "esp32c2",
+     "esp32c3",
+     "esp32c6",
+@@ -252,5 +253,5 @@ fn default_baud(device: &str) -> u32 {
+     match device.to_ascii_lowercase().as_str() {
+         "ln882h" => 115200,
+-        "esp32" | "esp32c3" | "esp32c6" | "esp32p4" | "esp32s3" => 460800,
++        "esp32" | "esp32c2" | "esp32c3" | "esp32c6" | "esp32p4" | "esp32s3" => 460800,
+         // The RAM loader is told this rate and follows the host to it; 2 Mbaud is what
+         // the vendor tool uses.
+@@ -964,4 +965,5 @@ mod tests {
+             ("Gd32Vw553", "gd32vw553"),
+             ("ESP32", "esp32"),
++            ("ESP32C2", "esp32c2"),
+             ("ESP32C3", "esp32c3"),
+             ("ESP32C6", "esp32c6"),
+@@ -995,4 +997,5 @@ mod tests {
+         assert_eq!(default_baud("GD32VW553"), 2000000);
+         assert_eq!(default_baud("esp32"), 460800);
++        assert_eq!(default_baud("esp32c2"), 460800);
+         assert_eq!(default_baud("esp32c3"), 460800);
+         assert_eq!(default_baud("esp32c6"), 460800);
+diff --git a/crates/tyutool-core/src/plugins/esp/chips.rs b/crates/tyutool-core/src/plugins/esp/chips.rs
+index 107dbfb..200a558 100644
+--- a/crates/tyutool-core/src/plugins/esp/chips.rs
++++ b/crates/tyutool-core/src/plugins/esp/chips.rs
+@@ -16,4 +16,9 @@ pub(crate) static ESP32_DEF: EspChipDef = EspChipDef {
+ };
+
++pub(crate) static ESP32C2_DEF: EspChipDef = EspChipDef {
++    id: "ESP32C2",
++    chip: Chip::Esp32c2,
++};
++
+ pub(crate) static ESP32C3_DEF: EspChipDef = EspChipDef {
+     id: "ESP32C3",
+diff --git a/crates/tyutool-core/src/plugins/esp/common.rs b/crates/tyutool-core/src/plugins/esp/common.rs
+index 42f9136..45f9b52 100644
+--- a/crates/tyutool-core/src/plugins/esp/common.rs
++++ b/crates/tyutool-core/src/plugins/esp/common.rs
+@@ -62,7 +62,5 @@ impl ProgressCallbacks for ProgressAdapter<'_> {
+         });
+         // Reset so Verify emits an independent 0-100% range, not a continuation
+-        // of Write's range.  NOTE: espflash is called with verify=false (see
+-        // Flasher::connect below), so verifying() is currently unreachable.
+-        // The reset is kept as a safety net in case verify is enabled in future.
++        // of Write's range.
+         self.pct_start = 0;
+         self.pct_end = 100;
+@@ -261,5 +259,5 @@ pub(crate) fn run_esp(
+         conn,
+         true,           // use_stub — loads RAM stub for faster flash ops
+-        false,          // verify — we do our own progress reporting
++        true,           // Arduino uploads must verify the bytes written
+         false,          // skip
+         Some(def.chip), // expected chip; mismatch → error
+diff --git a/crates/tyutool-core/src/plugins/esp32c2.rs b/crates/tyutool-core/src/plugins/esp32c2.rs
+new file mode 100644
+index 0000000..3fab61c
+--- /dev/null
++++ b/crates/tyutool-core/src/plugins/esp32c2.rs
+@@ -0,0 +1,38 @@
++//! ESP32-C2 flash plugin.
++
++use std::sync::atomic::AtomicBool;
++
++use crate::error::FlashError;
++use crate::flash_event::FlashEvent;
++use crate::job::FlashJob;
++use crate::plugin::FlashPlugin;
++
++use super::esp::chips::ESP32C2_DEF;
++use super::esp::common::run_esp;
++
++pub struct Esp32c2Plugin;
++
++impl FlashPlugin for Esp32c2Plugin {
++    fn id(&self) -> &'static str {
++        "ESP32C2"
++    }
++
++    fn run(
++        &self,
++        job: &FlashJob,
++        cancel: &AtomicBool,
++        progress: &dyn Fn(FlashEvent),
++    ) -> Result<(), FlashError> {
++        run_esp(job, cancel, progress, &ESP32C2_DEF)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn plugin_id_is_uppercase() {
++        assert_eq!(Esp32c2Plugin.id(), "ESP32C2");
++    }
++}
+diff --git a/crates/tyutool-core/src/plugins/mod.rs b/crates/tyutool-core/src/plugins/mod.rs
+index 73dd99f..fe585a3 100644
+--- a/crates/tyutool-core/src/plugins/mod.rs
++++ b/crates/tyutool-core/src/plugins/mod.rs
+@@ -3,4 +3,5 @@ pub mod bk7231n;
+ pub mod esp;
+ pub mod esp32;
++pub mod esp32c2;
+ pub mod esp32c3;
+ pub mod esp32c6;
+@@ -19,4 +20,5 @@ pub mod t9;
+ pub use bk7231n::Bk7231nPlugin;
+ pub use esp32::Esp32Plugin;
++pub use esp32c2::Esp32c2Plugin;
+ pub use esp32c3::Esp32c3Plugin;
+ pub use esp32c6::Esp32c6Plugin;
+diff --git a/crates/tyutool-core/src/registry.rs b/crates/tyutool-core/src/registry.rs
+index 903a86c..0409f5f 100644
+--- a/crates/tyutool-core/src/registry.rs
++++ b/crates/tyutool-core/src/registry.rs
+@@ -7,5 +7,5 @@ use crate::job::{FlashJob, FlashMode};
+ use crate::plugin::FlashPlugin;
+ use crate::plugins::{
+-    Bk7231nPlugin, Esp32Plugin, Esp32c3Plugin, Esp32c6Plugin, Esp32p4Plugin, Esp32s3Plugin,
++    Bk7231nPlugin, Esp32Plugin, Esp32c2Plugin, Esp32c3Plugin, Esp32c6Plugin, Esp32p4Plugin, Esp32s3Plugin,
+     Gd32vw553Plugin, Ln882hPlugin, T1Plugin, T2Plugin, T3Plugin, T5AIPlugin, T9Plugin,
+ };
+@@ -54,5 +54,7 @@ impl FlashPluginRegistry {
+         plugins.insert("ESP32".to_string(), Arc::new(Esp32Plugin));
+         log::debug!("Registered flash plugin: ESP32");
++        plugins.insert("ESP32C2".to_string(), Arc::new(Esp32c2Plugin));
+         plugins.insert("ESP32C3".to_string(), Arc::new(Esp32c3Plugin));
++        log::debug!("Registered flash plugin: ESP32C2");
+         log::debug!("Registered flash plugin: ESP32C3");
+         plugins.insert("ESP32C6".to_string(), Arc::new(Esp32c6Plugin));
+@@ -267,5 +269,7 @@ mod tests {
+         assert!(r.get("esp32").is_ok());
+         assert!(r.get("ESP32").is_ok());
++        assert!(r.get("esp32c2").is_ok());
+         assert!(r.get("esp32c3").is_ok());
++        assert!(r.get("ESP32C2").is_ok());
+         assert!(r.get("ESP32C3").is_ok());
+         assert!(r.get("esp32c6").is_ok());
+@@ -284,7 +288,7 @@ mod tests {
+         let r = FlashPluginRegistry::new();
+         let ids = r.list_chip_ids();
+-        // The 13 real chips, plus the fake device when `mock-chip` is on. Any
++        // The 14 real chips, plus the fake device when `mock-chip` is on. Any
+         // other entry means something got registered that should not have been.
+-        let expected = if cfg!(feature = "mock-chip") { 14 } else { 13 };
++        let expected = if cfg!(feature = "mock-chip") { 15 } else { 14 };
+         assert_eq!(ids.len(), expected, "unexpected registry contents: {ids:?}");
+         assert!(ids.contains(&"BK7231N".to_string()));
+@@ -295,4 +299,5 @@ mod tests {
+         assert!(ids.contains(&"T9".to_string()));
+         assert!(ids.contains(&"ESP32".to_string()));
++        assert!(ids.contains(&"ESP32C2".to_string()));
+         assert!(ids.contains(&"ESP32C3".to_string()));
+         assert!(ids.contains(&"ESP32C6".to_string()));

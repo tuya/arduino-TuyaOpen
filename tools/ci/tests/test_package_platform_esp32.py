@@ -8,10 +8,27 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from packager.package_platform_esp32 import PackagePlatformEsp32
+from packager.package_platform_esp32 import PackagePlatformEsp32, install_tyutool
 
 
 class PackagePlatformEsp32IncludeTest(unittest.TestCase):
+    def test_release_requires_all_tyutool_hosts_and_restores_permissions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle, tools = Path(tmp, "uploaders"), Path(tmp, "packager-tools")
+            for host in ("linux", "windows", "mac/arm64", "mac/x86_64"):
+                (tools / host).mkdir(parents=True)
+                (bundle / host).mkdir(parents=True)
+                name = "tyutool_cli.exe" if host == "windows" else "tyutool_cli"
+                for file in (name, "tyutool-LICENSE.txt", "tyutool-NOTICE.txt"):
+                    (bundle / host / file).write_text(host)
+            install_tyutool(bundle, tools)
+            self.assertEqual((tools / "windows/tyutool_cli.exe").read_text(), "windows")
+            for host in ("linux", "mac/arm64", "mac/x86_64"):
+                self.assertTrue(os.access(tools / host / "tyutool_cli", os.X_OK))
+            (bundle / "mac/arm64/tyutool_cli").unlink()
+            with self.assertRaises(FileNotFoundError):
+                install_tyutool(bundle, tools)
+
     def test_get_include_flags_collects_tuyaopen_core_and_platform_paths(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -95,7 +112,7 @@ class PackagePlatformEsp32IncludeTest(unittest.TestCase):
         config = json.loads(config_path.read_text())
         esp32 = config["platforms"]["esp32"]
         self.assertTrue(esp32["enabled"])
-        self.assertEqual(esp32["version"], "0.0.9")
+        self.assertEqual(esp32["version"], "0.0.11")
         self.assertRegex(esp32["sourceCommit"], r"^[0-9a-f]{40}$")
 
 

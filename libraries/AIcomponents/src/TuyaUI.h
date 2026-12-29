@@ -24,8 +24,12 @@
 // UI type selection macros
 #define BOT_UI_USER         0       /**< User custom UI (appDisplay.cpp) */
 #define BOT_UI_WECHAT       1       /**< WeChat UI */
-// #define BOT_UI_CHATBOT      2       /**< Chatbot UI */
-// #define BOT_UI_OLED         3       /**< OLED display UI */
+#define BOT_UI_CHATBOT      2       /**< Chatbot UI */
+#define BOT_UI_OLED         3       /**< 128x64 OLED layout */
+
+#ifndef TUYA_AI_UI
+#define TUYA_AI_UI BOT_UI_WECHAT
+#endif
 
 /***********************************************************
 ***********************typedef define***********************
@@ -69,11 +73,11 @@ public:
     
     /**
      * @brief Initialize UI with type selection
-     * @param uiType UI type (BOT_UI_USER=0 for custom, BOT_UI_DEFAULT=1 for built-in)
+     * @param uiType UI type (BOT_UI_USER for custom or TUYA_AI_UI for the selected built-in layout)
      * @return OPRT_OK on success, error code on failure
      * @note When uiType=0, also call appDisplayInit() after this
      */
-    OPERATE_RET begin(int uiType = BOT_UI_WECHAT);
+    OPERATE_RET begin(int uiType = TUYA_AI_UI);
     
     /**
      * @brief Initialize UI with configuration
