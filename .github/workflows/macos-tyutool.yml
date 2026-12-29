@@ -2,7 +2,7 @@ name: macOS ESP tools acceptance
 
 on:
   push:
-    branches: ['ci/phase3-acceptance']
+    branches: ['ci/phase3-acceptance', 'ci/phase3-macos']
     paths:
       - .github/workflows/macos-tyutool.yml
       - .github/workflows/release-ci-cd.yml
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: [macos-15, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

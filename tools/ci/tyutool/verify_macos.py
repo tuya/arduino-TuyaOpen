@@ -9,7 +9,7 @@ from .build import VERSION
 from ..packager.package_platform_esp32 import install_esp_tools
 from ...upload_esp32 import esptool, host_tool
 
-ARCH = {"macos-15": "arm64", "macos-15-intel": "x86_64"}
+ARCH = {"macos-15": "arm64", "macos-26-intel": "x86_64"}
 
 
 def verify(bundle, arch):
