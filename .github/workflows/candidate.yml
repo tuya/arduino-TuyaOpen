@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: candidate-${{ github.ref }}
+  # Keep results for other revisions while a fix is being verified.
+  group: candidate-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 env:
@@ -131,6 +132,7 @@ jobs:
           if-no-files-found: error
 
   compile:
+    name: compile (${{ matrix.board }})
     needs: [prepare, stage]
     runs-on: windows-latest
     timeout-minutes: 300

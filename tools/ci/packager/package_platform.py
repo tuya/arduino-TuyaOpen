@@ -325,6 +325,40 @@ class PackagePlatform:
         self.copy_tuya_kconfig(output_path)
         return self.archive_vendor(output_path) if archive else True
 
+    @staticmethod
+    def isolate_driver_headers(root):
+        """Keep private SDK headers out of Arduino's case-insensitive library discovery."""
+        flags = root / "flags/include_vendor.txt"
+        entries = flags.read_text(encoding="utf-8").splitlines()
+        # Arduino discovers libraries by probing for missing headers. Reordering
+        # -I flags alone cannot help when the driver already satisfies that probe.
+        reserved = {"spi.h", "wifi.h", "crc32.h"}
+        for index, entry in enumerate(entries):
+            if not entry.startswith("-iwithprefixbefore "):
+                continue
+            directory = root / entry.split(maxsplit=1)[1]
+            headers = list(directory.glob("*.h"))
+            if not any(h.name.casefold() in reserved for h in headers):
+                continue
+            # Keep qualified SDK paths intact, e.g. modules/wifi.h and utils/crc32.h.
+            # Preserve bare includes of unrelated siblings such as cJSON.h.
+            public = root / "flags" / "drivers" / str(index)
+            public.mkdir(parents=True)
+            for header in headers:
+                if header.name.casefold() not in reserved:
+                    target = Path(os.path.relpath(header, public)).as_posix()
+                    (public / header.name).write_text(f'#include "{target}"\n', encoding="utf-8")
+            entries[index] = "-iwithprefixbefore " + public.relative_to(root).as_posix()
+            # Two LN882H SDK headers reference the private Wi-Fi API by basename.
+            if directory.name == "wifi_lib_export":
+                components = directory.parent.parent
+                for name in ("utils/system_parameter.h", "wifi/wifi_manager/wifi_manager.h"):
+                    path = components / name
+                    if path.is_file():
+                        path.write_bytes(path.read_bytes().replace(
+                            b'#include "wifi.h"', b'#include "wifi/wifi_lib_export/wifi.h"'))
+        flags.write_text("\n".join(entries) + "\n", encoding="utf-8")
+
     def repackage_binary(self, base):
         """Retain the public SDK ABI and remove application defaults from old headers."""
         from .t5_resources import checked_input
@@ -339,6 +373,7 @@ class PackagePlatform:
             root = Path(tmp) / self.package_info.name
             if not (root / "flags").is_dir() or not any(root.rglob("tuya_kconfig.h")):
                 raise ValueError(f"Invalid binary SDK layout: {self.package_info.name}")
+            self.isolate_driver_headers(root)
             self.archive_vendor(str(root))
 
     def archive_vendor(self, output_path):
