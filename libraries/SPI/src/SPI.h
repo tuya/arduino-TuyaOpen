@@ -27,6 +27,9 @@ public:
     uint16_t transfer16(uint16_t data);
     void     transfer(void *buf, size_t count);
 
+    // Full duplex with distinct buffers. Only consume rx on success.
+    bool transferBytes(const uint8_t *tx, uint8_t *rx, size_t count);
+
     // Transaction Functions
     void usingInterrupt(int interruptNumber) override
     { /* noop */

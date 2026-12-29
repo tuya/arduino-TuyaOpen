@@ -65,15 +65,29 @@ class Acceptance(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "i2c"):
             acceptance.collect(lines, "def", "T2", ["clock", "memory", "i2c"])
 
+    def test_spi_loopback_rejects_missing_rx_or_driver_error(self):
+        lines = self.run_sketch("TEST T2 noop 4 0\nTEST T2 spierr 4 0\n")
+        for token in ("noop", "spierr"):
+            with self.assertRaisesRegex(ValueError, "spi"):
+                acceptance.collect(lines, token, "T2", ["clock", "memory", "spi"])
+
     def test_esp_storage_and_psram(self):
         cases = ("good", "small", "overlap", "wrongsize", "missing", "overflow", "noram")
         commands = "".join(f"TEST ESP32S3 {name} 0 0\n" for name in cases)
-        lines = self.run_sketch(commands, "-DARDUINO_CHIP_esp32", "-DCONFIG_SPIRAM")
-        required = ["clock", "memory", "storage", "psram"]
+        lines = self.run_sketch(commands, "-DARDUINO_CHIP_esp32", "-DCONFIG_SPIRAM", "-DCONFIG_SPIRAM_MODE_OCT")
+        required = ["clock", "memory", "storage", "psram_opi"]
         acceptance.collect(lines, "good", "ESP32S3", required)
         for name in cases[1:]:
             error = "psram" if name == "noram" else "storage"
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, error):
                 acceptance.collect(lines, name, "ESP32S3", required)
-        lines = self.run_sketch("TEST ESP32S3 good 0 0\n", "-DARDUINO_CHIP_esp32")
-        acceptance.collect(lines, "good", "ESP32S3", required[:-1])
+        for mode, options in (("opi", ("-DCONFIG_SPIRAM", "-DCONFIG_SPIRAM_MODE_OCT")),
+                              ("qspi", ("-DCONFIG_SPIRAM", "-DCONFIG_SPIRAM_MODE_QUAD")), ("none", ())):
+            lines = self.run_sketch("TEST ESP32S3 good 0 0\n", "-DARDUINO_CHIP_esp32", *options)
+            for expected in ("opi", "qspi", "none"):
+                tests = required[:-1] + ["psram_" + expected]
+                if mode == expected:
+                    acceptance.collect(lines, "good", "ESP32S3", tests)
+                else:
+                    with self.assertRaisesRegex(ValueError, "psram"):
+                        acceptance.collect(lines, "good", "ESP32S3", tests)

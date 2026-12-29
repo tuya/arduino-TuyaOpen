@@ -40,6 +40,8 @@ def targets(job, installed):
 
 
 def compile_board(board, installed, logs):
+    if not (installed / "boards.txt").is_file() or (installed / "tools/ci").exists():
+        raise ValueError(f"Invalid installed Arduino core at {installed}")
     jobs = {job["board"]: job for job in compile_matrix()["include"]}
     logs.mkdir(parents=True, exist_ok=True)
     results = []

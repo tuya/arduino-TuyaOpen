@@ -3,12 +3,34 @@
 from contextlib import contextmanager
 from pathlib import Path
 import re
+import subprocess
 
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
         raise ValueError(f"Unexpected upstream S3 configuration: {old!r}")
     return text.replace(old, new)
+
+
+def usb_uart_source(source):
+    # ESP-IDF's USB console outlives a Serial session. TKL deinit releases the
+    # RX task and buffer but leaves this shared driver installed.
+    source = replace_once(source,
+        "ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb_serial_jtag_config));",
+        """if (!usb_serial_jtag_is_driver_installed() &&
+        usb_serial_jtag_driver_install(&usb_serial_jtag_config) != ESP_OK) {
+        return OPRT_COM_ERROR;
+    }""")
+    log = 'ESP_LOGI(DBG_TAG, "%s: xTaskCreate failed", __func__);'
+    return replace_once(source, log, log + "\n        free(read_data);\n        read_data = NULL;")
+
+
+def verify_usb_uart(library):
+    # Inspect the TKL object itself, not another IDF user of the same API.
+    symbols = subprocess.check_output(["nm", "-A", "-u", library], text=True)
+    calls = {line.split()[-1] for line in symbols.splitlines() if ":tkl_uart.c.obj:" in line}
+    if not {"usb_serial_jtag_is_driver_installed", "usb_serial_jtag_driver_install"} <= calls:
+        raise ValueError(f"Missing USB driver reuse guard in {library}")
 
 
 @contextmanager
@@ -37,7 +59,13 @@ def s3_config(checkout, ram, console):
     elif ram == "qspi":
         idf = replace_once(idf, "# CONFIG_SPIRAM_MODE_QUAD is not set", "CONFIG_SPIRAM_MODE_QUAD=y")
         idf = replace_once(idf, "CONFIG_SPIRAM_MODE_OCT=y", "# CONFIG_SPIRAM_MODE_OCT is not set")
+    if console == "usb":
+        uart = defaults.parent / "tuyaos_adapter/src/drivers/tkl_uart.c"
+        original[uart] = uart.read_bytes()
+        patched = usb_uart_source(original[uart].decode())
     try:
+        if console == "usb":
+            uart.write_text(patched)
         board.write_text(kconfig)
         defaults.write_text(idf)
         yield

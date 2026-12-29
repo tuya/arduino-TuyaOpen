@@ -12,7 +12,8 @@
 #include <cstring>
 #include <string>
 #ifdef ARDUINO_CHIP_esp32
-#define BOARD_NAME "ESP32S3"
+#define BOARD_NAME           "ESP32S3"
+#define ARDUINO_CHIP_esp32s3 1
 enum { ESP_OK, ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, ESP_PARTITION_SUBTYPE_APP_OTA_1 };
 constexpr uint32_t TUYA_FLASH_MB       = 4;
 constexpr uint32_t TUYA_OTA_SLOT_BYTES = 0x180000;
@@ -51,7 +52,7 @@ struct Spi {
     void beginTransaction(SPISettings) {}
     int  transfer(int value) { return value; }
     int  transfer16(int value) { return value; }
-    void transfer(uint8_t *, size_t) {}
+    bool transferBytes(const uint8_t *, uint8_t *, size_t);
     void endTransaction() {}
     void end() {}
 } SPI;
@@ -72,6 +73,13 @@ struct Cloud {
     int readBoardLicense(tuya_iot_license_t *) { return 0; }
 } TuyaIoT;
 #include "BoardSelfTest.ino"
+bool Spi::transferBytes(const uint8_t *tx, uint8_t *rx, size_t len)
+{
+    if (!strcmp(runId, "noop"))
+        return true;
+    memcpy(rx, tx, len);
+    return strcmp(runId, "spierr") != 0;
+}
 #ifdef ARDUINO_CHIP_esp32
 // The serial request ID chooses the simulated Flash layout.
 int esp_flash_get_physical_size(void *, uint32_t *capacity)

@@ -80,13 +80,14 @@ void SPIClassTuyaOpen::begin(int csPin)
     _allowDefault = true;
     _csPin        = csPin;
 #ifdef ARDUINO_CHIP_esp32
+    // Disable per-transfer hardware CS. The client owns CS across transfers
+    // unless begin(pin) asks this wrapper to assert it for the transaction.
 #ifdef PIN_SPI0_MISO
     if (_port == TUYA_SPI_NUM_0) {
         tkl_io_pinmux_config(PIN_SPI0_MISO, TUYA_SPI0_MISO);
         tkl_io_pinmux_config(PIN_SPI0_MOSI, TUYA_SPI0_MOSI);
         tkl_io_pinmux_config(PIN_SPI0_SCK, TUYA_SPI0_CLK);
-        // The ESP TKL disables hardware CS for a non-positive pin.
-        tkl_io_pinmux_config(csPin == -1 ? PIN_SPI0_CS : 0, TUYA_SPI0_CS);
+        tkl_io_pinmux_config(0, TUYA_SPI0_CS);
     }
 #endif
 #ifdef PIN_SPI1_MISO
@@ -94,7 +95,7 @@ void SPIClassTuyaOpen::begin(int csPin)
         tkl_io_pinmux_config(PIN_SPI1_MISO, TUYA_SPI1_MISO);
         tkl_io_pinmux_config(PIN_SPI1_MOSI, TUYA_SPI1_MOSI);
         tkl_io_pinmux_config(PIN_SPI1_SCK, TUYA_SPI1_CLK);
-        tkl_io_pinmux_config(csPin == -1 ? PIN_SPI1_CS : 0, TUYA_SPI1_CS);
+        tkl_io_pinmux_config(0, TUYA_SPI1_CS);
     }
 #endif
 #endif
@@ -210,6 +211,17 @@ uint16_t SPIClassTuyaOpen::transfer16(uint16_t data)
 #endif
 }
 
+bool SPIClassTuyaOpen::transferBytes(const uint8_t *tx, uint8_t *rx, size_t count)
+{
+#if defined(ARDUINO_CHIP_LN882H)
+    return false; // No full-duplex driver.
+#else
+    if (!tx || !rx || tx == rx || !count || !ensureTransaction())
+        return false;
+    return tkl_spi_transfer(_port, const_cast<uint8_t *>(tx), rx, count) == OPRT_OK;
+#endif
+}
+
 void SPIClassTuyaOpen::transfer(void *buf, size_t count)
 {
     if (!buf || !count || !ensureTransaction())
@@ -221,12 +233,12 @@ void SPIClassTuyaOpen::transfer(void *buf, size_t count)
     // DMA can still be reading TX when RX starts. Keep separate buffers
     // and preserve one CS interval, even for larger transfers.
     alignas(4) uint8_t local[64];
-    void              *rx = count <= sizeof(local) ? local : malloc(count);
+    uint8_t           *rx = count <= sizeof(local) ? local : static_cast<uint8_t *>(malloc(count));
     if (!rx) {
         PR_ERR("SPI RX allocation failed");
         return;
     }
-    if (tkl_spi_transfer(_port, buf, rx, count) == OPRT_OK)
+    if (transferBytes(static_cast<const uint8_t *>(buf), rx, count))
         memcpy(buf, rx, count);
     if (rx != local)
         free(rx);

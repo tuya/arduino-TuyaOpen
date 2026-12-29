@@ -119,7 +119,7 @@
       "toolName": "vendor-esp32s3",
       "boardName": "esp32s3",
       "chip": "esp32s3",
-      "version": "0.0.2",
+      "version": "0.0.3",
       "psramModes": ["opi", "qspi", "none"],
       "consoleModes": ["uart", "usb"],
       "usbBoards": ["XINGZHI_ESP32S3_CUBE_096", "WAVESHARE_ESP32S3_AMOLED_18"],

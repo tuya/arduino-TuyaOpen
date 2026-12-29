@@ -22,6 +22,12 @@ class CoreIoTest(unittest.TestCase):
             subprocess.run([binary], check=True, timeout=5)
 
     def test_wire_and_uart_lifecycle(self):
+        self.check_bus("-DTUYA_HAS_AUX_UART")
+
+    def test_s3_usb_lifecycle(self):
+        self.check_bus("-DARDUINO_CHIP_esp32s3", "-DTUYA_CONSOLE_usb")
+
+    def check_bus(self, *flags):
         with TemporaryDirectory() as directory:
             tmp = Path(directory)
             for name in ("Arduino", "tuya_cloud_types", "tal_memory", "tkl_pinmux", "tkl_i2c",
@@ -30,7 +36,7 @@ class CoreIoTest(unittest.TestCase):
             for name in ("SerialUART.h", "SerialUART.cpp"):
                 shutil.copy(ROOT / "cores/tuya_open" / name, tmp)
             binary = tmp / "bus"
-            subprocess.run(["g++", "-std=c++11", "-DTUYA_HAS_AUX_UART", "-I", tmp, "-I", ROOT / "ArduinoCore-API",
+            subprocess.run(["g++", "-std=c++11", *flags, "-I", tmp, "-I", ROOT / "ArduinoCore-API",
                             "-I", ROOT / "libraries/Wire/src", Path(__file__).parent / "fixtures/bus.cpp",
                             "-o", binary], check=True)
             subprocess.run([binary], check=True, timeout=5)

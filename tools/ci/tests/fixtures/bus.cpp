@@ -94,7 +94,7 @@ enum {
     TUYA_UART_PARITY_TYPE_ODD,
     TUYA_UART_FLOWCTRL_NONE
 };
-int ports, locks, initError;
+int ports, locks, initError, starts;
 int tal_mutex_create_init(void **)
 {
     ++locks;
@@ -113,6 +113,7 @@ int  tkl_uart_init(int, TUYA_UART_BASE_CFG_T *)
 {
     if (initError)
         return -1;
+    ++starts;
     ++ports;
     return 0;
 }
@@ -133,6 +134,21 @@ void tkl_uart_rx_irq_cb_reg(int, void (*)(int)) {}
 
 int main()
 {
+#if defined(TUYA_CONSOLE_usb)
+    SerialUART usb(defaultSerial), invalidUsb(1);
+    invalidUsb.begin(9600);
+    assert(!ports && !locks);
+    usb.begin(115200);
+    usb.begin(9600);
+    assert(starts == 1 && ports == 1 && locks == 1);
+    usb.end();
+    usb.end();
+    assert(!ports && !locks);
+    usb.begin(115200);
+    assert(starts == 2 && ports == 1 && locks == 1);
+    usb.end();
+    assert(!ports && !locks);
+#else
     Serial1.begin(115200);
     Serial2.begin(115200);
     assert(ports == 2);
@@ -165,4 +181,5 @@ int main()
     initError = 1;
     a.begin(115200);
     assert(!ports && !locks);
+#endif
 }

@@ -11,7 +11,7 @@ python3 -m unittest discover -s tools/ci/tests -v
 python3 tools/ci/compile_matrix.py
 ```
 
-主机测试使用编译过的 C/C++ 实现检查 PWM、中断、串口资源、Wire 缓冲区、SPI 数据回填、Wi-Fi 扫描释放、摄像头及资源选择。自检协议测试在内存中运行真实草图，将输出送给同一个报告解析器。ESP 模拟用例覆盖正常分区、物理容量不足、OTA 槽缺失、重叠、大小错误、越界，以及启用 PSRAM 后容量为零。关闭 PSRAM 时应省略该检查。模拟结果只能验证判断逻辑。
+主机测试使用编译过的 C/C++ 实现检查 PWM、中断、串口资源、Wire 缓冲区、SPI 数据回填、Wi-Fi 扫描释放、摄像头及资源选择。自检协议测试在内存中运行真实草图，将输出送给同一个报告解析器。ESP 模拟用例覆盖正常分区、物理容量不足、OTA 槽缺失、重叠、大小错误、越界，以及启用 PSRAM 后容量为零。S3 还验证 OPI、QSPI 和关闭三种模式是否与预期一致。模拟结果只能验证判断逻辑。
 
 ## GitHub Actions 候选验收
 
@@ -21,7 +21,7 @@ python3 tools/ci/compile_matrix.py
 - [macOS 工具验收](../../.github/workflows/macos-tyutool.yml) 在相关文件变更时独立运行，覆盖 Apple Silicon 和 Intel。与正式发布共用构建、目录安装、架构检查和版本命令。五个芯片的命令测试使用不存在的串口，不能代替硬件烧录。候选包仍仅用于编译。
 - ESP32、C2、C3、C6 通过 `tos.py build --prepare-only` 取得 SDK 固定的平台版本，在打包工作区启用 VFS，构建结束恢复配置。所有 ESP 配置检查生成的头文件和 libvfs.a 内的四个目录函数。Linux 打包环境需提供 GNU nm。
 - stage 校验所有归档的大小和 SHA-256，生成临时索引。下载 candidate 制品后需将候选归档放入 CLI 的 staging/packages，再添加本地索引。索引内候选 URL 没有公开发布。
-- Windows 板型任务从 CLI 安装目录编译示例，BoardSelfTest 使用仓库内的测试草图。每个编译项必须返回成功并生成非空 QIO 固件。logs-板型制品保留各项日志、results.json 和适用的生态库结果。
+- 正式发布和候选验收的 Windows 任务共用 `candidate.py compile`，从 CLI 安装目录编译示例和存储选项，BoardSelfTest 使用仓库内的测试草图。每个编译项必须返回成功并生成非空 QIO 固件。logs-板型制品保留各项日志、results.json 和适用的生态库结果。
 
 T2 使用独立工作目录和固定短文件名调用 Beken 工具。打包后逐块核对应用区内容，避免路径含空格时产生空白应用区。历史构建日志如包含 beken_packager 的 FileNotFoundError，请丢弃该固件并使用修复后的核心重新编译。
 
@@ -55,10 +55,10 @@ python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi -
 | --- | --- |
 | 默认 | 同一轮测试返回正确板名，100 ms 延时落在 80 到 300 ms，1 KiB 内存写读一致 |
 | ESP | 实际 Flash 不小于所选布局，两个 OTA 槽大小符合预期、无重叠且未越界 |
-| S3 | 启用 PSRAM 时检测到非零容量。通用 S3 请按菜单传入 opi、qspi 或 none |
+| S3 | 固件按 SDK 配置报告 psram_opi、psram_qspi 或 psram_none。通用 S3 按菜单传入 --psram opi、qspi 或 none，默认 opi。模式不匹配或启用后容量为零都会失败。关闭模式只确认固件配置，无法断定板上是否有 PSRAM。 |
 | --license | 已授权的测试板，读取授权成功。只输出状态 |
 | --wifi | 附近有测试热点，至少扫描到一个 AP。连接及云端验证需另测 |
-| --spi | 仅限空闲的 SPI 总线，断开其他设备并短接 MOSI 与 MISO。单字节、双字节和缓冲区回环一致 |
+| --spi | 仅限空闲的 SPI 总线，断开其他设备并短接 MOSI 与 MISO。单字节、双字节和缓冲区回环一致。缓冲区测试使用独立的 TX、RX，要求驱动返回成功且回读数据匹配 |
 | --i2c 0x3c | 已接好指定地址的器件，空写地址探测收到响应。底层驱动需支持地址探测 |
 
 每轮请求携带板名和新的随机标识。旧日志不计入结果。缺项、重复项、失败、超时或缺少结束标记都会返回非零。未选项目不计入通过项。开机较慢时先等串口就绪再运行。报告只保留板名、检查项和状态，不记录授权内容。
@@ -67,7 +67,7 @@ python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi -
 
 1. 把候选归档保存在临时制品库，按 SHA-256 安装和验收。现有正式流程仍先上传版本附件，再通过编译检查更新全局索引。后续应让通过验收的归档直接晋级，避免重新构建。
 2. 每种芯片至少一块样板。通用 S3 另备 OPI、QSPI、无 PSRAM 样板。不同容量及串口要求按实物登记。没有样板的配置保持“只编译”状态。
-3. 使用陪测 MCU 检查中断计数、PWM 波形、串口回环及 I²C 重复起始。摄像头使用 CameraRestart 连续开关 100 次，并检查实际画面、音频录播和剩余堆空间。
+3. S3 的 USB 模式下测试连续 begin、end 后再次 begin 以及串口收发。使用逻辑分析仪确认 ESP 的 BusIO 多段事务只拉低一次片选。使用陪测 MCU 检查中断计数、PWM 波形、串口回环及 I²C 重复起始。摄像头使用 CameraRestart 连续开关 100 次，并检查实际画面、音频录播和剩余堆空间。
 4. 隔离测试账号和热点，另测配网、DP 上报与下发、断网恢复。升级测试需要两版有明显标识的固件，检查切槽、保留数据及断电恢复。以上需要单独的实验室条件，当前流水线不宣称已经验证。
 
 ### BusIO 兼容处理

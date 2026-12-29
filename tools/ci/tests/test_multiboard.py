@@ -30,6 +30,11 @@ class BoardMatrixTest(unittest.TestCase):
         self.rows = dict(line.split("=", 1) for line in self.boards.splitlines()
                          if line and not line.startswith("#"))
 
+    def test_c6_pwm_does_not_reassign_flash_or_renumber_channels(self):
+        port = Path(__file__).resolve().parents[3] / "variants/esp32c6/esp32c6_hw_port.c"
+        pins = re.search(r"pwmPins\[\]\s*=\s*\{([^}]+)\}", port.read_text()).group(1)
+        self.assertEqual([int(n) for n in pins.split(",")], [18, 19, 22, 23])
+
     def test_compilers_variants_and_layouts(self):
         for key, config in self.config["platforms"].items():
             if not key.startswith("esp32"):

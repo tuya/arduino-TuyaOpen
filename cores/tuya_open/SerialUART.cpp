@@ -51,6 +51,12 @@ void SerialUART::begin(unsigned long baudrate, uint16_t config)
         return;
     }
 
+#if defined(ARDUINO_CHIP_esp32s3) && defined(TUYA_CONSOLE_usb)
+    // USB Serial/JTAG has only one endpoint. Line settings do not change
+    // USB framing, so repeated begin() can keep the current RX task.
+    if (__uartID != defaultSerial || ownsPort())
+        return;
+#endif
     if (__serialPtr[__uartID] && __serialPtr[__uartID] != this)
         return;
     end();

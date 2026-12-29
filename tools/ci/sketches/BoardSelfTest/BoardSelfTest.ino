@@ -64,12 +64,13 @@ static bool loopback()
         return false;
     SPI.begin();
     SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
-    bool    ok      = SPI.transfer(0xa5) == 0xa5 && SPI.transfer16(0x1234) == 0x1234;
-    uint8_t bytes[] = {1, 2, 3, 4};
-    SPI.transfer(bytes, sizeof(bytes));
+    bool          ok             = SPI.transfer(0xa5) == 0xa5 && SPI.transfer16(0x1234) == 0x1234;
+    const uint8_t tx[]           = {0x96, 0x27, 0x5a, 0xf0};
+    uint8_t       rx[sizeof(tx)] = {};
+    const bool    transferred    = SPI.transferBytes(tx, rx, sizeof(tx));
     SPI.endTransaction();
     SPI.end();
-    return ok && bytes[0] == 1 && bytes[1] == 2 && bytes[2] == 3 && bytes[3] == 4;
+    return ok && transferred && memcmp(rx, tx, sizeof(tx)) == 0;
 #endif
 }
 
@@ -87,8 +88,16 @@ static void runTests(unsigned flags, unsigned address)
     report("memory", memoryTest());
 #ifdef ARDUINO_CHIP_esp32
     report("storage", storageTest());
-#ifdef CONFIG_SPIRAM
-    report("psram", esp_psram_get_size() > 0);
+#ifdef ARDUINO_CHIP_esp32s3
+#if !defined(CONFIG_SPIRAM)
+    report("psram_none", true);
+#elif defined(CONFIG_SPIRAM_MODE_OCT)
+    report("psram_opi", esp_psram_get_size() > 0);
+#elif defined(CONFIG_SPIRAM_MODE_QUAD)
+    report("psram_qspi", esp_psram_get_size() > 0);
+#else
+#error Unknown ESP32-S3 PSRAM mode
+#endif
 #endif
 #endif
     if (flags & 1) {

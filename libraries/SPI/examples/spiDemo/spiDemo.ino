@@ -13,6 +13,12 @@
 
 void setup()
 {
+#ifdef ARDUINO_CHIP_esp32
+    if (SS != 0xff) {
+        SPI.begin(SS); // Keep CS asserted from beginTransaction to endTransaction.
+        return;
+    }
+#endif
     SPI.begin();
 }
 

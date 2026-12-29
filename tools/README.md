@@ -2,7 +2,7 @@
 
 ## 选择开发板
 
-本分支提供 26 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.2 或本分支后续配套版本。
+本分支提供 26 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.3 或本分支后续配套版本。
 
 | 通用板 ID | Flash（MB） | 同一 SDK 下的具体板型 | 硬件条件 |
 | --- | --- | --- | --- |
@@ -29,6 +29,8 @@
 ## S3 的 PSRAM 和串口
 
 通用 esp32s3 有 3 种 Flash、3 种 PSRAM 和 2 种控制台，共 18 种组合。PSRAM 菜单提供 Octal (OPI)、Quad (QSPI)、Disabled。Console / Serial 提供 UART0 和 USB Serial/JTAG，控制 TuyaOpen 的串口实现及 IDF 控制台。默认 16 MB、OPI、UART0 与第一阶段一致。USB 选项使用芯片内建 USB Serial/JTAG，烧录时仍需选择正确的物理端口。
+
+USB 模式下，重复调用 `Serial.begin()` 会复用现有会话。调用 `Serial.end()` 会释放接收任务和缓冲区，保留共享的 USB 驱动，便于再次打开串口。
 
 具体 S3 板型固定 OPI。星智和微雪使用 USB Serial/JTAG，其他具体 S3 板型使用 UART0。星智对应上游目录 XINGZHI_ESP32S3_CUDE_0.96_OLED_WIFI，微雪对应 WAVESHARE_ESP32S3_Touch_AMOLED_1.8。短 ID 便于在 Arduino 宏和 ESP 应用描述符中使用。
 
@@ -277,9 +279,12 @@ ESP32 0.0.12、C2/C3/C6 0.0.2 在打包时启用 ESP-IDF 的 VFS I/O 和目录�
 
 用户操作见 [TuyaOpen.io Arduino 文档](https://github.com/Tuya-Community/TuyaOpen.io/tree/master/i18n/zh/docusaurus-plugin-content-docs/current/hardware/tuya-t5/develop-with-Arduino)。当前平台为 `tuya_open`，C、C++ 和汇编统一定义 `ARDUINO_ARCH_TUYA_OPEN`、`ARDUINO_TUYA_OPEN` 和 `TUYA_HAS_IOT=1`。旧芯片的小写宏保留，同时提供 `ARDUINO_CHIP_T2`、`ARDUINO_CHIP_T3`、`ARDUINO_CHIP_LN882H`。所有板型都编译基础 IoT 示例。只有完成授权、配网及 DP 往返的实测才能确认云端链路。
 
+- ESP32-C6 的 PWM 可用引脚为 GPIO18、19、22、23。GPIO25、26 留给 Flash，`analogWrite()` 会忽略这两个引脚。
 - `analogWrite(pin, value)` 按 0 到 255 缩放，越界会截断。旧应用若按百分比传值，可传 `(percent * 255 + 50) / 100`。
 - `micros()` 和 `delayMicroseconds()` 仍只有毫秒粒度，依赖微秒时序的库暂不纳入兼容范围。中断可传 `digitalPinToInterrupt(pin)`，CHANGE 的可用性取决于 GPIO 驱动。未提供跨平台全局中断开关。
 - Wire 支持主机，默认引脚使用 `Wire.begin()`。动态选脚可使用 `Wire.begin(sda, scl, 400000)`。LN882H 保留 SDK 固定引脚。重复起始条件取决于底层驱动。发送缓冲溢出后 `endTransmission()` 返回 1，不发送不完整命令。
+- 在 ESP 系列上，`SPI.begin()` 将片选交给调用方，适合 BusIO 等自行控制 CS 的库。如果需要核心控制片选，请改用 `SPI.begin(csPin)` 并配对调用 `beginTransaction()` 和 `endTransaction()`。多次传输共用一次片选。
+- `SPI.transferBytes(tx, rx, len)` 使用独立的收发缓冲区。仅在返回 true 时读取 rx。LN882H 不提供全双工，此接口返回 false。
 - `SPI.transfer(buf, len)` 会把收到的字节写回缓冲区。循环发送同一内容时每次都要准备新的发送数据。LN882H 0.0.3 仅发送。XH WB5E 的默认 SPI 时钟脚未确认，SCK 为 0xFF。微雪 AMOLED 的 SS 为 0xFF，SD 片选需使用扩展 IO。
 - TUYA_T5AI_BOARD 与 TUYA_T5AI_CORE 额外提供 Serial1 和 Serial2。使用前核对板载外设和 SDK 日志是否占用串口。Serial.flush() 仍缺少统一的发送完成通知。
 - 使用库管理器原版 Adafruit BusIO 1.17.4 和 RTClib 2.1.4 即可。ARM 核心选择 BusIO 的通用 GPIO 路径，无需修改第三方库。使用硬件 SPI 时仍需确认板级引脚和收发能力。

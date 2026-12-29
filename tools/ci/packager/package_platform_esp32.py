@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from .package_platform import PackagePlatform
-from .s3_profiles import share_files, s3_config, verify_profile
+from .s3_profiles import share_files, s3_config, verify_profile, verify_usb_uart
 
 
 RELEASE_HOSTS = ("linux", "windows", "mac/arm64", "mac/x86_64")
@@ -389,6 +389,8 @@ class PackagePlatformEsp32(PackagePlatform):
                 if not self.build_and_copy(destination, archive=False):
                     return False
                 verify_profile(destination, ram, console)
+                if console == "usb":
+                    verify_usb_uart(destination / "libs/libtuyaos_adapter.a")
         share_files(output, self.profiles)
         return self.archive_vendor(str(output))
 

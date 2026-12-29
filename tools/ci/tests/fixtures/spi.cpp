@@ -94,7 +94,13 @@ int tkl_spi_transfer(int port, void *tx, void *rx, size_t length)
     return status;
 }
 void tkl_spi_send(int, void *, size_t) {}
-void digitalWrite(int, int) {}
+int  csWrites;
+void digitalWrite(int pin, int level)
+{
+    assert(pin == 8);
+    assert(level == (csWrites == 1 ? LOW : HIGH));
+    ++csWrites;
+}
 void pinMode(int, int) {}
 #include "SPI.cpp"
 
@@ -110,7 +116,7 @@ int main()
     assert(pins[TUYA_SPI1_MISO] == 3 && pins[TUYA_SPI1_MOSI] == 1);
     assert(pins[TUYA_SPI1_CLK] == 2 && pins[TUYA_SPI1_CS] == 0);
 #else
-    assert(active == 0 && pins[TUYA_SPI0_CLK] == 12 && pins[TUYA_SPI1_CLK] == -1);
+    assert(active == 0 && pins[TUYA_SPI0_CLK] == PIN_SPI0_SCK && pins[TUYA_SPI0_CS] == 0 && pins[TUYA_SPI1_CLK] == -1);
 #endif
     assert(SPI.transfer(0xab) == 0x54);
     assert(SPI.transfer16(0xbacd) == 0x4532);
@@ -118,9 +124,14 @@ int main()
     SPI.transfer(data, sizeof(data));
     assert(data[0] == 254 && data[2] == 252 && data[279] == 255);
     SPI.transfer(nullptr, 0);
+    uint8_t tx[] = {0x55, 0x22}, rx[] = {0, 0};
+    assert(SPI.transferBytes(tx, rx, 2) && rx[0] == 0xaa && rx[1] == 0xdd);
+    assert(!SPI.transferBytes(tx, tx, 2) && !SPI.transferBytes(nullptr, rx, 2));
+    assert(!SPI.transferBytes(tx, nullptr, 2) && !SPI.transferBytes(tx, rx, 0));
     status = -1;
     SPI.transfer(data, sizeof(data));
     assert(data[0] == 254);
+    assert(!SPI.transferBytes(tx, rx, 2));
     status = -1; // On error even a nonzero partial response must be discarded.
     assert(SPI.transfer(0xab) == 0 && SPI.transfer16(0xbacd) == 0);
     SPI.endTransaction();
@@ -133,4 +144,12 @@ int main()
     SPI.beginTransaction(SPISettings());
     assert(active != -1);
     SPI.endTransaction();
+    assert(csWrites == 0);
+    SPI.begin(8);
+    SPI.beginTransaction(SPISettings());
+    SPI.transfer(7);
+    SPI.transfer(9);
+    assert(csWrites == 2);
+    SPI.endTransaction();
+    assert(csWrites == 3);
 }

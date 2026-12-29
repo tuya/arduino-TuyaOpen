@@ -37,3 +37,33 @@ class CandidateTest(unittest.TestCase):
                 if fqbn.count(":") == 3:
                     self.assertEqual(path, installed / BASE)
             self.assertIn(("tuya_open:tuya_open:" + job["board"], installed / BASE), seen)
+
+    def test_release_and_candidate_use_installed_firmware_gate(self):
+        for name in ("candidate", "release-ci-cd"):
+            workflow = (CI.parents[1] / ".github/workflows" / (name + ".yml")).read_text()
+            self.assertIn('python tools/ci/candidate.py compile "$env:BOARD" "$env:INSTALLED" "$env:LOGS"', workflow)
+            self.assertNotIn("arduino-cli compile --clean", workflow)
+
+    def test_missing_empty_and_failed_qio_do_not_pass(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        import candidate
+        with TemporaryDirectory() as directory:
+            installed = Path(directory) / "core"
+            source = installed / "Example.ino"
+            installed.mkdir()
+            source.touch()
+            (installed / "boards.txt").touch()
+            matrix = {"include": [{"board": "t2", "sketches": source.name, "extra_options": ""}]}
+            for payload, code, expected in ((None, 0, 1), (b"", 0, 1), (b"x", 1, 1), (b"x", 0, 0)):
+                def compile_stub(args, **kwargs):
+                    self.assertEqual(Path(args[-1]), source)
+                    if payload is not None:
+                        build = Path(args[args.index("--build-path") + 1])
+                        (build / "Example.ino_QIO.bin").write_bytes(payload)
+                    return SimpleNamespace(returncode=code)
+
+                with patch.object(candidate, "compile_matrix", return_value=matrix), \
+                     patch.object(candidate.subprocess, "run", side_effect=compile_stub), patch("builtins.print"):
+                    self.assertEqual(candidate.compile_board("t2", installed, Path(directory) / "logs"), expected)

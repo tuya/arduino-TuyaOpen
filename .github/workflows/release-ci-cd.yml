@@ -420,53 +420,14 @@ jobs:
           python tools/ci/ecosystem.py --install --board "${{ matrix.board }}" --report "${{ runner.temp }}/arduino-cli-logs/ecosystem.json"
           if ($LASTEXITCODE -ne 0) { throw "Third-party library check failed" }
 
-      - name: Compile sketches for ${{ matrix.board }}
-        run: |
-          $fqbn = "tuya_open:tuya_open:${{ matrix.board }}"
-          $sketches = "${{ matrix.sketches }}" -split ";"
-          $total = $sketches.Count
-          $failed = @()
-          $failedLogs = @{}
-          $logDir = Join-Path $env:RUNNER_TEMP "arduino-cli-logs"
-          New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-          $compileLog = Join-Path $logDir "compile-sketches.log"
-          $buildPath = Join-Path $env:RUNNER_TEMP "Tuya Build"
-          $i = 0
-          foreach ($sketch in $sketches) {
-            $i++
-            echo "[$i/$total] Compiling: $sketch"
-            $output = arduino-cli compile --clean --build-path $buildPath --fqbn $fqbn $sketch 2>&1
-            $compileExitCode = $LASTEXITCODE
-            $output | Out-File -FilePath $compileLog -Append -Encoding utf8
-            if ($compileExitCode -ne 0) {
-              $failed += $sketch
-              $failedLogs[$sketch] = $output -join "`n"
-              echo "::error::Compilation failed: $sketch"
-            }
-          }
-          foreach ($options in ("${{ matrix.extra_options }}" -split ";" | Where-Object { $_ })) {
-            $target = "$($fqbn):$options"
-            $total++
-            echo "Testing board options $target"
-            $output = arduino-cli compile --clean --fqbn $target $($sketches[0]) 2>&1
-            $compileExitCode = $LASTEXITCODE
-            $output | Out-File -FilePath $compileLog -Append -Encoding utf8
-            if ($compileExitCode -ne 0) {
-              $failed += $target
-              $failedLogs[$target] = $output -join "`n"
-            }
-          }
-          if ($failed.Count -gt 0) {
-            foreach ($s in $failed) {
-              echo "::group::Error log: $s"
-              echo $failedLogs[$s]
-              echo "::endgroup::"
-            }
-            Write-Error "$($failed.Count)/$total sketch(es) failed for ${{ matrix.board }}"
-            exit 1
-          }
-          echo "All $total sketch(es) compiled successfully for ${{ matrix.board }}"
+      - name: Compile installed examples, self-test and storage options
         shell: pwsh
+        env:
+          BOARD: ${{ matrix.board }}
+          LOGS: ${{ runner.temp }}/arduino-cli-logs
+        run: |
+          $env:INSTALLED = Join-Path $env:LOCALAPPDATA "Arduino15/packages/tuya_open/hardware/tuya_open/${{ needs.prepare.outputs.release_tag }}"
+          python tools/ci/candidate.py compile "$env:BOARD" "$env:INSTALLED" "$env:LOGS"
 
       - name: Upload Arduino CLI diagnostics
         if: always()

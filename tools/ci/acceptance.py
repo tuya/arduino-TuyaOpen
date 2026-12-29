@@ -25,7 +25,7 @@ def collect(lines, token, board, required):
         else:
             fields = event.split()
             if len(fields) != 2 or fields[0] not in required or fields[0] in results:
-                raise ValueError("Unexpected or repeated test event")
+                raise ValueError(f"Unexpected or repeated test event {event!r}, expected {required}")
             name, status = fields
             if status != "PASS":
                 raise ValueError(f"{name} did not pass")
@@ -67,8 +67,9 @@ def main():
     required = ["clock", "memory"]
     if chip.startswith("esp32"):
         required.append("storage")
-    if chip == "esp32s3" and args.psram != "none":
-        required.append("psram")
+    if chip == "esp32s3":
+        mode = args.psram or settings.get(args.board + ".build.psram", "opi")
+        required.append("psram_" + mode)
     required.extend(k for k in ("license", "wifi", "spi", "i2c") if getattr(args, k))
     flags = int(args.license) | (int(args.wifi) << 1) | (int(args.spi) << 2)
     board_name = settings[args.board + ".build.board"]
