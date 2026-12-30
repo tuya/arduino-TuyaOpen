@@ -2,10 +2,13 @@
  * @file YourChatBot.ino
  * @brief AI ChatBot example using TuyaAI
  * @copyright Copyright (c) 2021-2026 Tuya Inc. All Rights Reserved.
- * @note Only supports TUYA_T5AI platform
+ * @note Requires a TuyaOpen vendor build with AI audio and the selected display.
  */
 
 #include <Arduino.h>
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+#include <WiFi.h>
+#endif
 #include "TuyaAI.h"
 #include "TuyaIoT.h"
 #include "Log.h"
@@ -23,9 +26,21 @@
 /***********************************************************
 ************************macro define************************
 ***********************************************************/
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+// Keep internal SRAM available for the Wi-Fi and AI task stacks.
+// Some Arduino vendor builds export the IDF function without its header.
+#if __has_include("esp_heap_caps.h")
+#include "esp_heap_caps.h"
+#else
+extern "C" void heap_caps_malloc_extmem_enable(size_t limit);
+#endif
+#define CHAT_DEFAULT_MODE AI_CHAT_MODE_HOLD
+#else
+#define CHAT_DEFAULT_MODE AI_CHAT_MODE_WAKEUP
 // Device credentials (replace with your own)
 #define TUYA_DEVICE_UUID    "uuidxxxxxxxxxxxxxxxx"
 #define TUYA_DEVICE_AUTHKEY "keyxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+#endif
 #ifndef TUYA_PRODUCT_ID
 #define TUYA_PRODUCT_ID "9inb01mvjqh5zhhr"
 #endif
@@ -58,7 +73,12 @@ void setup()
     // Initialize Serial and logging
     Serial.begin(115200);
     Log.begin();
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    heap_caps_malloc_extmem_enable(64);
+    Log.setLevel(LogClass::INFO);
+#else
     Log.setLevel(LogClass::WARN);
+#endif
 
     // Print startup banner
     PR_NOTICE("============Your Chat Bot==============");
@@ -69,14 +89,24 @@ void setup()
         PR_ERR("Board hardware registration failed");
     }
 
+    TuyaIoT.setEventCallback(tuyaIoTEventCallback);
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    tuya_iot_license_t license = {};
+    if (TuyaIoT.readBoardLicense(&license) != OPRT_OK) {
+        PR_ERR("ChatBot: board license missing");
+        return;
+    }
+    TuyaIoT.setLicense(license.uuid, license.authkey);
+    PR_NOTICE("ChatBot: board license ready");
+#else
     // Initialize LED pin
     pinMode(LED_PIN, OUTPUT);
     digitalWrite(LED_PIN, LOW);
 
     // Setup TuyaIoT
     TuyaIoT.resetNetcfg(); // Reset network config on 3 quick rst button presses
-    TuyaIoT.setEventCallback(tuyaIoTEventCallback);
     TuyaIoT.setLicense(TUYA_DEVICE_UUID, TUYA_DEVICE_AUTHKEY);
+#endif
     TuyaIoT.begin(TUYA_PRODUCT_ID, PROJECT_VERSION);
 
 #ifdef TUYA_T5_RESOURCES
@@ -84,7 +114,7 @@ void setup()
 #endif
 
     // Initialize TuyaAI core
-    AIConfig_t aiConfig = {AI_CHAT_MODE_WAKEUP, 70, aiEventCallback, aiStateCallback, NULL};
+    AIConfig_t aiConfig = {CHAT_DEFAULT_MODE, 70, aiEventCallback, aiStateCallback, NULL};
     if (OPRT_OK != TuyaAI.begin(aiConfig)) {
         PR_ERR("TuyaAI initialization failed");
     }
@@ -125,7 +155,9 @@ void setup()
     PR_NOTICE("Setup complete, waiting for network...");
     // Wait for IoT initialization
     delay(2000);
+#if !defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
     TuyaIoT.resetNetconfigCheck();
+#endif
 }
 
 void loop()
@@ -166,8 +198,10 @@ static void aiEventCallback(AI_USER_EVT_TYPE_E event, uint8_t *data, uint32_t le
         // ASR recognition successful - Cloud ASR result
         Serial.print("\n[EVT] AI_USER_EVT_ASR_OK");
         if (data != nullptr && len > 0) {
+#if !defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
             Serial.print(" - User said: ");
             Serial.write(data, len);
+#endif
             appDisplaySetUserText((const char *)data);
         }
         break;
@@ -240,7 +274,9 @@ static void aiEventCallback(AI_USER_EVT_TYPE_E event, uint8_t *data, uint32_t le
         // AI text response stream started (includes MCP results)
         Serial.print("\n[EVT] AI_USER_EVT_TEXT_STREAM_START\n[AI Response]: ");
         if (data != nullptr && len > 0) {
+#if !defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
             Serial.write(data, len);
+#endif
             appDisplayStreamStart();
             appDisplaySetAIText((const char *)data);
         }
@@ -251,7 +287,9 @@ static void aiEventCallback(AI_USER_EVT_TYPE_E event, uint8_t *data, uint32_t le
         Serial.print("\n[AI Response]: ");
         if (data != nullptr && len > 0) {
             appDisplaySetAIText((const char *)data);
+#if !defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
             Serial.write(data, len);
+#endif
         }
         break;
 
@@ -480,6 +518,9 @@ static void aiStateCallback(AI_MODE_STATE_E state)
         break;
     }
 
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    PR_NOTICE("Chat state=%d", (int)state);
+#endif
     PR_DEBUG("AI State: %s", stateStr);
     appDisplaySetStatus(stateStr);
 #endif
@@ -510,9 +551,9 @@ void userUpgradeNotify(tuya_iot_client_t *client, cJSON *upgrade)
 }
 OPERATE_RET aiAudioVolumUpload(void)
 {
-    uint8_t volume = TuyaAI.getVolume();
+    int volume = TuyaAI.getVolume();
     PR_DEBUG("DP upload volume:%d", volume);
-    return TuyaIoT.write(DPID_VOLUME, &volume, 1);
+    return TuyaIoT.write(DPID_VOLUME, volume);
 }
 
 OPERATE_RET audioDpObjProc(dp_obj_recv_t *dpobj)
@@ -565,7 +606,16 @@ static void tuyaIoTEventCallback(tuya_event_msg_t *event)
 
     case TUYA_EVENT_MQTT_CONNECTED:
         PR_INFO("Device MQTT Connected!");
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+        // The ESP driver restores modem sleep on reconnect. Keep TCP ACKs
+        // moving while streaming 16 kHz mono PCM (32 kB/s).
+        if (!WiFi.setSleep(false)) {
+            PR_WARN("Unable to disable Wi-Fi modem sleep for PCM");
+        }
+#else
+        // The S3 AI SDK already publishes this event after the IoT callback.
         tal_event_publish(EVENT_MQTT_CONNECTED, NULL);
+#endif
         static bool gFirstConnect = true;
         if (gFirstConnect) {
             gFirstConnect = false;
@@ -576,7 +626,10 @@ static void tuyaIoTEventCallback(tuya_event_msg_t *event)
 
     case TUYA_EVENT_MQTT_DISCONNECT:
         PR_INFO("Device MQTT Disconnected!");
+#if !defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+        // The S3 AI SDK already publishes this event after the IoT callback.
         tal_event_publish(EVENT_MQTT_DISCONNECTED, NULL);
+#endif
         appDisplaySetWifi(AI_UI_WIFI_STATUS_DISCONNECTED);
         break;
 

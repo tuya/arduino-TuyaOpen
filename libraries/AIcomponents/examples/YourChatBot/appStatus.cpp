@@ -130,7 +130,11 @@ static void printHeapTimerCallback(TIMER_ID timer_id, void *arg)
     
 #if defined(ENABLE_EXT_RAM) && (ENABLE_EXT_RAM == 1)
     uint32_t freeHeap = tal_system_get_free_heap_size();
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    uint32_t freePsram = tkl_system_psram_get_free_heap_size();
+#else
     uint32_t freePsram = tal_psram_get_free_heap_size();
+#endif
     PR_INFO("Free heap: %d, Free PSRAM: %d", freeHeap, freePsram);
 #else
     uint32_t freeHeap = tal_system_get_free_heap_size();

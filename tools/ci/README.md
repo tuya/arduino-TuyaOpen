@@ -13,6 +13,26 @@ python3 tools/ci/compile_matrix.py
 
 主机测试使用编译过的 C/C++ 实现检查 PWM、中断、串口资源、Wire 缓冲区、SPI 数据回填、Wi-Fi 扫描释放、摄像头及资源选择。自检协议测试在内存中运行真实草图，将输出送给同一个报告解析器。ESP 模拟用例覆盖正常分区、物理容量不足、OTA 槽缺失、重叠、大小错误、越界，以及启用 PSRAM 后容量为零。S3 还验证 OPI、QSPI 和关闭三种模式是否与预期一致。模拟结果只能验证判断逻辑。
 
+## ESP32-S3 面包板的 YourChatBot 回归
+
+在 Linux 上使用独立的 TuyaOpen 工作目录。当前验证版本为 TuyaOpen `9da4e634` 和 tuyaopen-core `3e034c28`。在 `apps/tuya.ai/your_chat_bot` 选择 `ESP32S3_BREAD_COMPACT_WIFI.config`，按 ESP 打包流程启用 VFS 文件及目录支持，先完成一次 PCM SDK 构建。保留 ESP-IDF 的工具链环境、`IDF_PYTHON_ENV_PATH`、`OPEN_SDK_ROOT` 和 `OPEN_SDK_PYTHON`。同一工作目录请串行使用。
+
+在 Arduino 仓库根目录设置 `TUYAOPEN_SDK_ROOT` 为上述工作目录，`S3_VENDOR` 为已解包的通用 S3 vendor 目录，`OUT` 为新的临时目录。使用包含当前仓库改动的 Arduino Core 和库。
+
+```sh
+export TUYAOPEN_SDK_ROOT
+python3 -m unittest discover -s tools/ci/tests -p 'test_s3_chat.py' -v
+PYTHONPATH=tools/ci python3 -m packager.sdk_targets.s3_chat \
+    "$TUYAOPEN_SDK_ROOT" "$S3_VENDOR" "$OUT"
+arduino-cli compile -b tuya_open:tuya_open:ESP32S3_BREAD_COMPACT_WIFI \
+    --build-property "runtime.tools.vendor-esp32s3.path=$OUT/vendor" \
+    --build-path "$OUT/out" libraries/AIcomponents/examples/YourChatBot
+```
+
+该入口仅用于 OPI PSRAM 与 UART 的本地验收。它临时修改 SDK 源码并在构建结束时还原，独立编译 lwIP，生成引用本机 SDK 和基础 vendor 的临时目录。请勿分发这个目录。通用 S3 的 `switch_demo` 打包流程保持原样。未设置 `TUYAOPEN_SDK_ROOT` 时会跳过依赖 SDK 源码的主机用例。
+
+实机验收时，按住 BOOT 分别进行短句、长句和松手后立即重按测试。对照按键、ASR 和播放记录，检查有无跨轮音频、上传失败和 `ai input stop timeout`。再反复双击切换模式，每轮回到同一模式，等播放结束后比较空闲内部堆与最大可分配块。主机模拟不测无线吞吐量和硬件堆变化。
+
 ## GitHub Actions 候选验收
 
 推送到独立分支 `ci/phase3-acceptance` 会触发 [候选验收](../../.github/workflows/candidate.yml)。每个提交独立验收，修复提交不会取消上一轮未结束的板型。流程只读取仓库和已发布索引，候选版本 1.4.11 仅用于隔离测试。流程不创建标签、Release 或更新公开索引。
@@ -48,6 +68,7 @@ python3 tools/ci/ecosystem.py --config-file /path/to/arduino-cli.yaml --install 
 
 ```sh
 python3 tools/ci/acceptance.py TUYA_T5AI_BOARD --port /dev/ttyACM1 --report board.json
+python3 tools/ci/acceptance.py esp32c6 --port "$C6_UART" --wifi --report c6.json
 python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi --report s3.json
 ```
 
@@ -62,6 +83,14 @@ python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi -
 | --i2c 0x3c | 已接好指定地址的器件，空写地址探测收到响应。底层驱动需支持地址探测 |
 
 每轮请求携带板名和新的随机标识。旧日志不计入结果。缺项、重复项、失败、超时或缺少结束标记都会返回非零。未选项目不计入通过项。开机较慢时先等串口就绪再运行。报告只保留板名、检查项和状态，不记录授权内容。
+
+### ESP32-C6 实板复测
+
+- 在 Linux 上通过 `/dev/serial/by-id/` 核对端口。原生 USB JTAG 和沁恒 USB 转串口都可能叫 `ttyACM*`，重新连接后端口编号可能变化。将 `C6_UART` 设为已确认能收到启动日志的 UART0 串口路径。
+- 按实物选择 Flash 容量。只写应用时，确认 TyuTool 校验成功、启动日志中的应用地址与所选 OTA 槽一致。将启动日志的 `ELF file SHA256` 前缀与本次编译生成的 ELF 文件 SHA-256 比对。QIO 包含引导和分区信息，哈希不同。
+- 冷启动后直接运行带 `--wifi` 的自测，再用 WiFiScan 检查断开连接后能否连续扫描两轮。扫描成功不能证明双天线切换可用。
+- 运行 spiDemo 至少 9 秒，检查相同设置下重复传输是否出现总线重复初始化错误。验证回环时断开其他 SPI 设备，短接 GPIO7 和 GPIO2，再刷回 BoardSelfTest 并加 `--spi`。I²C 使用 SDA 4、SCL 5，只有连接已知从机时才传入 `--i2c`。
+- 在已激活设备上切换产品 ID 可能触发解绑。测试不同产品时使用独立测试设备或隔离激活记录，并分别记录启动、配网和云端通信结果。
 
 ## 后续发布条件
 

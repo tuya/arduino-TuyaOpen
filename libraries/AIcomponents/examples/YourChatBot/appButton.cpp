@@ -46,7 +46,13 @@ OPERATE_RET appButtonInit(int pin)
     gButtonPin = pin;
 
     PinConfig_t pinCfg = {(uint8_t)gButtonPin, TUYA_GPIO_LEVEL_LOW, TUYA_GPIO_PULLUP};
-    OPERATE_RET ret    = gButton.begin(APP_BUTTON_NAME, pinCfg);
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    // Start listening promptly while preserving single and double clicks.
+    const ButtonConfig_t config = {50, 400, 1000, 2, 500};
+    OPERATE_RET ret = gButton.begin(APP_BUTTON_NAME, pinCfg, config);
+#else
+    OPERATE_RET ret = gButton.begin(APP_BUTTON_NAME, pinCfg);
+#endif
     if (ret != OPRT_OK) {
         PR_ERR("Button init failed: %d", ret);
         return OPRT_COM_ERROR;

@@ -10,6 +10,7 @@
  * @copyright Copyright (c) 2021-2025 Tuya Inc. All Rights Reserved.
  */
 
+#if !defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
 #include "appAudioRecord.h"
 #include "File.h"
 #include "tal_log.h"
@@ -268,3 +269,4 @@ void appTtsRecordWrite(const uint8_t *data, uint32_t len)
         sg_ttsTotalSize += written;
     }
 }
+#endif

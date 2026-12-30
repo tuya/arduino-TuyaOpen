@@ -13,9 +13,11 @@
 #include "TuyaAI.h"
 #include "cJSON.h"
 
+#if !defined(TUYA_HAS_CAMERA) || TUYA_HAS_CAMERA
 // Include Camera for image capture tool
 #include "dvpCamera.h"
 #include "Display.h"
+#endif
 /***********************************************************
 ************************macro define************************
 ***********************************************************/
@@ -124,7 +126,7 @@ static OPERATE_RET onGetDeviceInfo(MCPPropertyList_t properties,
     }
     
     // Add device information
-    cJSON_AddStringToObject(json, "model", PROJECT_NAME);
+    cJSON_AddStringToObject(json, "model", BOARD_NAME);
     cJSON_AddStringToObject(json, "serialNumber", "123456789");
     cJSON_AddStringToObject(json, "firmwareVersion", PROJECT_VERSION);
     

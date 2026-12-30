@@ -125,6 +125,7 @@ OPERATE_RET TuyaAIClass::begin(AIConfig_t &config) {
         PR_ERR("load chat mode config failed, use default mode %d, volume %d", mode, vol);
     }
 
+    _chatMode = (AI_CHAT_MODE_E)mode;
     sg_evt_notify_cb = aiChatCfg.evt_cb;
 
     ai_user_event_notify_register(__ai_handle_event);
@@ -136,7 +137,7 @@ OPERATE_RET TuyaAIClass::begin(AIConfig_t &config) {
         .stackDepth = 3 * 1024,
         .priority = THREAD_PRIO_5,
         .thrdname = (char *)"ai_chat_mode",
-#if defined(ENABLE_EXT_RAM) && (ENABLE_EXT_RAM == 1)
+#if !defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI) && defined(ENABLE_EXT_RAM) && (ENABLE_EXT_RAM == 1)
         .psram_mode = 1,
 #endif
     };
@@ -174,6 +175,7 @@ void TuyaAIClass::end() {
     Audio.end();
     
     // Deinitialize AI components
+    sg_ai_agent_inited = false;
     ai_agent_deinit();
     ai_mode_deinit();
     
@@ -226,6 +228,9 @@ OPERATE_RET TuyaAIClass::sendImage(uint8_t *data, uint32_t len) {
 
 OPERATE_RET TuyaAIClass::sendFile(uint8_t *data, uint32_t len) {
     if (data == nullptr || len == 0) return OPRT_INVALID_PARM;
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    return OPRT_NOT_SUPPORTED;
+#else
     // return ai_agent_send_file(data, len);
     tuya_ai_input_start(true);
     tuya_ai_file_input((uint8_t *)data, len, len);
@@ -233,6 +238,7 @@ OPERATE_RET TuyaAIClass::sendFile(uint8_t *data, uint32_t len) {
     tuya_ai_text_input((uint8_t *)content, strlen(content), strlen(content));
     tuya_ai_input_stop();
     return OPRT_OK;
+#endif
 }
 
 OPERATE_RET TuyaAIClass::setChatMode(AI_CHAT_MODE_E mode) {
@@ -244,8 +250,10 @@ OPERATE_RET TuyaAIClass::setChatMode(AI_CHAT_MODE_E mode) {
 }
 
 AI_CHAT_MODE_E TuyaAIClass::getChatMode() {
-    AI_CHAT_MODE_E mode;
-    ai_mode_get_curr_mode(&mode);
+    AI_CHAT_MODE_E mode = _chatMode;
+    if (sg_ai_agent_inited) {
+        ai_mode_get_curr_mode(&mode);
+    }
     return mode;
 }
 
@@ -263,9 +271,7 @@ const char* TuyaAIClass::getStateString() {
 }
 
 const char* TuyaAIClass::getModeString() {
-    AI_CHAT_MODE_E internalMode;
-    ai_mode_get_curr_mode(&internalMode);
-    return ai_get_mode_name_str(internalMode);
+    return ai_get_mode_name_str(getChatMode());
 }
 
 OPERATE_RET TuyaAIClass::saveModeConfig(AI_CHAT_MODE_E mode, int volume) {
@@ -563,6 +569,13 @@ static void __ai_handle_event(AI_NOTIFY_EVENT_T *event)
 
 static int __ai_mqtt_connected_evt(void *data)
 {
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    // The S3 agent manages its own reconnect. Reinitializing also allocates
+    // another mode mutex and registers duplicate event subscriptions.
+    if (sg_ai_agent_inited) {
+        return OPRT_OK;
+    }
+#endif
     PR_DEBUG("AI MQTT connected event received");
     OPERATE_RET rt = OPRT_OK;
     uint32_t mode = sg_ai_default_mode;
@@ -722,6 +735,7 @@ static void ai_chat_ui_handle_event(AI_NOTIFY_EVENT_T *event)
             }
 #endif
         } break;
+#if !defined(TUYA_HAS_CAMERA) || TUYA_HAS_CAMERA
         case AI_USER_EVT_VIDEO_DISPLAY_START: {
             AI_NOTIFY_VIDEO_START_T *video_start = (AI_NOTIFY_VIDEO_START_T *)(event->data);
             if (NULL == video_start) {
@@ -734,6 +748,7 @@ static void ai_chat_ui_handle_event(AI_NOTIFY_EVENT_T *event)
         case AI_USER_EVT_VIDEO_DISPLAY_END:
             ai_ui_camera_end();
             break;
+#endif
         default:
             break;
     }
