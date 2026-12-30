@@ -1,3 +1,9 @@
+/**
+ * @file t5_camera.cpp
+ * @brief Exercise the camera wrapper with simulated callbacks.
+ * @copyright Copyright (c) 2026 Tuya Inc. All Rights Reserved.
+ */
+
 // Exercise the Arduino wrapper with deterministic driver callbacks and time.
 #include <atomic>
 #include <cassert>
@@ -58,10 +64,10 @@ struct TDL_CAMERA_CFG_T {
 };
 
 static TDL_CAMERA_CFG_T       driver;
-static std::atomic<uint32_t> now{0};
-static std::atomic<bool> holdCopy{false}, copying{false}, holdRead{false}, waiting{false};
-static int opens, closes, closeStatus, openStatus;
-static bool callbackDuringClose;
+static std::atomic<uint32_t>  now{0};
+static std::atomic<bool>      holdCopy{false}, copying{false}, holdRead{false}, waiting{false};
+static int                    opens, closes, closeStatus, openStatus;
+static bool                   callbackDuringClose;
 static bool                   rejectAllocation;
 static std::set<const void *> allocations;
 void                         *tal_psram_malloc(size_t size)
@@ -135,14 +141,14 @@ int tdl_camera_dev_close(void *handle)
     ++closes;
     assert(handle == &driver);
     if (callbackDuringClose) {
-        uint8_t data = 11;
+        uint8_t            data = 11;
         TDL_CAMERA_FRAME_T frame{&data, 1, 1, 480, 480, false, true};
         assert(driver.get_frame_cb(handle, &frame) != OPRT_OK);
     }
     return closeStatus;
 }
 
-static bool rollbackFailed;
+static bool    rollbackFailed;
 extern "C" int tuya_arduino_camera_open(void *handle, TDL_CAMERA_CFG_T *cfg, void **retry)
 {
     *retry = rollbackFailed ? handle : nullptr;
@@ -195,7 +201,7 @@ int main()
     while (!copying)
         std::this_thread::yield();
     std::atomic<bool> closing{false};
-    std::thread closer([&] {
+    std::thread       closer([&] {
         closing = true;
         assert(second.end() == OPRT_OK);
     });
@@ -231,7 +237,7 @@ int main()
     const int prior = closes;
     assert(second.end() == OPRT_OK && closes == prior); // Rejected or already rolled back.
     rollbackFailed = true;
-    closeStatus = OPRT_TIMEOUT;
+    closeStatus    = OPRT_TIMEOUT;
     assert(second.begin() == OPRT_COM_ERROR);
     assert(second.end() == OPRT_TIMEOUT && closes == prior + 1);
     closeStatus = OPRT_OK;
@@ -242,7 +248,7 @@ int main()
     }
     assert(closes == prior + 3);
     rollbackFailed = false;
-    openStatus = OPRT_OK;
+    openStatus     = OPRT_OK;
     for (int i = 0; i < 100; ++i) {
         {
             Camera local;

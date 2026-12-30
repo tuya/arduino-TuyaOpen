@@ -15,60 +15,60 @@
  * @brief Camera resolution enumeration
  */
 enum class CameraResolution {
-    RES_240X240 = 0,    /**< 240x240 resolution */
-    RES_480X480 = 1,    /**< 480x480 resolution (default) */
-    RES_640X480 = 2,    /**< 640x480 resolution */
-    RES_800X480 = 3,    /**< 800x480 resolution */
-    RES_864X480 = 4,    /**< 864x480 resolution */
-    RES_1280X720 = 5    /**< 1280x720 resolution */
+    RES_240X240  = 0, /**< 240x240 resolution */
+    RES_480X480  = 1, /**< 480x480 resolution (default) */
+    RES_640X480  = 2, /**< 640x480 resolution */
+    RES_800X480  = 3, /**< 800x480 resolution */
+    RES_864X480  = 4, /**< 864x480 resolution */
+    RES_1280X720 = 5  /**< 1280x720 resolution */
 };
 
 /**
  * @brief Camera output format enumeration
  */
 enum class CameraFormat {
-    YUV422 = 0,        /**< YUV422 raw format */
-    JPEG = 1,          /**< JPEG encoded format */
-    H264 = 2,          /**< H264 encoded format */
-    JPEG_YUV422 = 3,   /**< Both JPEG and YUV422 */
-    H264_YUV422 = 4    /**< Both H264 and YUV422 */
+    YUV422      = 0, /**< YUV422 raw format */
+    JPEG        = 1, /**< JPEG encoded format */
+    H264        = 2, /**< H264 encoded format */
+    JPEG_YUV422 = 3, /**< Both JPEG and YUV422 */
+    H264_YUV422 = 4  /**< Both H264 and YUV422 */
 };
 
 /**
  * @brief Encoding quality level enumeration
  */
 enum class EncodingQuality {
-    LOW = 0,     /**< Low quality, smaller file size */
-    MEDIUM = 1,  /**< Medium quality (default) */
-    HIGH = 2     /**< High quality, larger file size */
+    LOW    = 0, /**< Low quality, smaller file size */
+    MEDIUM = 1, /**< Medium quality (default) */
+    HIGH   = 2  /**< High quality, larger file size */
 };
 
 /**
  * @brief Camera frame structure
  */
 struct CameraFrame {
-    uint16_t id;            /**< Frame ID */
-    bool isIFrame;          /**< Is I-frame (for encoded formats) */
-    bool isComplete;        /**< Is frame complete */
-    uint16_t width;         /**< Frame width */
-    uint16_t height;        /**< Frame height */
-    uint32_t dataLen;       /**< Data length in bytes */
-    const uint8_t *data;    /**< Valid until the next successful read of this stream or end() */
-    
-    CameraFrame() : id(0), isIFrame(false), isComplete(false), 
-                    width(0), height(0), dataLen(0), data(nullptr) {}
+    uint16_t       id;         /**< Frame ID */
+    bool           isIFrame;   /**< Is I-frame (for encoded formats) */
+    bool           isComplete; /**< Is frame complete */
+    uint16_t       width;      /**< Frame width */
+    uint16_t       height;     /**< Frame height */
+    uint32_t       dataLen;    /**< Data length in bytes */
+    const uint8_t *data;       /**< Valid until the next successful read of this stream or end() */
+
+    CameraFrame() : id(0), isIFrame(false), isComplete(false), width(0), height(0), dataLen(0), data(nullptr) {}
 };
 
 /**
  * @brief Camera class for Arduino Tuya Open platform
  */
-class Camera {
+class Camera
+{
 public:
     /**
      * @brief Constructor
      */
     Camera();
-    Camera(const Camera &) = delete;
+    Camera(const Camera &)            = delete;
     Camera &operator=(const Camera &) = delete;
 
     /**
@@ -90,9 +90,8 @@ public:
      * @param quality Encoding quality for JPEG/H264 (default: MEDIUM)
      * @return OPRT_OK on success, other error code on failure
      */
-    OPERATE_RET begin(CameraResolution resolution, uint16_t fps = 15, 
-               CameraFormat format = CameraFormat::YUV422,
-               EncodingQuality quality = EncodingQuality::MEDIUM);
+    OPERATE_RET begin(CameraResolution resolution, uint16_t fps = 15, CameraFormat format = CameraFormat::YUV422,
+                      EncodingQuality quality = EncodingQuality::MEDIUM);
 
     /**
      * @brief Detach callbacks, invalidate borrowed frames and stop capture.

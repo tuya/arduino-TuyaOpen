@@ -1,3 +1,9 @@
+/**
+ * @file s3_chat_mode.c
+ * @brief Test chatbot mode changes and timeout handling.
+ * @copyright Copyright (c) 2026 Tuya Inc. All Rights Reserved.
+ */
+
 // Exercise the actual mode init/task/deinit with a wrapping millisecond clock.
 #include <assert.h>
 #include <stdbool.h>
@@ -7,12 +13,17 @@
 typedef int OPERATE_RET;
 typedef int TKL_KWS_WAKEUP_WORD_E;
 typedef enum {
-    AI_MODE_STATE_INVALID, AI_MODE_STATE_INIT, AI_MODE_STATE_IDLE,
-    AI_MODE_STATE_LISTEN, AI_MODE_STATE_UPLOAD, AI_MODE_STATE_THINK, AI_MODE_STATE_SPEAK
+    AI_MODE_STATE_INVALID,
+    AI_MODE_STATE_INIT,
+    AI_MODE_STATE_IDLE,
+    AI_MODE_STATE_LISTEN,
+    AI_MODE_STATE_UPLOAD,
+    AI_MODE_STATE_THINK,
+    AI_MODE_STATE_SPEAK
 } AI_MODE_STATE_E;
 static uint32_t now;
-static bool playing;
-#define OPRT_OK 0
+static bool     playing;
+#define OPRT_OK                      0
 #define tal_system_get_millisecond() now
 #define ai_audio_player_is_playing() playing
 #define PR_DEBUG(...)

@@ -22,28 +22,23 @@ struct DisplayImpl {
     TDL_TP_HANDLE_T touch;
 #endif
     TDL_DISP_FRAME_BUFF_T *frameBuffer;
-    TDL_DISP_DEV_INFO_T devInfo;
+    TDL_DISP_DEV_INFO_T    devInfo;
     TDL_FB_MANAGE_HANDLE_T fbManage;
-    
-    uint16_t width;
-    uint16_t height;
+
+    uint16_t                 width;
+    uint16_t                 height;
     TUYA_DISPLAY_PIXEL_FMT_E pixelFormat;
-    bool isSwap;
-    bool initialized;
-    uint32_t frameLength;
-    uint8_t bitsPerPixel;
-    uint8_t bytesPerPixel;
-    uint8_t pixelsPerByte;
-    uint8_t numFrameBuffers;
-    uint8_t index;
+    bool                     isSwap;
+    bool                     initialized;
+    uint32_t                 frameLength;
+    uint8_t                  bitsPerPixel;
+    uint8_t                  bytesPerPixel;
+    uint8_t                  pixelsPerByte;
+    uint8_t                  numFrameBuffers;
+    uint8_t                  index;
 };
 
-
-Display::Display() 
-    : _impl(nullptr)
-{
-
-}
+Display::Display() : _impl(nullptr) {}
 
 Display::~Display()
 {
@@ -57,19 +52,20 @@ OPERATE_RET Display::begin()
 
 OPERATE_RET Display::begin(uint8_t index)
 {
-    if (_impl != nullptr && static_cast<DisplayImpl*>(_impl)->initialized) {
-        return static_cast<DisplayImpl*>(_impl)->index == index ? OPRT_OK : OPRT_INVALID_PARM;
+    if (_impl != nullptr && static_cast<DisplayImpl *>(_impl)->initialized) {
+        return static_cast<DisplayImpl *>(_impl)->index == index ? OPRT_OK : OPRT_INVALID_PARM;
     }
 #if defined(TUYA_DISPLAY_COUNT) && TUYA_DISPLAY_COUNT == 0
     return OPRT_NOT_SUPPORTED;
 #endif
-    static char primary[] = DISPLAY_NAME;
-    char *display_name = primary;
+    static char primary[]    = DISPLAY_NAME;
+    char       *display_name = primary;
     if (index != 0) {
 #ifdef TUYA_SECOND_DISPLAY_NAME
-        if (index != 1) return OPRT_INVALID_PARM;
+        if (index != 1)
+            return OPRT_INVALID_PARM;
         static char secondary[] = TUYA_SECOND_DISPLAY_NAME;
-        display_name = secondary;
+        display_name            = secondary;
 #else
         return OPRT_NOT_SUPPORTED;
 #endif
@@ -81,12 +77,12 @@ OPERATE_RET Display::begin(uint8_t index)
         PR_ERR("Failed to allocate display implementation");
         return OPRT_MALLOC_FAILED;
     }
-    
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     memset(impl, 0, sizeof(DisplayImpl));
 
     OPERATE_RET rt = OPRT_OK;
-    
+
     impl->index = index;
     // Find display device
     impl->dispHandle = tdl_disp_find_dev(display_name);
@@ -107,10 +103,10 @@ OPERATE_RET Display::begin(uint8_t index)
     }
 
     // Store display properties
-    impl->width = impl->devInfo.width;
-    impl->height = impl->devInfo.height;
+    impl->width       = impl->devInfo.width;
+    impl->height      = impl->devInfo.height;
     impl->pixelFormat = impl->devInfo.fmt;
-    impl->isSwap = impl->devInfo.is_swap;
+    impl->isSwap      = impl->devInfo.is_swap;
 
     // Open display device
     rt = tdl_disp_dev_open(impl->dispHandle);
@@ -136,10 +132,10 @@ OPERATE_RET Display::begin(uint8_t index)
 
     if (impl->bitsPerPixel < 8) {
         impl->pixelsPerByte = 8 / impl->bitsPerPixel;
-        impl->frameLength = (impl->width + impl->pixelsPerByte - 1) / impl->pixelsPerByte * impl->height;
+        impl->frameLength   = (impl->width + impl->pixelsPerByte - 1) / impl->pixelsPerByte * impl->height;
     } else {
         impl->bytesPerPixel = (impl->bitsPerPixel + 7) / 8;
-        impl->frameLength = impl->width * impl->height * impl->bytesPerPixel;
+        impl->frameLength   = impl->width * impl->height * impl->bytesPerPixel;
     }
 
     // Create frame buffer
@@ -155,9 +151,9 @@ OPERATE_RET Display::begin(uint8_t index)
     // Initialize frame buffer properties
     impl->frameBuffer->x_start = 0;
     impl->frameBuffer->y_start = 0;
-    impl->frameBuffer->fmt = impl->pixelFormat;
-    impl->frameBuffer->width = impl->width;
-    impl->frameBuffer->height = impl->height;
+    impl->frameBuffer->fmt     = impl->pixelFormat;
+    impl->frameBuffer->width   = impl->width;
+    impl->frameBuffer->height  = impl->height;
 
     impl->initialized = true;
     if (impl->pixelFormat != TUYA_PIXEL_FMT_RGB565)
@@ -182,8 +178,9 @@ OPERATE_RET Display::begin(uint8_t index)
         PR_DEBUG("Frame buffer manager initialized with %d buffers", impl->numFrameBuffers);
     }
 
-    PR_DEBUG("Display initialized: %dx%d, fmt=%d, bpp=%d", impl->width, impl->height, impl->pixelFormat, impl->bitsPerPixel);
-    
+    PR_DEBUG("Display initialized: %dx%d, fmt=%d, bpp=%d", impl->width, impl->height, impl->pixelFormat,
+             impl->bitsPerPixel);
+
     return OPRT_OK;
 }
 
@@ -196,7 +193,7 @@ OPERATE_RET Display::beginTouch()
     if (impl->touch)
         return OPRT_OK;
     static char name[] = DISPLAY_NAME;
-    auto handle = tdl_tp_find_dev(name);
+    auto        handle = tdl_tp_find_dev(name);
     if (!handle)
         return OPRT_NOT_FOUND;
     OPERATE_RET rt = tdl_tp_dev_open(handle);
@@ -215,7 +212,7 @@ bool Display::readTouch(uint16_t &x, uint16_t &y)
     if (!impl || !impl->touch)
         return false;
     TDL_TP_POS_T pos{};
-    uint8_t count = 0;
+    uint8_t      count = 0;
     if (tdl_tp_dev_read(impl->touch, 1, &pos, &count) != OPRT_OK || !count)
         return false;
     x = pos.x;
@@ -234,8 +231,8 @@ void Display::end()
         return;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
-    
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
+
     if (!impl->initialized) {
         tal_psram_free(_impl);
         _impl = nullptr;
@@ -262,7 +259,7 @@ void Display::end()
 
     impl->initialized = false;
     PR_DEBUG("Display closed");
-    
+
     tal_psram_free(_impl);
     _impl = nullptr;
 }
@@ -274,7 +271,7 @@ OPERATE_RET Display::setBrightness(uint8_t brightness)
         return OPRT_COM_ERROR;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized) {
         PR_ERR("Display not initialized");
         return OPRT_COM_ERROR;
@@ -290,21 +287,20 @@ OPERATE_RET Display::clear(uint32_t color)
         return OPRT_COM_ERROR;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized || impl->frameBuffer == nullptr) {
         PR_ERR("Display not initialized");
         return OPRT_COM_ERROR;
     }
 
     // Convert RGB888 to display format
-    uint32_t dispColor = tdl_disp_convert_color_fmt(color, TUYA_PIXEL_FMT_RGB888, 
-                                                     impl->pixelFormat, 32768);
-    
+    uint32_t dispColor = tdl_disp_convert_color_fmt(color, TUYA_PIXEL_FMT_RGB888, impl->pixelFormat, 32768);
+
     OPERATE_RET rt = tdl_disp_draw_fill_full(impl->frameBuffer, dispColor, impl->isSwap);
     if (rt != OPRT_OK) {
         return rt;
     }
-    
+
     return tdl_disp_dev_flush(impl->dispHandle, impl->frameBuffer);
 }
 
@@ -315,7 +311,7 @@ OPERATE_RET Display::drawPixel(uint16_t x, uint16_t y, uint32_t color)
         return OPRT_COM_ERROR;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized || impl->frameBuffer == nullptr) {
         PR_ERR("Display not initialized");
         return OPRT_COM_ERROR;
@@ -327,8 +323,7 @@ OPERATE_RET Display::drawPixel(uint16_t x, uint16_t y, uint32_t color)
     }
 
     // Convert RGB888 to display format
-    uint32_t dispColor = tdl_disp_convert_color_fmt(color, TUYA_PIXEL_FMT_RGB888, 
-                                                     impl->pixelFormat, 32768);
+    uint32_t dispColor = tdl_disp_convert_color_fmt(color, TUYA_PIXEL_FMT_RGB888, impl->pixelFormat, 32768);
 
     return tdl_disp_draw_point(impl->frameBuffer, x, y, dispColor, impl->isSwap);
 }
@@ -340,7 +335,7 @@ OPERATE_RET Display::fillRect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1
         return OPRT_COM_ERROR;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized || impl->frameBuffer == nullptr) {
         PR_ERR("Display not initialized");
         return OPRT_COM_ERROR;
@@ -351,22 +346,16 @@ OPERATE_RET Display::fillRect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1
         return OPRT_INVALID_PARM;
     }
 
-    TDL_DISP_RECT_T rect = {
-        .x0 = x0,
-        .y0 = y0,
-        .x1 = x1,
-        .y1 = y1
-    };
+    TDL_DISP_RECT_T rect = {.x0 = x0, .y0 = y0, .x1 = x1, .y1 = y1};
 
     // Convert RGB888 to display format
-    uint32_t dispColor = tdl_disp_convert_color_fmt(color, TUYA_PIXEL_FMT_RGB888, 
-                                                     impl->pixelFormat, 32768);
+    uint32_t dispColor = tdl_disp_convert_color_fmt(color, TUYA_PIXEL_FMT_RGB888, impl->pixelFormat, 32768);
 
     OPERATE_RET rt = tdl_disp_draw_fill(impl->frameBuffer, &rect, dispColor, impl->isSwap);
     if (rt != OPRT_OK) {
         return rt;
     }
-    
+
     return tdl_disp_dev_flush(impl->dispHandle, impl->frameBuffer);
 }
 
@@ -375,15 +364,14 @@ OPERATE_RET Display::fillScreen(uint32_t color)
     return clear(color);
 }
 
-OPERATE_RET Display::drawImage(const uint16_t *imageData, uint16_t imgWidth, uint16_t imgHeight, 
-                        uint16_t x, uint16_t y)
+OPERATE_RET Display::drawImage(const uint16_t *imageData, uint16_t imgWidth, uint16_t imgHeight, uint16_t x, uint16_t y)
 {
     if (_impl == nullptr) {
         PR_ERR("Display not initialized");
         return OPRT_COM_ERROR;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized) {
         PR_ERR("Display not initialized");
         return OPRT_COM_ERROR;
@@ -418,36 +406,35 @@ OPERATE_RET Display::drawImage(const uint16_t *imageData, uint16_t imgWidth, uin
     // Initialize frame buffer properties
     imageFb->x_start = x;
     imageFb->y_start = y;
-    imageFb->fmt = impl->pixelFormat;
-    imageFb->width = imgWidth;
-    imageFb->height = imgHeight;
+    imageFb->fmt     = impl->pixelFormat;
+    imageFb->width   = imgWidth;
+    imageFb->height  = imgHeight;
 
     // Convert and copy image data pixel by pixel
     for (uint32_t row = 0; row < imgHeight; row++) {
         for (uint32_t col = 0; col < imgWidth; col++) {
             uint16_t rgb565 = imageData[row * imgWidth + col];
-            uint32_t color = tdl_disp_convert_rgb565_to_color(rgb565, impl->pixelFormat, 32768);
+            uint32_t color  = tdl_disp_convert_rgb565_to_color(rgb565, impl->pixelFormat, 32768);
             tdl_disp_draw_point(imageFb, col, row, color, impl->isSwap);
         }
     }
 
-    TDL_DISP_FRAME_BUFF_T *targetFb = imageFb;
+    TDL_DISP_FRAME_BUFF_T *targetFb  = imageFb;
     TDL_DISP_FRAME_BUFF_T *rotatedFb = nullptr;
 
     // Apply rotation if needed
     if (impl->devInfo.rotation != TUYA_DISPLAY_ROTATION_0) {
         // Calculate rotated frame buffer size
         uint32_t rotatedFrameLen = frameLen;
-        uint16_t rotatedWidth = imgWidth;
-        uint16_t rotatedHeight = imgHeight;
-        
+        uint16_t rotatedWidth    = imgWidth;
+        uint16_t rotatedHeight   = imgHeight;
+
         // For 90 and 270 degree rotations, swap dimensions
-        if (impl->devInfo.rotation == TUYA_DISPLAY_ROTATION_90 || 
-            impl->devInfo.rotation == TUYA_DISPLAY_ROTATION_270) {
-            rotatedWidth = imgHeight;
+        if (impl->devInfo.rotation == TUYA_DISPLAY_ROTATION_90 || impl->devInfo.rotation == TUYA_DISPLAY_ROTATION_270) {
+            rotatedWidth  = imgHeight;
             rotatedHeight = imgWidth;
         }
-        
+
         rotatedFb = tdl_disp_create_frame_buff(DISP_FB_TP_PSRAM, rotatedFrameLen);
         if (rotatedFb == nullptr) {
             PR_ERR("Failed to create rotated frame buffer");
@@ -457,9 +444,9 @@ OPERATE_RET Display::drawImage(const uint16_t *imageData, uint16_t imgWidth, uin
 
         rotatedFb->x_start = x;
         rotatedFb->y_start = y;
-        rotatedFb->fmt = imageFb->fmt;
-        rotatedFb->width = rotatedWidth;
-        rotatedFb->height = rotatedHeight;
+        rotatedFb->fmt     = imageFb->fmt;
+        rotatedFb->width   = rotatedWidth;
+        rotatedFb->height  = rotatedHeight;
 
         OPERATE_RET rt = tdl_disp_draw_rotate(impl->devInfo.rotation, imageFb, rotatedFb, impl->isSwap);
         if (rt != OPRT_OK) {
@@ -474,7 +461,7 @@ OPERATE_RET Display::drawImage(const uint16_t *imageData, uint16_t imgWidth, uin
 
     // Flush to display
     OPERATE_RET rt = tdl_disp_dev_flush(impl->dispHandle, targetFb);
-    
+
     // Clean up
     tdl_disp_free_frame_buff(imageFb);
     if (rotatedFb != nullptr) {
@@ -491,7 +478,7 @@ OPERATE_RET Display::displayYUV422Frame(const uint8_t *yuvData, uint16_t width, 
         return OPRT_COM_ERROR;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized || impl->fbManage == nullptr) {
         PR_ERR("Display not initialized or frame buffer manager not available");
         return OPRT_COM_ERROR;
@@ -510,7 +497,7 @@ OPERATE_RET Display::displayYUV422Frame(const uint8_t *yuvData, uint16_t width, 
     }
 
     // Convert YUV422 to RGB565
-    OPERATE_RET rt = tdl_disp_convert_yuv422_to_framebuffer((uint8_t*)yuvData, width, height, convertFb);
+    OPERATE_RET rt = tdl_disp_convert_yuv422_to_framebuffer((uint8_t *)yuvData, width, height, convertFb);
     if (rt != OPRT_OK) {
         PR_ERR("Failed to convert YUV422 to framebuffer: %d", rt);
         if (convertFb->free_cb) {
@@ -546,7 +533,7 @@ OPERATE_RET Display::displayYUV422Frame(const uint8_t *yuvData, uint16_t width, 
         }
 
         targetFb = rotateFb;
-        
+
         // Free convert buffer as we don't need it anymore
         if (convertFb->free_cb) {
             convertFb->free_cb(convertFb);
@@ -554,7 +541,7 @@ OPERATE_RET Display::displayYUV422Frame(const uint8_t *yuvData, uint16_t width, 
     } else {
         // Swap RGB565 bytes if needed
         if (impl->isSwap) {
-            tdl_disp_dev_rgb565_swap((uint16_t*)targetFb->frame, targetFb->width * targetFb->height);
+            tdl_disp_dev_rgb565_swap((uint16_t *)targetFb->frame, targetFb->width * targetFb->height);
         }
     }
 
@@ -574,7 +561,7 @@ uint16_t Display::getWidth() const
     if (_impl == nullptr) {
         return 0;
     }
-    return static_cast<DisplayImpl*>(_impl)->width;
+    return static_cast<DisplayImpl *>(_impl)->width;
 }
 
 uint16_t Display::getHeight() const
@@ -582,7 +569,7 @@ uint16_t Display::getHeight() const
     if (_impl == nullptr) {
         return 0;
     }
-    return static_cast<DisplayImpl*>(_impl)->height;
+    return static_cast<DisplayImpl *>(_impl)->height;
 }
 
 bool Display::isInitialized() const
@@ -590,7 +577,7 @@ bool Display::isInitialized() const
     if (_impl == nullptr) {
         return false;
     }
-    return static_cast<DisplayImpl*>(_impl)->initialized;
+    return static_cast<DisplayImpl *>(_impl)->initialized;
 }
 
 uint16_t Display::rgb888ToRgb565(uint8_t r, uint8_t g, uint8_t b)
@@ -603,12 +590,12 @@ uint32_t Display::rgb565ToRgb888(uint16_t rgb565)
     uint8_t r = (rgb565 >> 11) & 0x1F;
     uint8_t g = (rgb565 >> 5) & 0x3F;
     uint8_t b = rgb565 & 0x1F;
-    
+
     // Scale to 8-bit
     r = (r << 3) | (r >> 2);
     g = (g << 2) | (g >> 4);
     b = (b << 3) | (b >> 2);
-    
+
     return (r << 16) | (g << 8) | b;
 }
 
@@ -619,7 +606,7 @@ OPERATE_RET Display::setRotation(Rotation rotation)
         return OPRT_COM_ERROR;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized) {
         PR_ERR("Display not initialized");
         return OPRT_COM_ERROR;
@@ -628,27 +615,27 @@ OPERATE_RET Display::setRotation(Rotation rotation)
     // Map Rotation enum to TUYA_DISPLAY_ROTATION_E
     TUYA_DISPLAY_ROTATION_E tuyaRotation;
     switch (rotation) {
-        case Rotation::R0:
-            tuyaRotation = TUYA_DISPLAY_ROTATION_0;
-            break;
-        case Rotation::R90:
-            tuyaRotation = TUYA_DISPLAY_ROTATION_90;
-            break;
-        case Rotation::R180:
-            tuyaRotation = TUYA_DISPLAY_ROTATION_180;
-            break;
-        case Rotation::R270:
-            tuyaRotation = TUYA_DISPLAY_ROTATION_270;
-            break;
-        default:
-            PR_ERR("Invalid rotation value");
-            return OPRT_INVALID_PARM;
+    case Rotation::R0:
+        tuyaRotation = TUYA_DISPLAY_ROTATION_0;
+        break;
+    case Rotation::R90:
+        tuyaRotation = TUYA_DISPLAY_ROTATION_90;
+        break;
+    case Rotation::R180:
+        tuyaRotation = TUYA_DISPLAY_ROTATION_180;
+        break;
+    case Rotation::R270:
+        tuyaRotation = TUYA_DISPLAY_ROTATION_270;
+        break;
+    default:
+        PR_ERR("Invalid rotation value");
+        return OPRT_INVALID_PARM;
     }
 
     impl->devInfo.rotation = tuyaRotation;
-    
+
     PR_DEBUG("Display rotation set to: %d, dimensions: %dx%d", (int)rotation, impl->width, impl->height);
-    
+
     return OPRT_OK;
 }
 
@@ -658,22 +645,22 @@ Display::Rotation Display::getRotation() const
         return Rotation::R0;
     }
 
-    DisplayImpl *impl = static_cast<DisplayImpl*>(_impl);
+    DisplayImpl *impl = static_cast<DisplayImpl *>(_impl);
     if (!impl->initialized) {
         return Rotation::R0;
     }
 
     // Map TUYA_DISPLAY_ROTATION_E back to Rotation enum
     switch (impl->devInfo.rotation) {
-        case TUYA_DISPLAY_ROTATION_90:
-            return Rotation::R90;
-        case TUYA_DISPLAY_ROTATION_180:
-            return Rotation::R180;
-        case TUYA_DISPLAY_ROTATION_270:
-            return Rotation::R270;
-        case TUYA_DISPLAY_ROTATION_0:
-        default:
-            return Rotation::R0;
+    case TUYA_DISPLAY_ROTATION_90:
+        return Rotation::R90;
+    case TUYA_DISPLAY_ROTATION_180:
+        return Rotation::R180;
+    case TUYA_DISPLAY_ROTATION_270:
+        return Rotation::R270;
+    case TUYA_DISPLAY_ROTATION_0:
+    default:
+        return Rotation::R0;
     }
 }
 

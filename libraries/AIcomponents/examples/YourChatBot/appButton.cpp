@@ -49,7 +49,7 @@ OPERATE_RET appButtonInit(int pin)
 #if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
     // Start listening promptly while preserving single and double clicks.
     const ButtonConfig_t config = {50, 400, 1000, 2, 500};
-    OPERATE_RET ret = gButton.begin(APP_BUTTON_NAME, pinCfg, config);
+    OPERATE_RET          ret    = gButton.begin(APP_BUTTON_NAME, pinCfg, config);
 #else
     OPERATE_RET ret = gButton.begin(APP_BUTTON_NAME, pinCfg);
 #endif

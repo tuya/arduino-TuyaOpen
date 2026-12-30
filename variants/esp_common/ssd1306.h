@@ -1,3 +1,9 @@
+/**
+ * @file ssd1306.h
+ * @brief Control SSD1306 OLED panels over Arduino Wire.
+ * @copyright Copyright (c) 2026 Tuya Inc. All Rights Reserved.
+ */
+
 #pragma once
 #include <Arduino.h>
 #include <Wire.h>
@@ -10,11 +16,11 @@ inline bool begin()
     Wire.begin();
     // Set the multiplex ratio, COM wiring and page range for this glass.
     constexpr uint8_t lastPage = OLED_HEIGHT / 8 - 1;
-    constexpr uint8_t comPins = OLED_HEIGHT == 32 ? 0x02 : 0x12;
-    const uint8_t init[] = {
-        0x00, 0xAE, 0xD5, 0x80, 0xA8, OLED_HEIGHT - 1, 0xD3, 0, 0x40, 0x8D, 0x14,
-        0x20, 0, 0xA1, 0xC8, 0xDA, comPins, 0x81, 0x60, 0xD9, 0xF1, 0xDB, 0x40,
-        0xA4, 0xA6, 0x21, 0, OLED_WIDTH - 1, 0x22, 0, lastPage, 0xAF,
+    constexpr uint8_t comPins  = OLED_HEIGHT == 32 ? 0x02 : 0x12;
+    const uint8_t     init[]   = {
+              0x00, 0xAE, 0xD5, 0x80, 0xA8, OLED_HEIGHT - 1, 0xD3, 0,    0x40,     0x8D, 0x14,
+              0x20, 0,    0xA1, 0xC8, 0xDA, comPins,         0x81, 0x60, 0xD9,     0xF1, 0xDB,
+              0x40, 0xA4, 0xA6, 0x21, 0,    OLED_WIDTH - 1,  0x22, 0,    lastPage, 0xAF,
     };
     Wire.beginTransmission(OLED_I2C_ADDR);
     Wire.write(init, sizeof(init));

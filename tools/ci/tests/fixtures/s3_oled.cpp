@@ -1,3 +1,9 @@
+/**
+ * @file s3_oled.cpp
+ * @brief Test the SSD1306 display interface on the host.
+ * @copyright Copyright (c) 2026 Tuya Inc. All Rights Reserved.
+ */
+
 #include <cassert>
 #include <cstdint>
 #include <vector>
@@ -5,24 +11,24 @@
 struct FakeWire {
     using Packet = std::vector<uint8_t>;
     std::vector<Packet> packets;
-    int failAt = -1;
+    int                 failAt = -1;
 
     void begin() {}
-    void beginTransmission(int address) {
+    void beginTransmission(int address)
+    {
         assert(address == 0x3c);
         packets.emplace_back();
     }
     void write(uint8_t byte) { packets.back().push_back(byte); }
-    void write(const uint8_t *data, int size) {
-        packets.back().insert(packets.back().end(), data, data + size);
-    }
-    int endTransmission() { return int(packets.size()) == failAt ? 2 : 0; }
+    void write(const uint8_t *data, int size) { packets.back().insert(packets.back().end(), data, data + size); }
+    int  endTransmission() { return int(packets.size()) == failAt ? 2 : 0; }
 } Wire;
 
 #include "pins_arduino.h"
 #include "TuyaBoardDisplay.h"
 
-int main() {
+int main()
+{
     static_assert(SDA == 41 && SCL == 42 && OLED_WIDTH == 128 && OLED_HEIGHT == EXPECT_HEIGHT, "panel");
     using namespace TuyaBoardDisplay;
     assert(begin());

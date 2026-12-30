@@ -1,5 +1,7 @@
 /**
  * @file tuya_t5ai_ex_module.c
+ * @brief Initialize T5AI expansion board peripherals.
+ * @copyright Copyright (c) 2025-2026 Tuya Inc. All Rights Reserved.
  * @version 0.1
  * @date 2025-07-01
  */
@@ -12,21 +14,17 @@
 ************************macro define************************
 ***********************************************************/
 
-
 /***********************************************************
 ***********************typedef define***********************
 ***********************************************************/
-
 
 /***********************************************************
 ********************function declaration********************
 ***********************************************************/
 
-
 /***********************************************************
 ***********************variable define**********************
 ***********************************************************/
-
 
 /***********************************************************
 ***********************function define**********************
@@ -65,7 +63,7 @@ static OPERATE_RET __board_register_display(void)
     TDD_TP_GT1151_INFO_T tp_cfg = {
         .i2c_cfg =
             {
-                .port = BOARD_TP_I2C_PORT,
+                .port    = BOARD_TP_I2C_PORT,
                 .scl_pin = BOARD_TP_I2C_SCL_PIN,
                 .sda_pin = BOARD_TP_I2C_SDA_PIN,
             },
@@ -77,7 +75,7 @@ static OPERATE_RET __board_register_display(void)
                     {
                         .mirror_x = 0,
                         .mirror_y = 0,
-                        .swap_xy = 0,
+                        .swap_xy  = 0,
                     },
             },
     };
@@ -91,7 +89,7 @@ static OPERATE_RET __board_register_display(void)
 #elif defined(TUYA_DISPLAY_ST7735S)
 static OPERATE_RET __board_register_display(void)
 {
-    OPERATE_RET rt = OPRT_OK;
+    OPERATE_RET           rt = OPRT_OK;
 
 #if defined(DISPLAY_NAME)
     DISP_SPI_DEVICE_CFG_T display_cfg;
@@ -107,13 +105,13 @@ static OPERATE_RET __board_register_display(void)
     display_cfg.pixel_fmt = BOARD_LCD_PIXELS_FMT;
     display_cfg.rotation  = BOARD_LCD_ROTATION;
 
-    display_cfg.port      = BOARD_LCD_SPI_PORT;
-    display_cfg.spi_clk   = BOARD_LCD_SPI_CLK;
-    display_cfg.cs_pin    = BOARD_LCD_SPI_CS_PIN;
-    display_cfg.dc_pin    = BOARD_LCD_SPI_DC_PIN;
-    display_cfg.rst_pin   = BOARD_LCD_SPI_RST_PIN;
+    display_cfg.port    = BOARD_LCD_SPI_PORT;
+    display_cfg.spi_clk = BOARD_LCD_SPI_CLK;
+    display_cfg.cs_pin  = BOARD_LCD_SPI_CS_PIN;
+    display_cfg.dc_pin  = BOARD_LCD_SPI_DC_PIN;
+    display_cfg.rst_pin = BOARD_LCD_SPI_RST_PIN;
 
-    display_cfg.power.pin          = BOARD_LCD_POWER_PIN;
+    display_cfg.power.pin = BOARD_LCD_POWER_PIN;
 
     TUYA_CALL_ERR_RETURN(tdd_disp_spi_st7735s_register(DISPLAY_NAME, &display_cfg));
 #endif
@@ -132,13 +130,13 @@ static OPERATE_RET __board_register_display(void)
     display2_cfg.pixel_fmt = BOARD_LCD_PIXELS_FMT;
     display2_cfg.rotation  = BOARD_LCD_ROTATION;
 
-    display2_cfg.port      = BOARD_LCD_SPI2_PORT;
-    display2_cfg.spi_clk   = BOARD_LCD_SPI2_CLK;
-    display2_cfg.cs_pin    = BOARD_LCD_SPI2_CS_PIN;
-    display2_cfg.dc_pin    = BOARD_LCD_SPI2_DC_PIN;
-    display2_cfg.rst_pin   = BOARD_LCD_SPI2_RST_PIN;
+    display2_cfg.port    = BOARD_LCD_SPI2_PORT;
+    display2_cfg.spi_clk = BOARD_LCD_SPI2_CLK;
+    display2_cfg.cs_pin  = BOARD_LCD_SPI2_CS_PIN;
+    display2_cfg.dc_pin  = BOARD_LCD_SPI2_DC_PIN;
+    display2_cfg.rst_pin = BOARD_LCD_SPI2_RST_PIN;
 
-    display2_cfg.power.pin  = BOARD_LCD_POWER_PIN;
+    display2_cfg.power.pin = BOARD_LCD_POWER_PIN;
 
     TUYA_CALL_ERR_RETURN(tdd_disp_spi_st7735s_register(TUYA_SECOND_DISPLAY_NAME, &display2_cfg));
 #endif
@@ -146,24 +144,24 @@ static OPERATE_RET __board_register_display(void)
     return rt;
 }
 #elif defined(TUYA_DISPLAY_SSD1306)
-static OPERATE_RET __board_register_display(void)   
+static OPERATE_RET __board_register_display(void)
 {
-    OPERATE_RET rt = OPRT_OK;
+    OPERATE_RET                rt = OPRT_OK;
 
 #if defined(DISPLAY_NAME)
     DISP_I2C_OLED_DEVICE_CFG_T display_cfg;
-    DISP_SSD1306_INIT_CFG_T  init_cfg;
+    DISP_SSD1306_INIT_CFG_T    init_cfg;
 
     memset(&display_cfg, 0, sizeof(DISP_I2C_OLED_DEVICE_CFG_T));
     memset(&init_cfg, 0, sizeof(DISP_SSD1306_INIT_CFG_T));
 
-    display_cfg.bl.type   = BOARD_LCD_BL_TYPE;
+    display_cfg.bl.type = BOARD_LCD_BL_TYPE;
 
-    display_cfg.width     = BOARD_LCD_WIDTH;
-    display_cfg.height    = BOARD_LCD_HEIGHT;
-    display_cfg.rotation  = BOARD_LCD_ROTATION;
-    display_cfg.port      = BOARD_LCD_I2C_PORT;
-    display_cfg.addr      = BOARD_LCD_I2C_SLAVER_ADDR;
+    display_cfg.width    = BOARD_LCD_WIDTH;
+    display_cfg.height   = BOARD_LCD_HEIGHT;
+    display_cfg.rotation = BOARD_LCD_ROTATION;
+    display_cfg.port     = BOARD_LCD_I2C_PORT;
+    display_cfg.addr     = BOARD_LCD_I2C_SLAVER_ADDR;
 
     display_cfg.power.pin = BOARD_LCD_POWER_PIN;
 
@@ -184,25 +182,27 @@ static OPERATE_RET __board_register_display(void)
 
 #endif
 
-
 #if TUYA_HAS_CAMERA
 static OPERATE_RET __board_register_camera(void)
 {
 #if defined(CAMERA_NAME)
-    OPERATE_RET rt = OPRT_OK;
+    OPERATE_RET          rt         = OPRT_OK;
     TDD_DVP_SR_USR_CFG_T camera_cfg = {
-        .pwr = {
-            .pin = BOARD_CAMERA_POWER_PIN,
-        },
-        .rst = {
-            .pin = BOARD_CAMERA_RST_PIN,
-            .active_level = BOARD_CAMERA_RST_ACTIVE_LV,
-        },
-        .i2c ={
-            .port = BOARD_CAMERA_I2C_PORT,
-            .clk  = BOARD_CAMERA_I2C_SCL,
-            .sda  = BOARD_CAMERA_I2C_SDA,
-        },
+        .pwr =
+            {
+                .pin = BOARD_CAMERA_POWER_PIN,
+            },
+        .rst =
+            {
+                .pin          = BOARD_CAMERA_RST_PIN,
+                .active_level = BOARD_CAMERA_RST_ACTIVE_LV,
+            },
+        .i2c =
+            {
+                .port = BOARD_CAMERA_I2C_PORT,
+                .clk  = BOARD_CAMERA_I2C_SCL,
+                .sda  = BOARD_CAMERA_I2C_SDA,
+            },
         .clk = BOARD_CAMERA_CLK,
     };
 
@@ -215,13 +215,12 @@ static OPERATE_RET __board_register_camera(void)
 
     return OPRT_OK;
 }
-#else 
+#else
 static OPERATE_RET __board_register_camera(void)
 {
     return OPRT_OK;
 }
 #endif
-
 
 OPERATE_RET board_register_ex_module(void)
 {

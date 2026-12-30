@@ -46,8 +46,8 @@ static void testAudio()
         return;
     }
     const size_t count = sizeof(pcm) / sizeof(pcm[0]);
-    size_t n = TuyaBoardAudio::read(pcm, count);
-    int peak = 0;
+    size_t       n     = TuyaBoardAudio::read(pcm, count);
+    int          peak  = 0;
     for (size_t i = 0; i < n; ++i) {
         int level = abs(int(pcm[i]));
         if (level > peak)
@@ -80,7 +80,7 @@ void setup()
 #endif
 #ifdef ARDUINO_ESP32S3_BREAD_COMPACT_WIFI
     const int16_t silence[160] = {};
-    bool ready = TuyaBoardAudio::begin() && TuyaBoardAudio::write(silence, 160) == 160;
+    bool          ready        = TuyaBoardAudio::begin() && TuyaBoardAudio::write(silence, 160) == 160;
     Serial.println(ready ? "I2S ready. Press BOOT to record and play 0.5 s." : "I2S setup failed.");
     TuyaBoardAudio::end();
 #endif
@@ -97,7 +97,7 @@ void loop()
 {
 #ifdef ARDUINO_ESP32S3_BREAD_COMPACT_WIFI
     static bool wasPressed;
-    bool pressed = digitalRead(BUTTON_BUILTIN) == LOW;
+    bool        pressed = digitalRead(BUTTON_BUILTIN) == LOW;
     if (pressed && !wasPressed) {
         Serial.println("BOOT pressed. Recording...");
         testAudio();

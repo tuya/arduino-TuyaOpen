@@ -36,7 +36,7 @@ extern "C" void heap_caps_malloc_extmem_enable(size_t limit);
 #endif
 #define CHAT_DEFAULT_MODE AI_CHAT_MODE_HOLD
 #else
-#define CHAT_DEFAULT_MODE AI_CHAT_MODE_WAKEUP
+#define CHAT_DEFAULT_MODE   AI_CHAT_MODE_WAKEUP
 // Device credentials (replace with your own)
 #define TUYA_DEVICE_UUID    "uuidxxxxxxxxxxxxxxxx"
 #define TUYA_DEVICE_AUTHKEY "keyxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
