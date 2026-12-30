@@ -53,6 +53,12 @@ void digitalWrite(pin_size_t pinNumber, PinStatus status)
     if (pinNumber == 0xFF) {
         return;
     }
+#ifdef TUYA_WRITE_BUILTIN_LED
+    if (pinNumber == LED_BUILTIN) {
+        TUYA_WRITE_BUILTIN_LED(status == LED_BUILTIN_ACTIVE);
+        return;
+    }
+#endif
     TUYA_GPIO_NUM_E   tuyaPin   = (TUYA_GPIO_NUM_E)pinNumber;
     TUYA_GPIO_LEVEL_E tuyaLevel = (status == HIGH) ? (TUYA_GPIO_LEVEL_HIGH) : (TUYA_GPIO_LEVEL_LOW);
 

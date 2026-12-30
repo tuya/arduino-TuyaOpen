@@ -12,40 +12,11 @@ extern "C" bool tuyaAmoledBegin(void);
 extern "C" bool tuyaAmoledDrawRow(uint16_t y, const uint16_t *pixels);
 #endif
 
+#if defined(ARDUINO_XINGZHI_ESP32S3_CUBE_096)
+#include "../esp_common/ssd1306.h"
+#elif defined(ARDUINO_WAVESHARE_ESP32S3_AMOLED_18)
 namespace TuyaBoardDisplay
 {
-#if defined(ARDUINO_XINGZHI_ESP32S3_CUBE_096)
-inline bool begin()
-{
-    Wire.begin();
-    const uint8_t init[] = {0x00, 0xAE, 0xD5, 0x80, 0xA8, 63,   0xD3, 0,    0x40, 0x8D, 0x14,
-                            0x20, 0,    0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x60, 0xD9, 0xF1, 0xDB,
-                            0x40, 0xA4, 0xA6, 0x21, 0,    127,  0x22, 0,    7,    0xAF};
-    Wire.beginTransmission(OLED_I2C_ADDR);
-    Wire.write(init, sizeof(init));
-    return Wire.endTransmission() == 0;
-}
-
-// A page contains 128 columns of eight vertical pixels each.
-inline bool drawPage(uint8_t page, const uint8_t *pixels)
-{
-    if (page >= 8 || !pixels)
-        return false;
-    const uint8_t window[] = {0, 0x21, 0, 127, 0x22, page, page};
-    Wire.beginTransmission(OLED_I2C_ADDR);
-    Wire.write(window, sizeof(window));
-    if (Wire.endTransmission() != 0)
-        return false;
-    for (int x = 0; x < 128; x += 16) {
-        Wire.beginTransmission(OLED_I2C_ADDR);
-        Wire.write(0x40);
-        Wire.write(pixels + x, 16);
-        if (Wire.endTransmission() != 0)
-            return false;
-    }
-    return true;
-}
-#elif defined(ARDUINO_WAVESHARE_ESP32S3_AMOLED_18)
 inline bool readRegisters(uint8_t addr, uint8_t reg, uint8_t *data, size_t count)
 {
     Wire.beginTransmission(addr);
@@ -104,5 +75,5 @@ inline bool drawRow(uint16_t y, const uint16_t *pixels)
 {
     return tuyaAmoledDrawRow(y, pixels);
 }
-#endif
 } // namespace TuyaBoardDisplay
+#endif

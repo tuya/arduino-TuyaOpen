@@ -17,7 +17,7 @@
 | S3 板型 | SDA / SCL | SPI MISO / MOSI / SCK / CS | 说明 |
 | --- | --- | --- | --- |
 | 通用 | 8 / 9 | 13 / 11 / 12 / 10 | 按键 0 |
-| Bread Compact | 41 / 42 | 13 / 11 / 12 / 10 | GPIO48 为可寻址灯 |
+| Bread Compact | 41 / 42 | 13 / 11 / 12 / 10 | 128×32 OLED、BOOT 按键、WS2812 灯、I²S 录放 |
 | DNESP32S3 | 41 / 42 | 13 / 11 / 12 / 2 | SD 总线 |
 | DNESP32S3 BOX | 48 / 45 | 15 / 16 / 7 / 17 | 蓝灯 4 |
 | DNESP32S3 BOX2 | 48 / 47 | 18 / 16 / 17 / 15 | 按键 0 |
@@ -71,7 +71,7 @@ arduino-cli compile -b tuya_open:tuya_open:WAVESHARE_ESP32S3_AMOLED_18 libraries
 
 ### ESP32-S3 板载外设
 
-星智 Cube 和微雪 AMOLED 的屏幕初始化由 [ESP32-S3 variant](../variants/esp32s3/TuyaBoardDisplay.h) 处理。按需打开设备，未使用显示屏的草图不会主动占用 I²C、SPI 或复位引脚。参考 [BoardCheck](../libraries/Peripherals/examples/BoardCheck/BoardCheck.ino)。
+面包板、星智 Cube 和微雪 AMOLED 均提供 `TuyaBoardDisplay.h`。按需打开设备，未使用显示屏的草图不会主动占用 I²C、SPI 或复位引脚。参考 [BoardCheck](../libraries/Peripherals/examples/BoardCheck/BoardCheck.ino)。
 
 ```cpp
 #include <Wire.h>
@@ -84,7 +84,24 @@ void setup() {
 void loop() {}
 ```
 
-星智调用 `drawPage(page, pixels)`，每页是 128 个字节，对应垂直相邻的 8 个像素行。微雪调用 `drawRow(y, pixels)`，每行是 368 个 RGB565 像素，触摸用 `readTouch(x, y)`。上述函数都在 `TuyaBoardDisplay` 命名空间中。使用单个应用任务访问显示接口。
+面包板和星智调用 `drawPage(page, pixels)`，每页是 128 个字节，对应垂直相邻的 8 个像素行。微雪调用 `drawRow(y, pixels)`，每行是 368 个 RGB565 像素，触摸用 `readTouch(x, y)`。上述函数都在 `TuyaBoardDisplay` 命名空间中。使用单个应用任务访问显示接口。
+
+#### ESP32S3_BREAD_COMPACT_WIFI 面包板
+
+在开发板菜单选择 `ESP32S3_BREAD_COMPACT_WIFI`。该[独立 variant](../variants/ESP32S3_BREAD_COMPACT_WIFI) 沿用 TuyaOpen 同名板和 `your_chat_bot` 的 128×32 OLED 配置，固定使用 16 MB Flash、OPI PSRAM 和 UART0。引脚由板型提供，无需修改 vendor。
+
+| 外设 | GPIO 与接线 | Arduino 调用 |
+| --- | --- | --- |
+| SSD1306 OLED | SDA 41、SCL 42、地址 0x3C | `TuyaBoardDisplay::begin()` 后调用 `drawPage`，页号为 0 至 3 |
+| BOOT 按键 | GPIO0，内部上拉，按下为低 | `pinMode(BUTTON_BUILTIN, INPUT_PULLUP)` 和 `digitalRead(BUTTON_BUILTIN)` |
+| WS2812 | GPIO48，1 颗 | `digitalWrite(LED_BUILTIN, HIGH)` 亮红灯，LOW 熄灭。自定义颜色用 `boardRgbWrite(r, g, b)`，各通道范围为 0 至 255 |
+| I²S 麦克风 | BCLK 5、WS 4、数据输入 6，左声道 | `TuyaBoardAudio::read(samples, count)` |
+| I²S 扬声器 | BCLK 15、WS 16、数据输出 7 | `TuyaBoardAudio::write(samples, count)` |
+
+音频使用 `#include <TuyaBoardAudio.h>`。在单个任务中调用 `TuyaBoardAudio::begin()`，成功后可读写 16 kHz、单声道、有符号 16 位 PCM。缓冲区类型为 `int16_t[]`，长度和返回值均按采样点计。播放完成后给 DMA 留出约 60 ms，再调用 `TuyaBoardAudio::end()` 释放两路 I²S。
+
+打开 **Peripherals → BoardCheck**，串口设为 115200。正常时屏幕显示四行棋盘格，红灯闪烁。启动后短按 BOOT 并立即说话，示例会录制半秒并降低音量回放，同时打印麦克风峰值。录音只在内存中处理。串口可以检查数据传输，实际画面和音量需要现场确认。
+
 
 ## Flash 与双槽 OTA
 

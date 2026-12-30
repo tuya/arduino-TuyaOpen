@@ -66,7 +66,9 @@
 #define SDA           41
 #define SCL           42
 #define OLED_I2C_ADDR 0x3C
-#elif defined(ARDUINO_DNESP32S3) || defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+#define OLED_WIDTH    128
+#define OLED_HEIGHT   64
+#elif defined(ARDUINO_DNESP32S3)
 #define SDA 41
 #define SCL 42
 #else
@@ -87,7 +89,7 @@
 #define BUTTON_BUILTIN 0
 #endif
 #ifndef LED_BUILTIN
-#if defined(ARDUINO_ESP32S3) || defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+#if defined(ARDUINO_ESP32S3)
 #define LED_BUILTIN 48
 #else
 // No directly driven indicator. The TKL GPIO driver rejects out-of-range pins.

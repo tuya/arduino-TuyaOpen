@@ -217,7 +217,10 @@ if __name__ == "__main__":
         for name, sizes in boards.items():
             if not set(sizes).issubset(platform["flashSizes"]):
                 raise ValueError(f"{name}: unsupported flash size")
-            board = board_info_class(name, chip, "", name.upper(), chip,
+            # Prefer a board's own pin map and peripheral drivers when available.
+            pins = os.path.join(current_path, "..", "variants", name, "pins_arduino.h")
+            variant = name if os.path.isfile(pins) else chip
+            board = board_info_class(name, chip, "", name.upper(), variant,
                                      [921600, 115200, 230400, 460800, 1500000, 2000000],
                                      "{runtime.tools." + compiler + ".path}", prefix)
             if name == chip and chip != "esp32":
