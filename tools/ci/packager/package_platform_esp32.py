@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from .package_platform import PackagePlatform
+from .sdk_targets import s3_chat
 from .s3_profiles import share_files, s3_config, verify_profile, verify_usb_uart
 
 
@@ -305,6 +306,12 @@ class PackagePlatformEsp32(PackagePlatform):
         os.makedirs(staging_includes, exist_ok=True)
         self.get_include_flags(compile_commands_file, staging_includes)
 
+        include_ignore = None
+        if Path(self.build_app_path) == Path(self.clone_path) / s3_chat.APP:
+            s3_chat.add_chat_headers(self.clone_path, self.staging_path)
+            # LVGL and the AI fonts are compiled into the SDK already.
+            include_ignore = shutil.ignore_patterns(".git", "tests", "demos", "examples", "docs",
+                                                    "*.c", "*.cpp", "*.py", "*.png", "*.jpg", "*.ttf")
         chip = self.package_info.chip
         flags = Path(self.staging_path, "flags")
         if chip.startswith("esp32c"):
@@ -319,7 +326,7 @@ class PackagePlatformEsp32(PackagePlatform):
                               hosts=self.uploader_hosts)
         tools.mkdir(exist_ok=True)
         self.prepare_images(tools)
-        return self.copy_tuya_open(output_tmp_path, archive=archive)
+        return self.copy_tuya_open(output_tmp_path, archive=archive, include_ignore=include_ignore)
 
     def prepare_images(self, tools):
         sdk = Path(self.vendor_path, "tuya_open_sdk")
@@ -391,8 +398,43 @@ class PackagePlatformEsp32(PackagePlatform):
                 verify_profile(destination, ram, console)
                 if console == "usb":
                     verify_usb_uart(destination / "libs/libtuyaos_adapter.a")
-        share_files(output, self.profiles)
+        chat = output / "pcm/opi/uart"
+        chat.mkdir(parents=True)
+        if not self.build_chat(chat):
+            return False
+        share_files(output, [*self.profiles, ("pcm/opi", "uart")])
         return self.archive_vendor(str(output))
+
+    def build_chat(self, output):
+        original = self.build_app_path, self.staging_path
+        app = Path(self.clone_path) / s3_chat.APP
+        # The SDK also regenerates a tracked language header during AI builds.
+        files = (app / "app_default.config", Path(self.clone_path) / "src/components/ai/assets/include/lang_config.h")
+        previous = {f: f.read_bytes() if f.exists() else None for f in files}
+        self.build_app_path = str(app)
+        try:
+            config = app / "config/ESP32S3_BREAD_COMPACT_WIFI.config"
+            if not self.set_platform_ini(config):
+                return False
+            with s3_chat.chat_build(self.clone_path):
+                if not self.build_platform() or not self.copy_assets(str(output), archive=False):
+                    return False
+            verify_profile(output, "opi", "uart")
+            # Run against the pinned sources after the temporary patches are restored.
+            if not shutil.which("cc"):
+                raise RuntimeError("S3 PCM regression tests require a host C compiler")
+            tests = Path(__file__).resolve().parents[1] / "tests"
+            subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(tests),
+                            "-p", "test_s3_chat.py", "-v"], check=True,
+                           env=dict(os.environ, TUYAOPEN_SDK_ROOT=str(Path(self.clone_path).resolve())))
+            return True
+        finally:
+            self.build_app_path, self.staging_path = original
+            for path, data in previous.items():
+                if data is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    path.write_bytes(data)
 
     def build_and_copy(self, output, *, archive=True):
         ini = os.path.join(self.config_path, "app_default.config")

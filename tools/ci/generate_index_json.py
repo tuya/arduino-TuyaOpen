@@ -70,8 +70,7 @@ def generate_index(base_index, manifest, config, version, owner, repo):
 
     existing_versions = {p["version"] for p in platforms}
     if version in existing_versions:
-        logging.info(f"Platform version {version} already exists, replacing")
-        platforms[:] = [p for p in platforms if p["version"] != version]
+        raise ValueError(f"Core {version} already published. Choose a new version.")
 
     new_platform = copy.deepcopy(latest_platform)
     new_platform["version"] = version
@@ -155,6 +154,10 @@ def generate_index(base_index, manifest, config, version, owner, repo):
         tool_key = (tool_name.lower(), tool_version)
 
         vendor_artifact = find_artifact(manifest, archive_filename)
+        if tool_key in existing_tools:
+            if vendor_artifact:
+                raise ValueError(f"Published vendor {archive_filename} is immutable. Bump its version.")
+            continue
         if not vendor_artifact:
             logging.error(
                 f"Enabled vendor artifact {archive_filename} not found in manifest. "
@@ -165,16 +168,6 @@ def generate_index(base_index, manifest, config, version, owner, repo):
         size = vendor_artifact["size"]
         checksum = vendor_artifact["checksum"]
         download_url = make_download_url(owner, repo, version, archive_filename)
-
-        if tool_key in existing_tools:
-            existing = existing_tools[tool_key]
-            for sys_entry in existing.get("systems", []):
-                sys_entry["size"] = size
-                sys_entry["checksum"] = checksum
-                sys_entry["url"] = download_url
-                sys_entry["archiveFileName"] = archive_filename
-            logging.info(f"Updated existing tool {tool_name} {tool_version} with new artifact")
-            continue
 
         tool_entry = generate_vendor_tool_entry(
             tool_name, tool_version, download_url, archive_filename, size, checksum

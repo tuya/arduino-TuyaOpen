@@ -31,17 +31,14 @@ jobs:
       release_tag: ${{ steps.tag.outputs.release_tag }}
       vendor_matrix: ${{ steps.matrix.outputs.vendor_matrix }}
       has_vendors: ${{ steps.matrix.outputs.has_vendors }}
+      build_esp32: ${{ steps.matrix.outputs.build_esp32 }}
     steps:
       - name: Determine release tag
         id: tag
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
-          if [ "${{ github.event_name }}" = "release" ]; then
-            TAG="${{ github.event.release.tag_name }}"
-          else
-            TAG="${{ github.event.inputs.release_tag }}"
-          fi
-          # Validate tag format (x.y.z)
-          if ! echo "$TAG" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Invalid tag format: $TAG (expected x.y.z)"
             exit 1
           fi
@@ -79,36 +76,7 @@ jobs:
       - name: Generate vendor build matrix
         id: matrix
         run: |
-          MATRIX=$(python3 -c "
-          import json, sys
-          with open('tools/ci/package-config.json') as f:
-              config = json.load(f)
-          enabled = []
-          for key, plat in config['platforms'].items():
-              if plat.get('enabled', False):
-                  enabled.append({
-                      'platform': key,
-                      'toolName': plat['toolName'],
-                      'version': plat['version'],
-                      'chip': plat['chip'],
-                      'sourceRepo': plat['sourceRepo'],
-                      'sourceBranch': plat['sourceBranch'],
-                      'sourceCommit': plat.get('sourceCommit', ''),
-                      'archiveType': plat.get('archiveType', 'tar.bz2'),
-                  })
-          if enabled:
-              print(json.dumps({'include': enabled}))
-          else:
-              print('{}')
-          ")
-          echo "vendor_matrix=$MATRIX" >> "$GITHUB_OUTPUT"
-          if [ "$MATRIX" = "{}" ]; then
-            echo "has_vendors=false" >> "$GITHUB_OUTPUT"
-            echo "No enabled vendor platforms"
-          else
-            echo "has_vendors=true" >> "$GITHUB_OUTPUT"
-            echo "Vendor matrix: $MATRIX"
-          fi
+          python3 tools/ci/vendor_plan.py global_index.json --version "${{ steps.tag.outputs.release_tag }}" >> "$GITHUB_OUTPUT"
 
       - name: Upload global index as artifact
         uses: actions/upload-artifact@v5
@@ -155,7 +123,7 @@ jobs:
 
   build-tyutool:
     needs: prepare
-    if: contains(needs.prepare.outputs.vendor_matrix, '"vendor-esp32"')
+    if: needs.prepare.outputs.build_esp32 == 'true'
     permissions:
       contents: read
     strategy:
@@ -240,9 +208,9 @@ jobs:
           retention-days: 3
 
   # ============================================================
-  # Stage 4: Upload all artifacts to the Release
+  # Stage the exact archives Windows will install. No Release writes yet.
   # ============================================================
-  upload-release-assets:
+  generate-test-index:
     needs: [prepare, pack-arduino, build-tyutool, pack-vendor]
     if: >-
       !cancelled() && needs.prepare.result == 'success' &&
@@ -262,95 +230,25 @@ jobs:
         with:
           path: artifacts
 
-      - name: Merge manifests and upload to Release
+      - name: Prepare immutable release candidate
         run: |
-          TAG="${{ needs.prepare.outputs.release_tag }}"
-          python3 tools/ci/stage_release.py "$TAG"
+          cp artifacts/global-index/global_index.json base.json
+          python3 tools/ci/candidate.py stage . "${{ needs.prepare.outputs.release_tag }}" --release
 
-          # Upload to Release
-          echo "Uploading assets to release $TAG..."
-          for f in upload/*.zip upload/*.tar.bz2; do
-            [ -f "$f" ] || continue
-            echo "  Uploading $(basename $f)..."
-            gh release upload "$TAG" "$f" --clobber
-          done
-
-          echo "Upload complete"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload merged manifest
-        uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v5
         with:
-          name: release-manifest
-          path: upload/manifest.json
-          retention-days: 3
-
-  # ============================================================
-  # Stage 5: Generate temporary index and run compile test
-  # ============================================================
-  generate-test-index:
-    needs: [prepare, upload-release-assets]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.prepare.outputs.release_tag }}
-          submodules: true
-
-      - name: Test package index guards
-        run: python3 -m unittest discover -s tools/ci/tests -p 'test_*.py' -v
-
-      - name: Download global index
-        uses: actions/download-artifact@v5
-        with:
-          name: global-index
-          path: .
-
-      - name: Download release manifest
-        uses: actions/download-artifact@v5
-        with:
-          name: release-manifest
-          path: .
-
-      - name: Generate test index
-        run: |
-          TAG="${{ needs.prepare.outputs.release_tag }}"
-          OWNER=$(jq -r '.package.githubOwner' tools/ci/package-config.json)
-          REPO=$(jq -r '.package.githubRepo' tools/ci/package-config.json)
-
-          python tools/ci/generate_index_json.py \
-            --base-index global_index.json \
-            --manifest manifest.json \
-            --version "$TAG" \
-            --config tools/ci/package-config.json \
-            --github-owner "$OWNER" \
-            --github-repo "$REPO" \
-            --output package_tuya_open_index.json
-
-      - name: Validate test index
-        run: |
-          TAG="${{ needs.prepare.outputs.release_tag }}"
-          python tools/ci/validate_index.py \
-            --index package_tuya_open_index.json \
-            --version "$TAG" \
-            --manifest manifest.json \
-            --base-index global_index.json \
-            --config tools/ci/package-config.json
-
-      - name: Upload test index
-        uses: actions/upload-artifact@v5
-        with:
-          name: test-index
-          path: package_tuya_open_index.json
-          retention-days: 3
+          name: tested-package
+          path: candidate/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
 
   # ============================================================
   # Stage 6: Build compile matrix and run compile tests (Windows)
   # ============================================================
   get-boards:
     needs: [prepare, generate-test-index]
+    if: "!cancelled() && needs.generate-test-index.result == 'success'"
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.parse.outputs.matrix }}
@@ -365,6 +263,7 @@ jobs:
 
   compile-test:
     needs: [prepare, generate-test-index, get-boards]
+    if: "!cancelled() && needs.get-boards.result == 'success'"
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -378,8 +277,8 @@ jobs:
       - name: Download test index
         uses: actions/download-artifact@v5
         with:
-          name: test-index
-          path: .
+          name: tested-package
+          path: candidate
 
       - name: Setup arduino-cli
         run: |
@@ -393,7 +292,13 @@ jobs:
         run: |
           $logDir = Join-Path $env:RUNNER_TEMP "arduino-cli-logs"
           New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-          $pkgJson = (Resolve-Path "package_tuya_open_index.json").Path -replace '\\','/'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $cache = "$env:LOCALAPPDATA/Arduino15/staging/packages"
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          (Get-Content -Raw candidate/manifest.json | ConvertFrom-Json).artifacts | ForEach-Object {
+            Copy-Item "candidate/$($_.name)" $cache
+          }
+          $pkgJson = (Resolve-Path "candidate/package_tuya_open_index.json").Path -replace '\\','/'
           $pkgUrl = "file:///$pkgJson"
           arduino-cli config init --overwrite 2>&1 | Tee-Object -FilePath (Join-Path $logDir "config-init.log")
           arduino-cli config add board_manager.additional_urls $pkgUrl
@@ -444,7 +349,7 @@ jobs:
   publish-index:
     needs: [prepare, generate-test-index, get-boards, compile-test]
     runs-on: ubuntu-latest
-    if: needs.compile-test.result == 'success'
+    if: "!cancelled() && needs.compile-test.result == 'success'"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -454,8 +359,35 @@ jobs:
       - name: Download test index
         uses: actions/download-artifact@v5
         with:
-          name: test-index
-          path: .
+          name: tested-package
+          path: candidate
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: global-index
+
+      - name: Publish only tested archives against the verified base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+        run: |
+          gh release download global -p package_tuya_open_index.json -O current.json
+          cmp global_index.json current.json
+          python3 tools/ci/candidate.py verify candidate "$TAG" current.json
+          gh release view "$TAG" --json assets --jq '.assets[].name' > existing.txt
+          jq -r '.artifacts[].name' candidate/manifest.json > planned.txt
+          echo package_tuya_open_index.json >> planned.txt
+          while read -r name; do
+            if grep -Fxq "$name" existing.txt; then
+              gh release download "$TAG" -p "$name" -O - | cmp - "candidate/$name"
+            fi
+          done < planned.txt
+          while read -r name; do
+            if ! grep -Fxq "$name" existing.txt; then
+              gh release upload "$TAG" "candidate/$name"
+            fi
+          done < planned.txt
+          cp candidate/package_tuya_open_index.json .
 
       - name: Calculate index checksum
         id: checksum
@@ -463,18 +395,6 @@ jobs:
           SHA256=$(sha256sum package_tuya_open_index.json | cut -d' ' -f1)
           echo "local_sha256=$SHA256" >> "$GITHUB_OUTPUT"
           echo "Local index SHA-256: $SHA256"
-
-      - name: Upload index to version release
-        run: |
-          TAG="${{ needs.prepare.outputs.release_tag }}"
-          INDEX_NAME=$(jq -r '.package.indexAssetName' tools/ci/package-config.json)
-
-          echo "Uploading ${INDEX_NAME} to release ${TAG}..."
-          gh release upload "$TAG" \
-            "package_tuya_open_index.json#${INDEX_NAME}" \
-            --clobber
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify uploaded index
         run: |

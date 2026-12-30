@@ -61,11 +61,25 @@ def build_toolchain(bi):
     else:
         print(f"{bi.name}.compiler.cmd.ld={{compiler.path}}/bin/{bi.toolchain_pre}g++")
 
+with open(os.path.join(current_path, "../variants/capabilities.json"), encoding="utf-8") as src:
+    capabilities = json.load(src)
+
+
+def board_features(name):
+    features = {key: name in capabilities[key] for key in ("display", "audio", "touch", "pcm_chat")}
+    features["i2c"] = name not in capabilities["no_default_i2c"]
+    features["spi_loopback"] = name not in capabilities["no_spi_loopback"]
+    return features
+
+
 def build_flags(bi):
     print()
+    features = board_features(bi.name)
     # vendor path
     vendor_path = "{runtime.tools.vendor-" + bi.chip + ".path}"
     if bi.chip == "esp32s3":
+        if features["pcm_chat"]:
+            vendor_path += "/pcm"
         vendor_path += "/{build.psram}/{build.console}"
     print(f"{bi.name}.vendor.path={vendor_path}")
     # build flags
@@ -91,6 +105,8 @@ def build_flags(bi):
             storage += " --psram {build.psram} --console {build.console}"
         print(f"{bi.name}.build.storage_args={storage}")
         print(f'{bi.name}.build.image_args=--esp-tools "{{esp.tools}}" --flash-mb {{build.flash_mb}}')
+    print(f"{bi.name}.build.capabilities=" + ",".join(k for k, enabled in features.items() if enabled))
+    extra += "".join(f" -DTUYA_BOARD_HAS_{k.upper()}={int(enabled)}" for k, enabled in features.items())
     print(f'{bi.name}.appBuild.flags="@{{build.path}}/tuyaTmp/appConfig/appBuildDefine.txt"{extra}')
 
     print()

@@ -56,11 +56,22 @@ class ChatRuntimeTests(unittest.TestCase):
             for path in files:
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(Path(SDK) / path, root / path)
+            defaults = root / "platform/ESP32/tuya_open_sdk/sdkconfig_esp32s3_uart"
+            defaults.parent.mkdir(parents=True)
+            text = ("CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y\nCONFIG_LWIP_TCP_MSS=1440\n"
+                    "CONFIG_LWIP_TCP_SND_BUF_DEFAULT=5760\nCONFIG_TCP_SND_BUF_DEFAULT=5760\n")
+            defaults.write_text(text)
+            base = defaults.with_name("sdkconfig_esp32s3")
+            base.write_text(text)
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
-                with s3_chat.pcm_profile(root):
+                with s3_chat.chat_build(root):
+                    self.assertIn("CONFIG_LWIP_TCP_SND_BUF_DEFAULT=23040", defaults.read_text())
+                    self.assertEqual(base.read_bytes(), defaults.read_bytes())
                     for path in files:
                         self.assertNotEqual((root / path).read_bytes(), (Path(SDK) / path).read_bytes())
                     raise RuntimeError("interrupted")
+            self.assertEqual(defaults.read_text(), text)
+            self.assertEqual(base.read_text(), text)
             for path in files:
                 self.assertEqual((root / path).read_bytes(), (Path(SDK) / path).read_bytes())
 

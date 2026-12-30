@@ -41,7 +41,7 @@ def parse_args():
 def storage_flags(args):
     if not args.chip.startswith("esp32"):
         return ""
-    from packager.packager_esp32 import app_limit, flash_profile
+    from packager.packager_esp32 import app_limit, flash_profile, ota_layout
     vendor = Path(args.vendor_path)
     tools = vendor / "packager-tools"
     profile = flash_profile(SimpleNamespace(chip=args.chip, flash_mb=args.flash_mb, tools_path=tools))
@@ -53,7 +53,10 @@ def storage_flags(args):
             raise ValueError("Selected PSRAM or console does not match the ESP32-S3 SDK")
         detail = f", PSRAM {args.psram}, console {args.console}"
     logging.info("%s | Flash %d MB, dual OTA, max sketch %d bytes%s", args.board, args.flash_mb, limit, detail)
-    return f"-DTUYA_OTA_SLOT_BYTES={limit}\n"
+    slots, _ = ota_layout(table, profile["offsets"], args.flash_mb)
+    return f"-DTUYA_OTA_SLOT_BYTES={limit}\n" + "".join(
+        f"-DTUYA_OTA{i}_OFFSET={start}\n-DTUYA_OTA{i}_BYTES={size}\n"
+        for i, (start, size) in enumerate(slots))
 
 
 if __name__ == "__main__":

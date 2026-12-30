@@ -11,12 +11,20 @@
 #include <sstream>
 #include <cstring>
 #include <string>
+#ifndef TUYA_BOARD_HAS_SPI_LOOPBACK
+#define TUYA_BOARD_HAS_SPI_LOOPBACK 1
+#endif
+#ifndef TUYA_BOARD_HAS_I2C
+#define TUYA_BOARD_HAS_I2C 1
+#endif
 #ifdef ARDUINO_CHIP_esp32
 #define BOARD_NAME           "ESP32S3"
 #define ARDUINO_CHIP_esp32s3 1
 enum { ESP_OK, ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, ESP_PARTITION_SUBTYPE_APP_OTA_1 };
 constexpr uint32_t TUYA_FLASH_MB       = 4;
 constexpr uint32_t TUYA_OTA_SLOT_BYTES = 0x180000;
+constexpr uint32_t TUYA_OTA0_OFFSET = 0x10000, TUYA_OTA1_OFFSET = 0x190000;
+constexpr uint32_t TUYA_OTA0_BYTES = TUYA_OTA_SLOT_BYTES, TUYA_OTA1_BYTES = TUYA_OTA_SLOT_BYTES;
 struct Partition {
     uint32_t address, size;
 };
@@ -96,6 +104,8 @@ const Partition *esp_partition_find_first(int, int subtype, const char *)
     if (!strcmp(runId, "missing"))
         return nullptr;
     second = {0x190000, TUYA_OTA_SLOT_BYTES};
+    if (!strcmp(runId, "shifted"))
+        second.address += 0x10000;
     if (!strcmp(runId, "overlap"))
         second.address -= 0x10000;
     if (!strcmp(runId, "wrongsize"))

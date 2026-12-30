@@ -21,6 +21,7 @@ import os
 import sys
 
 from packager.package_info import PackageInfo
+from vendor_plan import plan_vendors
 from packager.package_arduino import package_arduino
 from packager.package_platform_t2 import PackagePlatformT2
 from packager.package_platform_t3 import PackagePlatformT3
@@ -132,7 +133,10 @@ def main():
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     parser.add_argument("--compile-only", action="store_true",
                         help="Linux/Windows candidate only. Cannot be staged for release.")
+    parser.add_argument("--base-index", help="Reuse published vendor versions for release or enabled")
     args = parser.parse_args()
+    if args.base_index and args.target not in ("release", "enabled"):
+        parser.error("--base-index requires --target release or enabled")
     if args.compile_only and args.target != "esp32":
         parser.error("--compile-only applies only to the shared esp32 uploader package")
 
@@ -156,7 +160,14 @@ def main():
     elif args.target in ("enabled", "release"):
         if args.target == "release":
             targets.append("arduino")
-        targets.extend(k for k, v in config["platforms"].items() if v.get("enabled"))
+        if args.base_index:
+            with open(args.base_index, encoding="utf-8") as stream:
+                base = json.load(stream)
+            if args.target == "release" and any(p["version"] == args.version for p in base["packages"][0]["platforms"]):
+                parser.error("Core version already published")
+            targets.extend(plan_vendors(config, base))
+        else:
+            targets.extend(k for k, v in config["platforms"].items() if v.get("enabled"))
     elif args.target == "all":
         targets = ["arduino"] + list(config["platforms"].keys())
     elif args.target in config["platforms"]:

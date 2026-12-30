@@ -142,6 +142,8 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
 
     platform_versions = [item.get("version") for item in platforms if isinstance(item, dict)]
     base_versions = [item.get("version") for item in base_platforms if isinstance(item, dict)]
+    if version in base_versions:
+        errors.append(f"Core {version} already published")
     expected_versions = [version] + [item for item in base_versions if item != version]
     if platform_versions != expected_versions:
         errors.append("Generated index must add the requested version first and retain all other platform versions")
@@ -232,7 +234,14 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
     required_artifacts = [expected_core_name]
     for tool_name, tool_version, platform_config in enabled_tools:
         archive_type = platform_config.get("archiveType", "tar.bz2")
-        required_artifacts.append(f"{tool_name}-{tool_version}.{archive_type}")
+        filename = f"{tool_name}-{tool_version}.{archive_type}"
+        if (tool_name.lower(), tool_version) in base_tools_by_key:
+            if filename in manifest_by_name:
+                errors.append(f"Cannot replace published vendor {filename}")
+        else:
+            required_artifacts.append(filename)
+    for extra in manifest_by_name.keys() - set(required_artifacts):
+        errors.append(f"Unexpected release artifact: {extra}")
     for artifact_name in required_artifacts:
         artifact = manifest_by_name.get(artifact_name)
         if artifact is None:
@@ -309,10 +318,7 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
                 if system.get(field) != expected_value:
                     errors.append(f"Tool {tool_name} {tool_version} system {field} does not match release manifest")
 
-    enabled_keys = {(name.lower(), tool_version) for name, tool_version, _ in enabled_tools}
     for key, base_tool in base_tools_by_key.items():
-        if key in enabled_keys:
-            continue
         if tools_by_key.get(key) != base_tool:
             errors.append(f"Existing tool {base_tool.get('name')} {base_tool.get('version')} was unexpectedly modified")
 

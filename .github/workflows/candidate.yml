@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       packages: ${{ steps.matrix.outputs.packages }}
+      build_esp32: ${{ steps.matrix.outputs.build_esp32 }}
       boards: ${{ steps.matrix.outputs.boards }}
     steps:
       - uses: actions/checkout@v5
@@ -34,11 +35,20 @@ jobs:
           git diff --exit-code -- boards.txt
           python3 -m unittest discover -s tools/ci/tests -v
       - id: matrix
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh release download global -R tuya/arduino-TuyaOpen -p package_tuya_open_index.json -O base.json
           echo "boards=$(python3 tools/ci/compile_matrix.py)" >> "$GITHUB_OUTPUT"
-          echo "packages=$(jq -c '["arduino"] + [.platforms | to_entries[] | select(.value.enabled and .key != "esp32") | .key]' tools/ci/package-config.json)" >> "$GITHUB_OUTPUT"
+          python3 tools/ci/vendor_plan.py base.json --version "$CANDIDATE" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: base-index
+          path: base.json
 
   uploader:
+    needs: prepare
+    if: needs.prepare.outputs.build_esp32 == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -101,6 +111,7 @@ jobs:
   # Only the shared ESP32 package embeds TyuTool.
   package-esp32:
     needs: [prepare, uploader]
+    if: needs.prepare.outputs.build_esp32 == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 160
     strategy:
@@ -109,7 +120,10 @@ jobs:
     steps: *package_steps
 
   stage:
-    needs: [package, package-esp32]
+    needs: [prepare, package, package-esp32]
+    if: >-
+      !cancelled() && needs.package.result == 'success' &&
+      (needs.package-esp32.result == 'success' || needs.prepare.outputs.build_esp32 == 'false')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -117,11 +131,11 @@ jobs:
         with:
           pattern: sdk-*
           path: artifacts
+      - uses: actions/download-artifact@v5
+        with:
+          name: base-index
       - name: Verify archives and generate an unpublished index
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download global -R tuya/arduino-TuyaOpen -p package_tuya_open_index.json -O base.json
           python3 tools/ci/candidate.py stage . "$CANDIDATE"
       - uses: actions/upload-artifact@v5
         with:
@@ -134,6 +148,7 @@ jobs:
   compile:
     name: compile (${{ matrix.board }})
     needs: [prepare, stage]
+    if: "!cancelled() && needs.stage.result == 'success'"
     runs-on: windows-latest
     timeout-minutes: 300
     strategy:
@@ -161,7 +176,9 @@ jobs:
           $data = "$env:LOCALAPPDATA/Arduino15"
           $cache = "$data/staging/packages"
           New-Item -ItemType Directory -Force $cache | Out-Null
-          Move-Item candidate/*.zip,candidate/*.tar.bz2 -Destination $cache
+          (Get-Content -Raw candidate/manifest.json | ConvertFrom-Json).artifacts | ForEach-Object {
+            Move-Item "candidate/$($_.name)" $cache
+          }
           $index = (Resolve-Path candidate/package_tuya_open_index.json).Path -replace '\\','/'
           arduino-cli config init --overwrite
           arduino-cli config add board_manager.additional_urls "file:///$index"

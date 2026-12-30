@@ -132,3 +132,21 @@ int main(void) {
             self.assertFalse((root / "libs/common.a").exists())
             self.assertEqual((root / "../../shared/src/common.h").read_text(), "same")
             self.assertIn("../../shared/src/", (root / "flags/include_tuya_open.txt").read_text())
+
+    def test_nested_pcm_paths_do_not_leak_build_directories(self):
+        profiles = [("opi", "uart"), ("qspi", "uart"), ("pcm/opi", "uart")]
+        for name, console in profiles:
+            root = self.root / name / console
+            for folder in ("src", "tuyaopen-core", "flags"):
+                (root / folder).mkdir(parents=True)
+            (root / "src/example.h").write_text("common")
+            (root / "tuyaopen-core/input.h").write_text("pcm" if name.startswith("pcm") else "default")
+            (root / "flags/include_tuya_open.txt").write_text(
+                "-iwithprefixbefore src/api\n-iwithprefixbefore tuyaopen-core/api\n")
+        share_files(self.root, profiles)
+        pcm = self.root / "pcm/opi/uart"
+        flags = (pcm / "flags/include_tuya_open.txt").read_text()
+        self.assertIn("../../../shared/src/api", flags)
+        self.assertIn("-iwithprefixbefore tuyaopen-core/api", flags)
+        self.assertEqual((pcm / "tuyaopen-core/input.h").read_text(), "pcm")
+        self.assertEqual((self.root / "shared/tuyaopen-core/input.h").read_text(), "default")

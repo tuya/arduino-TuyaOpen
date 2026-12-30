@@ -65,18 +65,39 @@ class Acceptance(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "i2c"):
             acceptance.collect(lines, "def", "T2", ["clock", "memory", "i2c"])
 
+    def test_unexpected_or_malformed_storage_event(self):
+        for required, values in ((["clock"], "4 1 2 3 4 5 0"), (["storage"], "4 1 2 3 4 5 -1"),
+                                 (["storage"], "4 4294967296 2 3 4 5 0")):
+            with self.assertRaisesRegex(ValueError, "layout"):
+                acceptance.collect(["@test a BEGIN T2", "@test a layout " + values], "a", "T2", required)
+
     def test_spi_loopback_rejects_missing_rx_or_driver_error(self):
         lines = self.run_sketch("TEST T2 noop 4 0\nTEST T2 spierr 4 0\n")
         for token in ("noop", "spierr"):
             with self.assertRaisesRegex(ValueError, "spi"):
                 acceptance.collect(lines, token, "T2", ["clock", "memory", "spi"])
 
+    def test_firmware_rejects_unavailable_fixtures_even_without_host(self):
+        lines = self.run_sketch("TEST T2 spi 4 0\nTEST T2 i2c 0 60\n",
+                                "-DTUYA_BOARD_HAS_SPI_LOOPBACK=0", "-DTUYA_BOARD_HAS_I2C=0")
+        for name in ("spi", "i2c"):
+            self.assertIn(f"@test {name} {name} FAIL", lines)
+
     def test_esp_storage_and_psram(self):
-        cases = ("good", "small", "overlap", "wrongsize", "missing", "overflow", "noram")
+        cases = ("good", "small", "overlap", "wrongsize", "missing", "overflow", "shifted", "noram")
         commands = "".join(f"TEST ESP32S3 {name} 0 0\n" for name in cases)
         lines = self.run_sketch(commands, "-DARDUINO_CHIP_esp32", "-DCONFIG_SPIRAM", "-DCONFIG_SPIRAM_MODE_OCT")
         required = ["clock", "memory", "storage", "psram_opi"]
         acceptance.collect(lines, "good", "ESP32S3", required)
+        measured = {}
+        expected = dict(flash_mb=4, physical_bytes=4194304, psram_bytes=8388608)
+        acceptance.collect(lines, "good", "ESP32S3", required, expected, measured)
+        self.assertEqual(measured["ota1_offset"], 0x190000)
+        for key in expected:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                acceptance.collect(lines, "good", "ESP32S3", required, {key: 0})
+        with self.assertRaisesRegex(ValueError, "Missing storage"):
+            acceptance.collect([x for x in lines if " layout " not in x], "good", "ESP32S3", required, expected)
         for name in cases[1:]:
             error = "psram" if name == "noram" else "storage"
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, error):
@@ -91,3 +112,40 @@ class Acceptance(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "psram"):
                         acceptance.collect(lines, "good", "ESP32S3", tests)
+
+
+class FixtureSelection(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        rows = (Path(__file__).resolve().parents[3] / "boards.txt").read_text().splitlines()
+        cls.settings = dict(row.split("=", 1) for row in rows if "=" in row)
+
+    def checks(self, board, **options):
+        from types import SimpleNamespace
+        args = dict(board=board, timeout=45, psram=None, psram_mb=None, flash_mb=None,
+                    physical_flash_mb=None, spi=False, i2c=None, wifi=False, license=False)
+        args.update(options)
+        return acceptance.expectations(SimpleNamespace(**args), self.settings)
+
+    def test_incompatible_fixtures_rejected_before_open(self):
+        for board in ("T3_LCD_DEVKIT", "XTEINK_X4_PRO", "T5AI_MOJI_1_28", "ln882h", "XH_WB5E"):
+            with self.subTest(board=board), self.assertRaisesRegex(ValueError, "SPI"):
+                self.checks(board, spi=True)
+        with self.assertRaisesRegex(ValueError, "I2C"):
+            self.checks("ZECTRIX_T5AI_NOTE_4", i2c=0x3c)
+        self.assertIn("spi", self.checks("esp32c6", spi=True)[0])
+
+    def test_profiles_and_fixtures(self):
+        for job in compile_matrix()["include"]:
+            board = job["board"]
+            tests, expected = self.checks(board)
+            self.assertEqual("storage" in tests, expected is not None)
+            if expected:
+                self.assertIn(expected["flash_mb"], (4, 8, 16))
+        self.assertEqual(self.checks("esp32s3", flash_mb=8, physical_flash_mb=16, psram_mb=8)[1],
+                         dict(flash_mb=8, physical_bytes=16777216, psram_bytes=8388608))
+        for board, options in (("esp32c2", dict(flash_mb=16)), ("esp32s3", dict(physical_flash_mb=4)),
+                               ("esp32s3", dict(psram="none", psram_mb=8)), ("t3", dict(flash_mb=4)),
+                               ("ESP32S3_BREAD_COMPACT_WIFI", dict(flash_mb=4))):
+            with self.subTest(board=board), self.assertRaises(ValueError):
+                self.checks(board, **options)

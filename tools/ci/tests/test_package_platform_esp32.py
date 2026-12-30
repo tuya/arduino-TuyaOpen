@@ -13,6 +13,34 @@ from packager.package_platform_esp32 import PackagePlatformEsp32, install_esp_to
 
 
 class PackagePlatformEsp32IncludeTest(unittest.TestCase):
+    def test_chat_build_failure_restores_generic_target_and_generated_files(self):
+        from packager.sdk_targets import s3_chat
+        with tempfile.TemporaryDirectory() as tmp:
+            info = SimpleNamespace(chip="esp32s3", name="sdk", output_path=tmp, build_app="switch_demo")
+            pkg = PackagePlatformEsp32(info, tmp)
+            original = pkg.build_app_path, pkg.staging_path
+            root = Path(pkg.clone_path)
+            app = root / s3_chat.APP
+            (app / "config").mkdir(parents=True)
+            (app / "config/ESP32S3_BREAD_COMPACT_WIFI.config").write_text("pcm")
+            defaults = app / "app_default.config"
+            defaults.write_text("original")
+            lang = root / "src/components/ai/assets/include/lang_config.h"
+            lang.parent.mkdir(parents=True)
+
+            def fail():
+                self.assertEqual(defaults.read_text(), "pcm")
+                lang.write_text("generated")
+                pkg.staging_path = "changed"
+                raise RuntimeError("interrupted")
+
+            with patch.object(s3_chat, "chat_build"), patch.object(pkg, "build_platform", side_effect=fail):
+                with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                    pkg.build_chat(root / "out")
+            self.assertEqual((pkg.build_app_path, pkg.staging_path), original)
+            self.assertEqual(defaults.read_text(), "original")
+            self.assertFalse(lang.exists())
+
     def test_vfs_defaults_restored_after_failed_build(self):
         with tempfile.TemporaryDirectory() as tmp:
             defaults = Path(tmp, "sdkconfig_esp32c2")

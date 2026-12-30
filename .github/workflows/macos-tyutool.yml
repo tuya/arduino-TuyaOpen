@@ -21,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26-intel]
+        # Keep ARM available on manual runs and the dedicated macOS branch.
+        os: ${{ fromJSON(github.event_name == 'push' && github.ref_name == 'ci/phase3-acceptance' && '["macos-26-intel"]' || '["macos-15","macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

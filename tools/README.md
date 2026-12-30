@@ -2,7 +2,7 @@
 
 ## 选择开发板
 
-本分支提供 41 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.3 或本分支后续配套版本。
+本分支提供 41 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.4 或本分支后续配套版本。
 
 | 通用板 ID | Flash（MB） | 同一 SDK 下的具体板型 | 硬件条件 |
 | --- | --- | --- | --- |
@@ -110,6 +110,8 @@ void loop() {}
 
 面包板和星智调用 `drawPage(page, pixels)`，每页是 128 个字节，对应垂直相邻的 8 个像素行。微雪调用 `drawRow(y, pixels)`，每行是 368 个 RGB565 像素，触摸用 `readTouch(x, y)`。上述函数都在 `TuyaBoardDisplay` 命名空间中。使用单个应用任务访问显示接口。
 
+板级能力来自 [variants/capabilities.json](../variants/capabilities.json) 和各 variant 的引脚。草图引入 `Arduino.h` 后，可用 `#if TUYA_BOARD_HAS_DISPLAY` 等条件选择外设代码。DISPLAY、TOUCH、AUDIO 对应 BoardCheck 可调用的 Arduino 板级接口，PCM_CHAT 对应面包板的对话 SDK。LED、BUTTON 取决于默认引脚。I2C、SPI_LOOPBACK 描述默认总线能否参与自检，回环还需要现场接线。
+
 #### ESP32S3_BREAD_COMPACT_WIFI 面包板
 
 在开发板菜单选择 `ESP32S3_BREAD_COMPACT_WIFI`。该[独立 variant](../variants/ESP32S3_BREAD_COMPACT_WIFI) 沿用 TuyaOpen 同名板和 `your_chat_bot` 的 128×32 OLED 配置，固定使用 16 MB Flash、OPI PSRAM 和 UART0。引脚由板型提供，无需修改 vendor。
@@ -121,6 +123,8 @@ void loop() {}
 | WS2812 | GPIO48，1 颗 | `digitalWrite(LED_BUILTIN, HIGH)` 亮红灯，LOW 熄灭。自定义颜色用 `boardRgbWrite(r, g, b)`，各通道范围为 0 至 255 |
 | I²S 麦克风 | BCLK 5、WS 4、数据输入 6，左声道 | `TuyaBoardAudio::read(samples, count)` |
 | I²S 扬声器 | BCLK 15、WS 16、数据输出 7 | `TuyaBoardAudio::write(samples, count)` |
+
+打开 **AIcomponents → YourChatBot**，按示例配置产品和设备授权。选择此板型会自动链接支持 PCM 的 SDK，使用 BOOT 控制录音。通用 S3 的六套 PSRAM 与串口组合保持独立。
 
 音频使用 `#include <TuyaBoardAudio.h>`。在单个任务中调用 `TuyaBoardAudio::begin()`，成功后可读写 16 kHz、单声道、有符号 16 位 PCM。缓冲区类型为 `int16_t[]`，长度和返回值均按采样点计。播放完成后给 DMA 留出约 60 ms，再调用 `TuyaBoardAudio::end()` 释放两路 I²S。
 
@@ -312,7 +316,7 @@ ESP32 0.0.12、C2/C3/C6 0.0.2 在打包时启用 ESP-IDF 的 VFS I/O 和目录�
 
 发布 CI 从 [TyuTool v3.2.10](https://github.com/tuya/tyutool/tree/v3.2.10) 的固定提交构建 `tyutool_cli`。本仓库的 [补丁](ci/tyutool/arduino.patch) 注册 ESP32-C2，使用底层的 `Chip::Esp32c2`，并启用 ESP 写后校验。其余芯片沿用原有的 tyutool 工具依赖和命令行。升级 TyuTool 时应检查上游的 C2 支持并复核补丁。
 
-发布 CI 在上传前会核对核心包和所有已启用的 vendor 包。TyuTool 构建失败、应构建的 vendor 被跳过、清单版本不符、包重复或缺失、大小或 SHA-256 不匹配时，流程会在上传前停止。只有明确禁用全部 vendor 时才允许仅上传核心包。
+发布 CI 按全局索引复用同名同版本 Vendor。修改 Vendor 内容需要在 `tools/ci/package-config.json` 提升对应版本。仅修改核心、示例或 variants 时可只发布核心。每次发布使用新的核心版本。Windows 使用待发布归档安装并编译，全部通过后才上传相同的归档。CI 会复核清单、文件大小、SHA-256 和历史索引，拒绝覆盖内容不同的同名附件。
 
 本地在 Linux x86_64 打包 vendor-esp32 时，需要 Git、Rust stable 和 Cargo。未设置 `TYUTOOL_BUNDLE` 时只构建当前 Linux 主机的烧录工具，产物仅供本地测试。跨平台分发使用发布 CI，或在 Linux x86_64、Windows x64、macOS Intel 和 Apple Silicon 上分别运行 `python tools/ci/tyutool/build.py uploaders`，合并产物目录后，将 `TYUTOOL_BUNDLE` 设为合并后的 uploaders 绝对路径。发布打包会检查四套工具和许可文件是否齐全。
 

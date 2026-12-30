@@ -1,5 +1,6 @@
 """Stage an unpublished Boards Manager candidate and test it on clean workers."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -14,21 +15,48 @@ CI = Path(__file__).resolve().parent
 INDEX = "package_tuya_open_index.json"
 
 
-def stage(directory, version):
+def stage(directory, version, *, release=False):
     config = json.loads((CI / "package-config.json").read_text(encoding="utf-8"))
     package = config["package"]
     owner, repo = package["githubOwner"], package["githubRepo"]
     base = json.loads((directory / "base.json").read_text(encoding="utf-8"))
     dest = directory / "candidate"
-    stage_release(directory / "artifacts", dest, version, config, candidate=True)
+    stage_release(directory / "artifacts", dest, version, config, candidate=not release, base=base)
     manifest = json.loads((dest / "manifest.json").read_text(encoding="utf-8"))
     index = generate_index(base, manifest, config, version, owner, repo)
+    if not index:
+        raise ValueError("Failed to generate candidate index")
     errors, warnings = validate_index_data(index, version, manifest, base, config, owner, repo)
     for warning in warnings:
         print(warning)
     if errors:
         raise ValueError("\n".join(errors))
     (dest / INDEX).write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+
+
+def verify_release(directory, version, base_file):
+    """Fail closed before the first upload, even if a staged archive was replaced."""
+    config = json.loads((CI / "package-config.json").read_text(encoding="utf-8"))
+    package = config["package"]
+    base = json.loads(base_file.read_text(encoding="utf-8"))
+    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("compile_only") or manifest["version"] != version:
+        raise ValueError("Cannot promote a compile-only or different version")
+    index = json.loads((directory / INDEX).read_text(encoding="utf-8"))
+    errors, _ = validate_index_data(index, version, manifest, base, config,
+                                    package["githubOwner"], package["githubRepo"])
+    if errors:
+        raise ValueError("\n".join(errors))
+    if index != generate_index(base, manifest, config, version, package["githubOwner"], package["githubRepo"]):
+        raise ValueError("Index changed after staging")
+    for entry in manifest["artifacts"]:
+        archive = directory / entry["name"]
+        if archive.parent != directory or not archive.is_file() or archive.is_symlink():
+            raise ValueError(f"Unexpected archive: {archive}")
+        with archive.open("rb") as stream:
+            checksum = "SHA-256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+        if checksum != entry["checksum"] or str(archive.stat().st_size) != entry["size"]:
+            raise ValueError(f"Archive changed after staging: {archive}")
 
 
 def targets(job, installed):
@@ -70,12 +98,19 @@ if __name__ == "__main__":
     prepare = sub.add_parser("stage")
     prepare.add_argument("directory", type=Path)
     prepare.add_argument("version")
+    prepare.add_argument("--release", action="store_true", help="reject compile-only packages")
+    verify = sub.add_parser("verify")
+    verify.add_argument("directory", type=Path)
+    verify.add_argument("version")
+    verify.add_argument("base_file", type=Path)
     check = sub.add_parser("compile")
     check.add_argument("board")
     check.add_argument("installed", type=Path)
     check.add_argument("logs", type=Path)
     args = parser.parse_args()
     if args.action == "stage":
-        stage(args.directory, args.version)
+        stage(args.directory, args.version, release=args.release)
+    elif args.action == "verify":
+        verify_release(args.directory, args.version, args.base_file)
     else:
         raise SystemExit(compile_board(args.board, args.installed, args.logs))

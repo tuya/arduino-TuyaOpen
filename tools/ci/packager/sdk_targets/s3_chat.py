@@ -3,18 +3,13 @@
 Run only in the private, pinned TuyaOpen checkout. The generic switch_demo
 profiles and the released T5 SDK have different audio and memory layouts.
 """
-import argparse
 from contextlib import contextmanager
 import json
-import os
 from pathlib import Path
 import shlex
-import shutil
 import subprocess
 import tempfile
 
-from ..package_platform import PackagePlatform
-from ..package_platform_esp32 import verify_vfs
 from ..s3_profiles import replace_once
 
 APP = Path("apps/tuya.ai/your_chat_bot")
@@ -100,72 +95,53 @@ def pcm_profile(checkout):
             path.write_bytes(data)
 
 
-def build_chat_vendor(checkout, base, out):
-    """Stage a local Arduino overlay. Never write through links to the base vendor."""
+@contextmanager
+def chat_build(checkout):
+    """Apply the TCP setting before the clean IDF build, not to an existing binary."""
+    root = Path(checkout)
+    # build_setup.py uses the base defaults for TuyaOpen, then build_example.py
+    # selects UART for IDF. Both compilation stages must see the same limits.
+    sdk = root / "platform/ESP32/tuya_open_sdk"
+    original = {sdk / name: (sdk / name).read_bytes() for name in ("sdkconfig_esp32s3", "sdkconfig_esp32s3_uart")}
+    with pcm_profile(root):
+        try:
+            for path, data in original.items():
+                path.write_text(tcp_config(data.decode()))
+            yield
+        finally:
+            for path, data in original.items():
+                path.write_bytes(data)
+
+
+def add_chat_headers(checkout, staging):
+    """Ship the SDK and board headers in compiler order. Exclude the demo application."""
+    checkout = Path(checkout).resolve()
     build = checkout / APP / ".build"
-    sdk = checkout / "platform/ESP32/tuya_open_sdk"
     config = (build / "include/tuya_kconfig.h").read_text().splitlines()
     if ("#define BOARD_CHOICE_BREAD_COMPACT_WIFI 1" not in config or
             "#define ENABLE_COMP_AI_AUDIO_CODEC_PCM 1" not in config or
             "#define ENABLE_COMP_AI_AUDIO_CODEC_OPUS 1" in config):
         raise ValueError("Expected the ESP32-S3 breadboard PCM SDK")
-    idf_config = (sdk / "sdkconfig").read_text()
-    if not {'CONFIG_IDF_TARGET="esp32s3"', 'CONFIG_SPIRAM_MODE_OCT=y',
-            'CONFIG_ESP_CONSOLE_UART_DEFAULT=y'} <= set(idf_config.splitlines()):
-        raise ValueError("Expected ESP32-S3 OPI RAM and UART console")
-    idf_libs = sdk / "build/esp-idf"
-    verify_vfs(sdk / "build/config/sdkconfig.h", idf_libs / "vfs/libvfs.a")
-    profile = Path("opi/uart")
-    original = base / profile
-    dest = out / "vendor" / profile
-    dest.mkdir(parents=True)
-    # Reconfigure in isolation. IDF otherwise reuses its cached 4-MSS send buffer.
-    (out / "sdkconfig").write_text(tcp_config(idf_config))
-    idf = out / "idf"
-    python = Path(os.environ["IDF_PYTHON_ENV_PATH"]) / "bin/python"
-    env = dict(os.environ, BUILD_PARAM_DIR=str(build / "build"))
-    subprocess.run(["cmake", "-G", "Ninja", "-S", sdk, "-B", idf,
-                    f"-DSDKCONFIG={out / 'sdkconfig'}", f"-DPYTHON={python}",
-                    "-DESP_PLATFORM=1", "-DIDF_TARGET=esp32s3", "-DCCACHE_ENABLE=0"],
-                   check=True, env=env)
-    if "#define CONFIG_LWIP_TCP_SND_BUF_DEFAULT 23040" not in (idf / "config/sdkconfig.h").read_text().splitlines():
+    idf = Path(checkout) / "platform/ESP32/tuya_open_sdk/build/config/sdkconfig.h"
+    if "#define CONFIG_LWIP_TCP_SND_BUF_DEFAULT 23040" not in idf.read_text().splitlines():
         raise ValueError("IDF did not apply the PCM send buffer")
-    subprocess.run(["ninja", "-C", idf, "__idf_lwip"], check=True, env=env)
-    libs = dest / "libs"
-    libs.mkdir()
-    with pcm_profile(checkout):
-        subprocess.run(["ninja", "-C", build, "tuyaopen"], check=True, env=env)
-        shutil.copy2(build / "lib/libtuyaopen.a", libs)
-    shutil.copy2(idf / "esp-idf/lwip/liblwip.a", libs)
-    # Use this board's IDF libraries, plus the platform's prebuilt libraries.
-    overrides = {p.name: p for p in idf_libs.glob("*/*.a")}
-    for path in (original / "libs").iterdir():
-        if path.name not in ("libtuyaopen.a", "liblwip.a"):
-            (libs / path.name).symlink_to(overrides.get(path.name, path))
-    for name in ("platform", "packager-tools", "tools"):
-        (dest / name).symlink_to(original / name)
-    (out / "vendor/shared").symlink_to(base / "shared")
-    headers = out / "include"
-    headers.mkdir()
-    shutil.copy2(build / "include/tuya_kconfig.h", headers)
-    PackagePlatform.strip_app_defines(headers)
     commands = json.loads((build / "compile_commands.json").read_text())
     args = shlex.split(commands[0]["command"])
-    roots = tuple(str(checkout / name) + "/" for name in ("boards", "src", "tuyaopen-core"))
-    includes = [idf / "config", headers]
-    includes.extend(a[2:] for a in args if a.startswith("-I") and a[2:].startswith(roots))
-    flags = "-DTUYA_AI_UI=BOT_UI_OLED\n-DTUYA_HAS_CAMERA=0\n-DTUYA_DISPLAY_COUNT=1\n"
-    flags += "".join(f'-I"{path}"\n' for path in includes)
-    shutil.copytree(original / "flags", dest / "flags")
+    headers = Path(staging) / "includes/include_tuya_open.txt"
+    includes = []
+    for arg in args:
+        if not arg.startswith("-I"):
+            continue
+        path = Path(arg[2:]).resolve()
+        if not path.is_relative_to(checkout):
+            continue
+        relative = path.relative_to(checkout)
+        if relative.parts and relative.parts[0] in ("boards", "src", "tuyaopen-core"):
+            includes.append(relative.as_posix())
+    if not any(item.startswith("src/components/ai/") for item in includes):
+        raise ValueError("Missing S3 AI headers")
+    includes.extend(headers.read_text().splitlines())
+    headers.write_text("\n".join(dict.fromkeys(includes)) + "\n")
     for kind in ("c", "cpp"):
-        path = dest / "flags" / f"{kind}_flags.txt"
-        path.write_text(flags + path.read_text())
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("checkout", type=Path, help="private TuyaOpen checkout with your_chat_bot built")
-    parser.add_argument("base", type=Path, help="unpacked vendor-esp32s3")
-    parser.add_argument("out", type=Path, help="new local staging directory")
-    args = parser.parse_args()
-    build_chat_vendor(args.checkout.resolve(), args.base.resolve(), args.out.resolve())
+        path = Path(staging) / "flags" / f"{kind}_flags.txt"
+        path.write_text("-DTUYA_AI_UI=BOT_UI_OLED\n-DTUYA_HAS_CAMERA=0\n-DTUYA_DISPLAY_COUNT=1\n" + path.read_text())

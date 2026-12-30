@@ -15,30 +15,25 @@ python3 tools/ci/compile_matrix.py
 
 ## ESP32-S3 面包板的 YourChatBot 回归
 
-在 Linux 上使用独立的 TuyaOpen 工作目录。当前验证版本为 TuyaOpen `9da4e634` 和 tuyaopen-core `3e034c28`。在 `apps/tuya.ai/your_chat_bot` 选择 `ESP32S3_BREAD_COMPACT_WIFI.config`，按 ESP 打包流程启用 VFS 文件及目录支持，先完成一次 PCM SDK 构建。保留 ESP-IDF 的工具链环境、`IDF_PYTHON_ENV_PATH`、`OPEN_SDK_ROOT` 和 `OPEN_SDK_PYTHON`。同一工作目录请串行使用。
+S3 打包在六套通用配置之外，使用固定版本的 TuyaOpen 和 `ESP32S3_BREAD_COMPACT_WIFI.config` 构建独立的 PCM SDK。构建过程在私有工作目录中临时应用录音、模式切换和 lwIP 配置，退出时恢复源码与网络配置。打包检查 PCM 编码、OPI、UART 和发送缓冲区，使用主机 C 编译器运行回归用例，然后按文件内容去重。面包板通过板型自动选用 `pcm/opi/uart`。草图无需指定 SDK 路径。
 
-在 Arduino 仓库根目录设置 `TUYAOPEN_SDK_ROOT` 为上述工作目录，`S3_VENDOR` 为已解包的通用 S3 vendor 目录，`OUT` 为新的临时目录。使用包含当前仓库改动的 Arduino Core 和库。
+在 Linux 上可单独复测。第一条命令需要将 `TUYAOPEN_SDK_ROOT` 指向已准备好 ESP32 平台的固定版本 SDK。未设置时，常规主机测试会跳过依赖 SDK 的用例。第二条命令使用已安装的配套核心和 Vendor。
 
 ```sh
-export TUYAOPEN_SDK_ROOT
-python3 -m unittest discover -s tools/ci/tests -p 'test_s3_chat.py' -v
-PYTHONPATH=tools/ci python3 -m packager.sdk_targets.s3_chat \
-    "$TUYAOPEN_SDK_ROOT" "$S3_VENDOR" "$OUT"
-arduino-cli compile -b tuya_open:tuya_open:ESP32S3_BREAD_COMPACT_WIFI \
-    --build-property "runtime.tools.vendor-esp32s3.path=$OUT/vendor" \
-    --build-path "$OUT/out" libraries/AIcomponents/examples/YourChatBot
+TUYAOPEN_SDK_ROOT="$TUYAOPEN_SDK_ROOT" python3 -m unittest discover -s tools/ci/tests -p test_s3_chat.py -v
+arduino-cli compile -b tuya_open:tuya_open:ESP32S3_BREAD_COMPACT_WIFI libraries/AIcomponents/examples/YourChatBot
 ```
 
-该入口仅用于 OPI PSRAM 与 UART 的本地验收。它临时修改 SDK 源码并在构建结束时还原，独立编译 lwIP，生成引用本机 SDK 和基础 vendor 的临时目录。请勿分发这个目录。通用 S3 的 `switch_demo` 打包流程保持原样。未设置 `TUYAOPEN_SDK_ROOT` 时会跳过依赖 SDK 源码的主机用例。
-
-实机验收时，按住 BOOT 分别进行短句、长句和松手后立即重按测试。对照按键、ASR 和播放记录，检查有无跨轮音频、上传失败和 `ai input stop timeout`。再反复双击切换模式，每轮回到同一模式，等播放结束后比较空闲内部堆与最大可分配块。主机模拟不测无线吞吐量和硬件堆变化。
+实机验收时，按住 BOOT 分别进行短句、长句和松手后立即重按测试。对照按键、ASR、OLED 和播放记录，检查发送积压、尾包丢失、跨轮音频、上传失败和 `ai input stop timeout`。再反复双击切换模式，每轮回到同一模式，等播放结束后比较空闲内部堆与最大可分配块。主机模拟不测无线吞吐量和硬件堆变化。
 
 ## GitHub Actions 候选验收
 
 推送到独立分支 `ci/phase3-acceptance` 会触发 [候选验收](../../.github/workflows/candidate.yml)。每个提交独立验收，修复提交不会取消上一轮未结束的板型。流程只读取仓库和已发布索引，候选版本 1.4.11 仅用于隔离测试。流程不创建标签、Release 或更新公开索引。
 
-- 编译验收使用 Linux 和 Windows 的 TyuTool，清单带有 compile_only 标记，正式发布流程会拒绝该清单。发布时仍须构建含 macOS 两种架构在内的四套工具。九个 Vendor 和 Arduino Core 从独立工作目录打包。T2、T3、LN882H 使用固定哈希的已发布 SDK 重新归档，T5 从固定 SDK 重编选定组件，五个 ESP 目标使用源码构建。
-- [macOS 工具验收](../../.github/workflows/macos-tyutool.yml) 在相关文件变更时独立运行，覆盖 Apple Silicon 和 Intel。与正式发布共用构建、目录安装、架构检查和版本命令。五个芯片的命令测试使用不存在的串口，不能代替硬件烧录。候选包仍仅用于编译。
+- 候选和正式流程均以全局索引快照为准，按工具名与版本复用已发布 Vendor。修改 SDK、构建配置、补丁或随包工具时，必须同步提升对应的 Vendor 版本。每次构建新核心。所有 Vendor 均可复用时只打核心包。
+- 仅当需要重建 vendor-esp32 时才构建 TyuTool。候选构建只带 Linux 和 Windows，正式构建要求四种主机。正式流程拒绝带 `compile_only` 的归档清单。
+- 正式发布先暂存归档、清单和测试索引。Windows 矩阵从暂存文件安装，全部通过后再次校验索引快照与归档，直接上传这批文件。若全局索引有变化、同名附件内容不同或校验失败，停止发布。候选验收与正式发布各自独立。
+- [macOS 工具验收](../../.github/workflows/macos-tyutool.yml) 在相关文件变更时独立运行。候选分支推送暂时只检查 Intel，手动运行和专用 macOS 分支仍覆盖 Apple Silicon 和 Intel。与正式发布共用构建、目录安装、架构检查和版本命令。五个芯片的命令测试使用不存在的串口，不能代替硬件烧录。候选包仍仅用于编译。
 - ESP32、C2、C3、C6 通过 `tos.py build --prepare-only` 取得 SDK 固定的平台版本，在打包工作区启用 VFS，构建结束恢复配置。所有 ESP 配置检查生成的头文件和 libvfs.a 内的四个目录函数。Linux 打包环境需提供 GNU nm。
 - stage 校验所有归档的大小和 SHA-256，生成临时索引。下载 candidate 制品后需将候选归档放入 CLI 的 staging/packages，再添加本地索引。索引内候选 URL 没有公开发布。
 - 正式发布和候选验收的 Windows 任务共用 `candidate.py compile`，从 CLI 安装目录编译示例和存储选项，BoardSelfTest 使用仓库内的测试草图。每个编译项必须返回成功并生成非空 QIO 固件。logs-板型制品保留各项日志、results.json 和适用的生态库结果。
@@ -58,7 +53,7 @@ python3 tools/ci/ecosystem.py --config-file /path/to/arduino-cli.yaml --install 
 - 九个平台分别编译十二库组合草图、一个上游示例，以及 BusIO 的 i2c_readwrite 和 spi_readwrite。具体版本及示例见 [ecosystem.py](ecosystem.py)。
 - OneButton 的 SimpleOneButton 仅为部分架构提供 PIN_INPUT 和 PIN_LED。使用同库的 FunctionalButton 做跨平台验证，实际接线按板型调整。
 - Adafruit BusIO 和 RTClib 使用库管理器原版。编译成功不保证外设接线、应答或时序正确。
-- 发布 CI 在每个板型都编译 00_IoT_SimpleExample 和 BoardSelfTest。存储菜单组合另用基础 IoT 示例检查。测试固件只通过显式命令启动外设检查。
+- 发布 CI 在每个板型都编译 00_IoT_SimpleExample、BoardCheck 和 BoardSelfTest。存储菜单组合另用基础 IoT 示例检查。BoardSelfTest 只通过显式命令启动外设检查。
 
 ## 实验室验收
 
@@ -69,20 +64,22 @@ python3 tools/ci/ecosystem.py --config-file /path/to/arduino-cli.yaml --install 
 ```sh
 python3 tools/ci/acceptance.py TUYA_T5AI_BOARD --port /dev/ttyACM1 --report board.json
 python3 tools/ci/acceptance.py esp32c6 --port "$C6_UART" --wifi --report c6.json
-python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi --report s3.json
+python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --flash-mb 8 --physical-flash-mb 8 --psram qspi --psram-mb 2 --wifi --report s3.json
 ```
+
+ESP 的 `--flash-mb` 对应编译时所选布局，省略时使用板型默认值。可以在大容量芯片上验证小布局。`--physical-flash-mb` 与 `--psram-mb` 分别要求实测容量与实物规格完全一致。通用 S3 的 `--psram` 匹配菜单模式，固定板型自动读取配置。关闭 PSRAM 时容量只能为 0。主机在打开串口前拒绝板型未提供的默认 I²C 和 SPI 回环测试，固件也会检查请求。
 
 | 检查 | 前置条件和通过条件 |
 | --- | --- |
 | 默认 | 同一轮测试返回正确板名，100 ms 延时落在 80 到 300 ms，1 KiB 内存写读一致 |
-| ESP | 实际 Flash 不小于所选布局，两个 OTA 槽大小符合预期、无重叠且未越界 |
+| ESP | 实际 Flash 不小于所选布局，两个 OTA 槽的起始地址和长度逐一匹配打包时的分区表、无重叠且未越界 |
 | S3 | 固件按 SDK 配置报告 psram_opi、psram_qspi 或 psram_none。通用 S3 按菜单传入 --psram opi、qspi 或 none，默认 opi。模式不匹配或启用后容量为零都会失败。关闭模式只确认固件配置，无法断定板上是否有 PSRAM。 |
 | --license | 已授权的测试板，读取授权成功。只输出状态 |
 | --wifi | 附近有测试热点，至少扫描到一个 AP。连接及云端验证需另测 |
 | --spi | 仅限空闲的 SPI 总线，断开其他设备并短接 MOSI 与 MISO。单字节、双字节和缓冲区回环一致。缓冲区测试使用独立的 TX、RX，要求驱动返回成功且回读数据匹配 |
 | --i2c 0x3c | 已接好指定地址的器件，空写地址探测收到响应。底层驱动需支持地址探测 |
 
-每轮请求携带板名和新的随机标识。旧日志不计入结果。缺项、重复项、失败、超时或缺少结束标记都会返回非零。未选项目不计入通过项。开机较慢时先等串口就绪再运行。报告只保留板名、检查项和状态，不记录授权内容。
+每轮请求携带板名和新的随机标识。旧日志不计入结果。缺项、重复项、失败、超时或缺少结束标记都会返回非零。未选项目不计入通过项。开机较慢时先等串口就绪再运行。报告记录板名、检查项、状态、存储预期和实测值，不记录授权内容。
 
 ### ESP32-C6 实板复测
 
@@ -94,10 +91,9 @@ python3 tools/ci/acceptance.py esp32s3 --port /dev/ttyUSB0 --psram qspi --wifi -
 
 ## 后续发布条件
 
-1. 把候选归档保存在临时制品库，按 SHA-256 安装和验收。现有正式流程仍先上传版本附件，再通过编译检查更新全局索引。后续应让通过验收的归档直接晋级，避免重新构建。
-2. 每种芯片至少一块样板。通用 S3 另备 OPI、QSPI、无 PSRAM 样板。不同容量及串口要求按实物登记。没有样板的配置保持“只编译”状态。
-3. S3 的 USB 模式下测试连续 begin、end 后再次 begin 以及串口收发。使用逻辑分析仪确认 ESP 的 BusIO 多段事务只拉低一次片选。使用陪测 MCU 检查中断计数、PWM 波形、串口回环及 I²C 重复起始。摄像头使用 CameraRestart 连续开关 100 次，并检查实际画面、音频录播和剩余堆空间。
-4. 隔离测试账号和热点，另测配网、DP 上报与下发、断网恢复。升级测试需要两版有明显标识的固件，检查切槽、保留数据及断电恢复。以上需要单独的实验室条件，当前流水线不宣称已经验证。
+1. 每种芯片至少一块样板。通用 S3 另备 OPI、QSPI、无 PSRAM 样板。不同容量及串口要求按实物登记。没有样板的配置保持“只编译”状态。
+2. S3 的 USB 模式下测试连续 begin、end 后再次 begin 以及串口收发。使用逻辑分析仪确认 ESP 的 BusIO 多段事务只拉低一次片选。使用陪测 MCU 检查中断计数、PWM 波形、串口回环及 I²C 重复起始。摄像头使用 CameraRestart 连续开关 100 次，并检查实际画面、音频录播和剩余堆空间。
+3. 隔离测试账号和热点，另测配网、DP 上报与下发、断网恢复。升级测试需要两版有明显标识的固件，检查切槽、保留数据及断电恢复。以上需要单独的实验室条件，当前流水线不宣称已经验证。
 
 ### BusIO 兼容处理
 

@@ -152,7 +152,7 @@ class PackagePlatform:
             shutil.copy2(src, dst)
         return True
 
-    def copy_include_dir_from_file(self, src_file, dst):
+    def copy_include_dir_from_file(self, src_file, dst, *, ignore=None):
         if not os.path.exists(src_file):
             logging.error(f"Src file not exists: {src_file}")
             return False
@@ -183,7 +183,7 @@ class PackagePlatform:
 
             dst_dir = os.path.join(dst, original_include_dir)
             try:
-                shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True)
+                shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True, ignore=ignore)
                 logging.debug(f"Copy {src_dir} to {dst_dir}")
             except Exception as e:
                 logging.error(f"Copy {src_dir} to {dst_dir} failed: {e}")
@@ -278,7 +278,7 @@ class PackagePlatform:
                     if any(pid in data for pid in literals):
                         raise ValueError(f"SDK contains an application PID in {member.name}")
 
-    def copy_tuya_open(self, output_path, *, archive=True):
+    def copy_tuya_open(self, output_path, *, archive=True, include_ignore=None):
         """Copy TuyaOpen SDK includes, flags, and package as tar.bz2."""
         staging = self.staging_path
 
@@ -286,7 +286,7 @@ class PackagePlatform:
         include_tkl_file = os.path.join(staging, "includes", "include_tkl.txt")
         include_vendor_file = os.path.join(staging, "includes", "include_vendor.txt")
 
-        if not self.copy_include_dir_from_file(include_tuya_open_file, output_path):
+        if not self.copy_include_dir_from_file(include_tuya_open_file, output_path, ignore=include_ignore):
             return False
         logging.info("Copy open sdk include success")
 

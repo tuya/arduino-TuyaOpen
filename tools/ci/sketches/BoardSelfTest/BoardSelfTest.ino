@@ -50,14 +50,26 @@ static bool storageTest()
         return false;
     const auto a = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, nullptr);
     const auto b = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_1, nullptr);
-    return a && b && a->size == TUYA_OTA_SLOT_BYTES && b->size == TUYA_OTA_SLOT_BYTES &&
-           a->address + a->size <= b->address && b->address + b->size <= capacity;
+    if (!a || !b)
+        return false;
+    uint32_t ram = 0;
+#if defined(ARDUINO_CHIP_esp32s3) && defined(CONFIG_SPIRAM)
+    ram = esp_psram_get_size();
+#endif
+    char line[144];
+    snprintf(line, sizeof(line), "@test %s layout %u %u %u %u %u %u %u", runId, unsigned(TUYA_FLASH_MB),
+             unsigned(capacity), unsigned(a->address), unsigned(a->size), unsigned(b->address), unsigned(b->size),
+             unsigned(ram));
+    Serial.println(line);
+    return a->address == TUYA_OTA0_OFFSET && a->size == TUYA_OTA0_BYTES && b->address == TUYA_OTA1_OFFSET &&
+           b->size == TUYA_OTA1_BYTES && uint64_t(a->address) + a->size <= b->address &&
+           uint64_t(b->address) + b->size <= TUYA_FLASH_MB * 1024u * 1024u;
 }
 #endif
 
 static bool loopback()
 {
-#if defined(ARDUINO_CHIP_LN882H)
+#if !TUYA_BOARD_HAS_SPI_LOOPBACK
     return false;
 #else
     if (SCK == 0xff || MISO == 0xff || MOSI == 0xff)
@@ -112,10 +124,14 @@ static void runTests(unsigned flags, unsigned address)
     if (flags & 4)
         report("spi", loopback());
     if (address >= 8 && address <= 119) {
+#if TUYA_BOARD_HAS_I2C
         Wire.begin();
         Wire.beginTransmission(address);
         report("i2c", Wire.endTransmission() == 0);
         Wire.end();
+#else
+        report("i2c", false);
+#endif
     }
     Serial.print("@test ");
     Serial.print(runId);

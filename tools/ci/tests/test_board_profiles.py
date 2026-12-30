@@ -1,5 +1,6 @@
 """Build the pin headers selected by boards.txt without a vendor installation."""
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,25 @@ PROFILES = {
 
 
 class BoardProfileTest(unittest.TestCase):
+    def test_capabilities_match_installed_profiles(self):
+        rows = dict(line.split("=", 1) for line in (ROOT / "boards.txt").read_text().splitlines() if "=" in line)
+        config = json.loads((ROOT / "variants/capabilities.json").read_text())
+        jobs = {job["board"]: job["sketches"].split(";") for job in compile_matrix()["include"]}
+        for key, names in config.items():
+            self.assertFalse(set(names) - jobs.keys(), key)
+            self.assertEqual(len(names), len(set(names)), key)
+        for board, sketches in jobs.items():
+            with self.subTest(board=board):
+                self.assertTrue(any(s.endswith("/BoardCheck.ino") for s in sketches))
+                features = rows[board + ".build.capabilities"].split(",")
+                self.assertEqual("spi_loopback" in features, board not in config["no_spi_loopback"])
+                self.assertEqual("i2c" in features, board not in config["no_default_i2c"])
+                for key in ("display", "audio", "touch", "pcm_chat"):
+                    self.assertEqual(key in features, board in config[key])
+                self.assertEqual("/pcm/" in rows[board + ".vendor.path"], "pcm_chat" in features)
+                if rows[board + ".build.chip"] == "esp32s3":
+                    self.assertEqual("pcm_chat" in features, any(s.endswith("/YourChatBot.ino") for s in sketches))
+
     def test_release_coverage(self):
         jobs = {job["board"]: job["sketches"].split(";") for job in compile_matrix()["include"]}
         for board in PROFILES:

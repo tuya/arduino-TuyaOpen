@@ -9,6 +9,9 @@
 #include "pins_arduino.h"
 #include "api/ArduinoAPI.h"
 
+#define TUYA_BOARD_HAS_LED    (LED_BUILTIN != 0xFF)
+#define TUYA_BOARD_HAS_BUTTON (BUTTON_BUILTIN != 0xFF)
+
 #if defined(__cplusplus) && !defined(c_plusplus)
 
 using namespace arduino;

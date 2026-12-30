@@ -94,6 +94,7 @@ def verify_profile(path, ram, console):
 def share_files(root, profiles):
     """Share only identical headers and archives, without symlinks on Windows."""
     import hashlib
+    import os
     import shutil
 
     def contents(path):
@@ -106,17 +107,20 @@ def share_files(root, profiles):
     # Do not pool generated sdkconfig, tuya_kconfig, bootloaders or linker scripts.
     for folder in ("platform/ESP32/esp-idf", "src", "tuyaopen-core"):
         baseline = contents(paths[0] / folder)
-        if not baseline or any(contents(p / folder) != baseline for p in paths[1:]):
+        # The PCM SDK has additional AI headers. Keep them private without
+        # duplicating the matching header trees in all six generic profiles.
+        matching = [paths[0]] + [p for p in paths[1:] if baseline and contents(p / folder) == baseline]
+        if len(matching) < 2:
             continue
         (shared / folder).parent.mkdir(parents=True, exist_ok=True)
         (paths[0] / folder).rename(shared / folder)
-        for other in paths[1:]:
+        for other in matching[1:]:
             shutil.rmtree(other / folder)
-        for path in paths:
+        for path in matching:
+            relative = Path(os.path.relpath(shared, path)).as_posix()
             for flags in (path / "flags").glob("include_*.txt"):
                 prefix = "-iwithprefixbefore "
-                flags.write_text(flags.read_text().replace(prefix + folder + "/",
-                                                          prefix + "../../shared/" + folder + "/"))
+                flags.write_text(flags.read_text().replace(f"{prefix}{folder}/", f"{prefix}{relative}/{folder}/"))
 
     for lib in (paths[0] / "libs").glob("*.a"):
         copies = [p / "libs" / lib.name for p in paths[1:]]

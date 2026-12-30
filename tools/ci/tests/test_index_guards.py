@@ -184,6 +184,16 @@ class ValidateIndexGuardsTest(unittest.TestCase):
 
 
 class ReleaseWorkflowSafetyTest(unittest.TestCase):
+    def test_uploads_only_after_testing_staged_archives(self):
+        workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/release-ci-cd.yml").read_text()
+        before, after = workflow.split("  publish-index:\n")
+        self.assertIn('candidate.py stage . "', before)
+        self.assertIn('Copy-Item "candidate/$($_.name)" $cache', before)
+        self.assertNotIn("gh release upload", before)
+        self.assertIn("needs.compile-test.result == 'success'", after)
+        self.assertLess(after.index("candidate.py verify"), after.index("gh release upload"))
+        self.assertNotIn("package_release.py", after)
+
     def test_release_workflow_fails_if_global_index_cannot_be_downloaded(self):
         workflow = (
             Path(__file__).resolve().parents[3] / ".github/workflows/release-ci-cd.yml"
@@ -216,6 +226,81 @@ class ReleaseWorkflowSafetyTest(unittest.TestCase):
         self.assertRegex(t5["resourceBase"]["sha256"], r"^[a-f0-9]{64}$")
         self.assertTrue(t5["resourceBase"]["url"].endswith("/vendor-T5-0.0.9.tar.bz2"))
         self.assertNotEqual(t5["version"], "0.0.9")
+
+
+class IncrementalIndexTests(unittest.TestCase):
+    def setUp(self):
+        self.config = esp32_config()
+        self.config["platforms"]["esp32"]["version"] = "0.0.6"
+        self.manifest = manifest()
+        self.manifest["artifacts"].pop()
+
+    def generate(self):
+        return generate_index(base_index(), self.manifest, self.config, "1.0.1", "tuya", "arduino-TuyaOpen")
+
+    def validate(self, index):
+        return validate_index_data(index, "1.0.1", self.manifest, base_index(), self.config,
+                                   "tuya", "arduino-TuyaOpen")[0]
+
+    def test_reuse_preserves_previous_installations(self):
+        from vendor_plan import plan_vendors
+        self.assertEqual(plan_vendors(self.config, base_index()), {})
+        self.assertEqual(list(plan_vendors(esp32_config(), base_index())), ["esp32"])
+        index = self.generate()
+        self.assertFalse(self.validate(index))
+        self.assertEqual(index["packages"][0]["tools"], base_index()["packages"][0]["tools"])
+        index["packages"][0]["tools"][0]["systems"][0]["checksum"] = "SHA-256:" + "d"*64
+        self.assertTrue(self.validate(index))
+
+    def test_conflicting_archive_and_existing_core_rejected(self):
+        index = self.generate()
+        self.manifest["artifacts"].append(dict(manifest()["artifacts"][1], name="vendor-esp32-0.0.6.tar.bz2"))
+        with self.assertRaisesRegex(ValueError, "immutable"):
+            self.generate()
+        self.assertTrue(self.validate(index))
+        with self.assertRaisesRegex(ValueError, "already published"):
+            generate_index(base_index(), manifest(), self.config, "1.0.0", "tuya", "arduino-TuyaOpen")
+
+    def test_reuse_requires_one_consistent_archive_for_all_hosts(self):
+        from vendor_plan import plan_vendors
+        base = base_index()
+        systems = base["packages"][0]["tools"][0]["systems"]
+        systems[0]["size"] = "10"
+        with self.assertRaisesRegex(ValueError, "Inconsistent"):
+            plan_vendors(self.config, base)
+        systems.pop(0)
+        with self.assertRaisesRegex(ValueError, "Invalid published"):
+            plan_vendors(self.config, base)
+
+    def test_promotion_revalidates_archives_and_rejects_compile_only(self):
+        from tempfile import TemporaryDirectory
+        import hashlib
+        from unittest.mock import patch
+        import candidate
+        self.config["package"] = {"githubOwner": "tuya", "githubRepo": "arduino-TuyaOpen"}
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            base = root / "base.json"
+            base.write_text(json.dumps(base_index()))
+            (root / "package-config.json").write_text(json.dumps(self.config))
+            folder = root / "artifacts/core"
+            folder.mkdir(parents=True)
+            item = self.manifest["artifacts"][0]
+            blob = b"z"*110
+            (folder / item["name"]).write_bytes(blob)
+            item["checksum"] = "SHA-256:" + hashlib.sha256(blob).hexdigest()
+            self.manifest["version"] = "1.0.1"
+            (folder / "manifest.json").write_text(json.dumps(self.manifest))
+            with patch.object(candidate, "CI", root):
+                candidate.stage(root, "1.0.1", release=True)
+                staged = root / "candidate"
+                candidate.verify_release(staged, "1.0.1", base)
+                (staged / item["name"]).write_bytes(b"w"*110)
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    candidate.verify_release(staged, "1.0.1", base)
+                (staged / "manifest.json").write_text(json.dumps(dict(self.manifest, compile_only=True)))
+                with self.assertRaisesRegex(ValueError, "compile-only"):
+                    candidate.verify_release(staged, "1.0.1", base)
 
 
 if __name__ == "__main__":

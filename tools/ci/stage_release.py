@@ -6,10 +6,16 @@ from pathlib import Path
 import shutil
 import sys
 
+if __package__:
+    from .vendor_plan import plan_vendors
+else:
+    from vendor_plan import plan_vendors
 
-def stage_release(artifacts, output, version, config, *, candidate=False):
+
+def stage_release(artifacts, output, version, config, *, candidate=False, base=None):
     expected = {f"arduino_tuya_open-{version}.zip"}
-    for platform in config["platforms"].values():
+    vendors = plan_vendors(config, base) if base is not None else config["platforms"]
+    for platform in vendors.values():
         if platform.get("enabled"):
             expected.add(f"{platform['toolName']}-{platform['version']}.{platform['archiveType']}")
 
@@ -49,4 +55,5 @@ def stage_release(artifacts, output, version, config, *, candidate=False):
 
 if __name__ == "__main__":
     config = json.loads(Path(__file__).with_name("package-config.json").read_text(encoding="utf-8"))
-    stage_release(Path("artifacts"), Path("upload"), sys.argv[1], config)
+    stage_release(Path("artifacts"), Path("upload"), sys.argv[1], config,
+                  base=json.loads(Path("global_index.json").read_text()))

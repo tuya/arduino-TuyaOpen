@@ -14,8 +14,10 @@ ESP_LIBRARIES = {"BLE", "DNSServer", "HTTPClient", "Log", "MQTTClient", "SPI",
 def compile_matrix():
     boards = (ROOT / "boards.txt").read_text(encoding="utf-8")
     sketches = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "libraries").rglob("*.ino"))
+    settings = dict(row.split("=", 1) for row in boards.splitlines() if "=" in row)
     jobs = []
     for board, chip in re.findall(r"^(\w+)\.build\.chip=(\w+)$", boards, re.M):
+        features = settings[board + ".build.capabilities"].split(",")
         selected = [BASE]
         if chip == "T5":
             selected = [path for path in sketches if board == "TUYA_T5AI_BOARD"
@@ -27,7 +29,9 @@ def compile_matrix():
         elif chip.startswith("esp32"):
             selected += ["libraries/SPI/examples/spiDemo/spiDemo.ino",
                          "libraries/Wire/examples/masterWriter/masterWriter.ino"]
-        if chip == "esp32s3" or board == "T3_LCD_DEVKIT":
+        if "pcm_chat" in features:
+            selected.append("libraries/AIcomponents/examples/YourChatBot/YourChatBot.ino")
+        if chip != "T5":
             selected.append("libraries/Peripherals/examples/BoardCheck/BoardCheck.ino")
         sizes = re.findall(rf"^{board}\.menu\.FlashSize\.(\w+)=", boards, re.M)
         # Exercise every supported S3 combination with the IoT sketch.

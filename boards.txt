@@ -39,7 +39,8 @@ t2.compiler.flags.c="@{runtime.tools.vendor-t2.path}/flags/c_flags.txt"
 t2.compiler.flags.cpp="@{runtime.tools.vendor-t2.path}/flags/cpp_flags.txt"
 t2.compiler.flags.ar="@{runtime.tools.vendor-t2.path}/flags/ar_flags.txt"
 
-t2.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_T2
+t2.build.capabilities=i2c,spi_loopback
+t2.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_T2 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 t2.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-t2.path}/" "@{runtime.tools.vendor-t2.path}/flags/include_tuya_open.txt"
 t2.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-t2.path}/" "@{runtime.tools.vendor-t2.path}/flags/include_tkl.txt"
@@ -90,7 +91,8 @@ t3.compiler.flags.c="@{runtime.tools.vendor-t3.path}/flags/c_flags.txt"
 t3.compiler.flags.cpp="@{runtime.tools.vendor-t3.path}/flags/cpp_flags.txt"
 t3.compiler.flags.ar="@{runtime.tools.vendor-t3.path}/flags/ar_flags.txt"
 
-t3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_T3
+t3.build.capabilities=i2c,spi_loopback
+t3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_T3 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 t3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-t3.path}/" "@{runtime.tools.vendor-t3.path}/flags/include_tuya_open.txt"
 t3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-t3.path}/" "@{runtime.tools.vendor-t3.path}/flags/include_tkl.txt"
@@ -141,7 +143,8 @@ t5.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
 t5.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 t5.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-t5.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+t5.build.capabilities=i2c,spi_loopback
+t5.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 t5.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 t5.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -192,7 +195,8 @@ T3_LCD_DEVKIT.compiler.flags.c="@{runtime.tools.vendor-t3.path}/flags/c_flags.tx
 T3_LCD_DEVKIT.compiler.flags.cpp="@{runtime.tools.vendor-t3.path}/flags/cpp_flags.txt"
 T3_LCD_DEVKIT.compiler.flags.ar="@{runtime.tools.vendor-t3.path}/flags/ar_flags.txt"
 
-T3_LCD_DEVKIT.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_T3
+T3_LCD_DEVKIT.build.capabilities=i2c
+T3_LCD_DEVKIT.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_T3 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 T3_LCD_DEVKIT.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-t3.path}/" "@{runtime.tools.vendor-t3.path}/flags/include_tuya_open.txt"
 T3_LCD_DEVKIT.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-t3.path}/" "@{runtime.tools.vendor-t3.path}/flags/include_tkl.txt"
@@ -243,7 +247,8 @@ TUYA_T5AI_BOARD.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.
 TUYA_T5AI_BOARD.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_BOARD.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_BOARD.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_BOARD.build.capabilities=i2c,spi_loopback
+TUYA_T5AI_BOARD.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 TUYA_T5AI_BOARD.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_BOARD.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -294,7 +299,8 @@ TUYA_T5AI_CORE.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.t
 TUYA_T5AI_CORE.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_CORE.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_CORE.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_CORE.build.capabilities=i2c,spi_loopback
+TUYA_T5AI_CORE.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 TUYA_T5AI_CORE.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_CORE.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -345,7 +351,8 @@ XH_WB5E.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
 XH_WB5E.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 XH_WB5E.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-XH_WB5E.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+XH_WB5E.build.capabilities=i2c
+XH_WB5E.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 XH_WB5E.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 XH_WB5E.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -396,7 +403,8 @@ T5AI_MINI.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
 T5AI_MINI.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 T5AI_MINI.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-T5AI_MINI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+T5AI_MINI.build.capabilities=i2c,spi_loopback
+T5AI_MINI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 T5AI_MINI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 T5AI_MINI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -447,7 +455,8 @@ TUYA_T5AI_EVB.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.tx
 TUYA_T5AI_EVB.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_EVB.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_EVB.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_EVB.build.capabilities=i2c,spi_loopback
+TUYA_T5AI_EVB.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 TUYA_T5AI_EVB.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_EVB.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -498,7 +507,8 @@ T5AI_MODULE.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
 T5AI_MODULE.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 T5AI_MODULE.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-T5AI_MODULE.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+T5AI_MODULE.build.capabilities=i2c,spi_loopback
+T5AI_MODULE.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 T5AI_MODULE.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 T5AI_MODULE.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -549,7 +559,8 @@ ATK_T5AI_MINI_BOARD.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_fl
 ATK_T5AI_MINI_BOARD.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 ATK_T5AI_MINI_BOARD.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-ATK_T5AI_MINI_BOARD.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+ATK_T5AI_MINI_BOARD.build.capabilities=i2c,spi_loopback
+ATK_T5AI_MINI_BOARD.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 ATK_T5AI_MINI_BOARD.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 ATK_T5AI_MINI_BOARD.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -600,7 +611,8 @@ LCKFB_T5AI_TOUCH.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags
 LCKFB_T5AI_TOUCH.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 LCKFB_T5AI_TOUCH.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-LCKFB_T5AI_TOUCH.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+LCKFB_T5AI_TOUCH.build.capabilities=i2c,spi_loopback
+LCKFB_T5AI_TOUCH.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 LCKFB_T5AI_TOUCH.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 LCKFB_T5AI_TOUCH.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -651,7 +663,8 @@ NICEMCU_T5_0_96ISP.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_fla
 NICEMCU_T5_0_96ISP.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 NICEMCU_T5_0_96ISP.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-NICEMCU_T5_0_96ISP.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+NICEMCU_T5_0_96ISP.build.capabilities=i2c
+NICEMCU_T5_0_96ISP.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 NICEMCU_T5_0_96ISP.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 NICEMCU_T5_0_96ISP.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -702,7 +715,8 @@ NICEMCU_T5_2_8ISP.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flag
 NICEMCU_T5_2_8ISP.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 NICEMCU_T5_2_8ISP.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-NICEMCU_T5_2_8ISP.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+NICEMCU_T5_2_8ISP.build.capabilities=i2c
+NICEMCU_T5_2_8ISP.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 NICEMCU_T5_2_8ISP.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 NICEMCU_T5_2_8ISP.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -753,7 +767,8 @@ NICEMCU_T5_DEV.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.t
 NICEMCU_T5_DEV.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 NICEMCU_T5_DEV.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-NICEMCU_T5_DEV.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+NICEMCU_T5_DEV.build.capabilities=i2c,spi_loopback
+NICEMCU_T5_DEV.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 NICEMCU_T5_DEV.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 NICEMCU_T5_DEV.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -804,7 +819,8 @@ T5AI_MOJI_1_28.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.t
 T5AI_MOJI_1_28.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 T5AI_MOJI_1_28.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-T5AI_MOJI_1_28.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+T5AI_MOJI_1_28.build.capabilities=i2c
+T5AI_MOJI_1_28.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 T5AI_MOJI_1_28.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 T5AI_MOJI_1_28.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -855,7 +871,8 @@ T5AI_OTTO.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
 T5AI_OTTO.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 T5AI_OTTO.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-T5AI_OTTO.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+T5AI_OTTO.build.capabilities=i2c
+T5AI_OTTO.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 T5AI_OTTO.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 T5AI_OTTO.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -906,7 +923,8 @@ TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/
 TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_DESKTOP_ROBOT.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_DESKTOP_ROBOT.build.capabilities=i2c,spi_loopback
+TUYA_T5AI_DESKTOP_ROBOT.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 TUYA_T5AI_DESKTOP_ROBOT.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_DESKTOP_ROBOT.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -957,7 +975,8 @@ TUYA_T5AI_DOG.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.tx
 TUYA_T5AI_DOG.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_DOG.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_DOG.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_DOG.build.capabilities=i2c
+TUYA_T5AI_DOG.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 TUYA_T5AI_DOG.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_DOG.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -1008,7 +1027,8 @@ TUYA_T5AI_EINK_NFC.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_fla
 TUYA_T5AI_EINK_NFC.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_EINK_NFC.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_EINK_NFC.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_EINK_NFC.build.capabilities=i2c,spi_loopback
+TUYA_T5AI_EINK_NFC.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 TUYA_T5AI_EINK_NFC.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_EINK_NFC.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -1059,7 +1079,8 @@ TUYA_T5AI_PIXEL.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.
 TUYA_T5AI_PIXEL.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_PIXEL.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_PIXEL.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_PIXEL.build.capabilities=i2c,spi_loopback
+TUYA_T5AI_PIXEL.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 TUYA_T5AI_PIXEL.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_PIXEL.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -1110,7 +1131,8 @@ TUYA_T5AI_POCKET.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags
 TUYA_T5AI_POCKET.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 TUYA_T5AI_POCKET.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-TUYA_T5AI_POCKET.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+TUYA_T5AI_POCKET.build.capabilities=i2c
+TUYA_T5AI_POCKET.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 TUYA_T5AI_POCKET.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 TUYA_T5AI_POCKET.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -1161,7 +1183,8 @@ WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.c="@{runtime.tools.vendor-T5.pat
 WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-WAVESHARE_T5AI_TOUCH_AMOLED_1_75.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.build.capabilities=i2c,spi_loopback
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -1212,7 +1235,8 @@ ZECTRIX_T5AI_NOTE_4.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_fl
 ZECTRIX_T5AI_NOTE_4.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
 ZECTRIX_T5AI_NOTE_4.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
 
-ZECTRIX_T5AI_NOTE_4.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+ZECTRIX_T5AI_NOTE_4.build.capabilities=
+ZECTRIX_T5AI_NOTE_4.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=0 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 ZECTRIX_T5AI_NOTE_4.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
 ZECTRIX_T5AI_NOTE_4.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
@@ -1263,7 +1287,8 @@ ln882h.compiler.flags.c="@{runtime.tools.vendor-ln882h.path}/flags/c_flags.txt"
 ln882h.compiler.flags.cpp="@{runtime.tools.vendor-ln882h.path}/flags/cpp_flags.txt"
 ln882h.compiler.flags.ar="@{runtime.tools.vendor-ln882h.path}/flags/ar_flags.txt"
 
-ln882h.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_LN882H
+ln882h.build.capabilities=i2c
+ln882h.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_LN882H -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 ln882h.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-ln882h.path}/" "@{runtime.tools.vendor-ln882h.path}/flags/include_tuya_open.txt"
 ln882h.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-ln882h.path}/" "@{runtime.tools.vendor-ln882h.path}/flags/include_tkl.txt"
@@ -1326,7 +1351,8 @@ esp32.compiler.flags.ar="@{runtime.tools.vendor-esp32.path}/flags/ar_flags.txt"
 
 esp32.build.storage_args=--flash-mb {build.flash_mb}
 esp32.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-esp32.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h"
+esp32.build.capabilities=i2c,spi_loopback
+esp32.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 esp32.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32.path}/" "@{runtime.tools.vendor-esp32.path}/flags/include_tuya_open.txt"
 esp32.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32.path}/" "@{runtime.tools.vendor-esp32.path}/flags/include_tkl.txt"
@@ -1389,7 +1415,8 @@ esp32c3.compiler.flags.ar="@{runtime.tools.vendor-esp32c3.path}/flags/ar_flags.t
 
 esp32c3.build.storage_args=--flash-mb {build.flash_mb}
 esp32c3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-esp32c3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32
+esp32c3.build.capabilities=i2c,spi_loopback
+esp32c3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 esp32c3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32c3.path}/" "@{runtime.tools.vendor-esp32c3.path}/flags/include_tuya_open.txt"
 esp32c3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32c3.path}/" "@{runtime.tools.vendor-esp32c3.path}/flags/include_tkl.txt"
@@ -1462,7 +1489,8 @@ esp32s3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{b
 
 esp32s3.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 esp32s3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-esp32s3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+esp32s3.build.capabilities=i2c,spi_loopback
+esp32s3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 esp32s3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 esp32s3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -1514,23 +1542,24 @@ ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-e
 ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-ESP32S3_BREAD_COMPACT_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/S_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/c_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/cpp_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/ar_flags.txt"
 
 ESP32S3_BREAD_COMPACT_WIFI.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 ESP32S3_BREAD_COMPACT_WIFI.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-ESP32S3_BREAD_COMPACT_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+ESP32S3_BREAD_COMPACT_WIFI.build.capabilities=display,audio,pcm_chat,i2c,spi_loopback
+ESP32S3_BREAD_COMPACT_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=1 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=1 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/include_tuya_open.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/include_tkl.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/include_vendor.txt"
 ESP32S3_BREAD_COMPACT_WIFI.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/ld_flags.txt
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/libs_flags.txt"
 ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 ESP32S3_BREAD_COMPACT_WIFI.upload.tool=tyutool_esp
@@ -1582,7 +1611,8 @@ DNESP32S3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/
 
 DNESP32S3.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 DNESP32S3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-DNESP32S3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+DNESP32S3.build.capabilities=i2c,spi_loopback
+DNESP32S3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 DNESP32S3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 DNESP32S3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -1642,7 +1672,8 @@ DNESP32S3_BOX.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psr
 
 DNESP32S3_BOX.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 DNESP32S3_BOX.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-DNESP32S3_BOX.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+DNESP32S3_BOX.build.capabilities=i2c,spi_loopback
+DNESP32S3_BOX.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 DNESP32S3_BOX.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 DNESP32S3_BOX.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -1702,7 +1733,8 @@ DNESP32S3_BOX2_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{bui
 
 DNESP32S3_BOX2_WIFI.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 DNESP32S3_BOX2_WIFI.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-DNESP32S3_BOX2_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+DNESP32S3_BOX2_WIFI.build.capabilities=i2c,spi_loopback
+DNESP32S3_BOX2_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 DNESP32S3_BOX2_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 DNESP32S3_BOX2_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -1762,7 +1794,8 @@ M5STACK_STICKS3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.p
 
 M5STACK_STICKS3.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 M5STACK_STICKS3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-M5STACK_STICKS3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+M5STACK_STICKS3.build.capabilities=i2c,spi_loopback
+M5STACK_STICKS3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 M5STACK_STICKS3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 M5STACK_STICKS3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -1822,7 +1855,8 @@ SEEED_ESP32S3_XIAO_SENSE.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}
 
 SEEED_ESP32S3_XIAO_SENSE.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 SEEED_ESP32S3_XIAO_SENSE.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-SEEED_ESP32S3_XIAO_SENSE.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+SEEED_ESP32S3_XIAO_SENSE.build.capabilities=i2c,spi_loopback
+SEEED_ESP32S3_XIAO_SENSE.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 SEEED_ESP32S3_XIAO_SENSE.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 SEEED_ESP32S3_XIAO_SENSE.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -1882,7 +1916,8 @@ XINGZHI_ESP32S3_CUBE_096.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}
 
 XINGZHI_ESP32S3_CUBE_096.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 XINGZHI_ESP32S3_CUBE_096.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-XINGZHI_ESP32S3_CUBE_096.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+XINGZHI_ESP32S3_CUBE_096.build.capabilities=display,i2c,spi_loopback
+XINGZHI_ESP32S3_CUBE_096.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 XINGZHI_ESP32S3_CUBE_096.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 XINGZHI_ESP32S3_CUBE_096.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -1942,7 +1977,8 @@ XTEINK_X4_PRO.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psr
 
 XTEINK_X4_PRO.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 XTEINK_X4_PRO.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-XTEINK_X4_PRO.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+XTEINK_X4_PRO.build.capabilities=i2c
+XTEINK_X4_PRO.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
 XTEINK_X4_PRO.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 XTEINK_X4_PRO.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -2002,7 +2038,8 @@ WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.pa
 
 WAVESHARE_ESP32S3_AMOLED_18.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 WAVESHARE_ESP32S3_AMOLED_18.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-WAVESHARE_ESP32S3_AMOLED_18.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+WAVESHARE_ESP32S3_AMOLED_18.build.capabilities=display,touch,i2c,spi_loopback
+WAVESHARE_ESP32S3_AMOLED_18.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=1 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
 WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
@@ -2065,7 +2102,8 @@ esp32c6.compiler.flags.ar="@{runtime.tools.vendor-esp32c6.path}/flags/ar_flags.t
 
 esp32c6.build.storage_args=--flash-mb {build.flash_mb}
 esp32c6.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-esp32c6.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32
+esp32c6.build.capabilities=i2c,spi_loopback
+esp32c6.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 esp32c6.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32c6.path}/" "@{runtime.tools.vendor-esp32c6.path}/flags/include_tuya_open.txt"
 esp32c6.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32c6.path}/" "@{runtime.tools.vendor-esp32c6.path}/flags/include_tkl.txt"
@@ -2123,7 +2161,8 @@ WAVESHARE_ESP32C6_DEV_KIT_N16.compiler.flags.ar="@{runtime.tools.vendor-esp32c6.
 
 WAVESHARE_ESP32C6_DEV_KIT_N16.build.storage_args=--flash-mb {build.flash_mb}
 WAVESHARE_ESP32C6_DEV_KIT_N16.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-WAVESHARE_ESP32C6_DEV_KIT_N16.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32
+WAVESHARE_ESP32C6_DEV_KIT_N16.build.capabilities=i2c,spi_loopback
+WAVESHARE_ESP32C6_DEV_KIT_N16.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 WAVESHARE_ESP32C6_DEV_KIT_N16.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32c6.path}/" "@{runtime.tools.vendor-esp32c6.path}/flags/include_tuya_open.txt"
 WAVESHARE_ESP32C6_DEV_KIT_N16.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32c6.path}/" "@{runtime.tools.vendor-esp32c6.path}/flags/include_tkl.txt"
@@ -2181,7 +2220,8 @@ esp32c2.compiler.flags.ar="@{runtime.tools.vendor-esp32c2.path}/flags/ar_flags.t
 
 esp32c2.build.storage_args=--flash-mb {build.flash_mb}
 esp32c2.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-esp32c2.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32
+esp32c2.build.capabilities=i2c,spi_loopback
+esp32c2.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 esp32c2.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32c2.path}/" "@{runtime.tools.vendor-esp32c2.path}/flags/include_tuya_open.txt"
 esp32c2.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32c2.path}/" "@{runtime.tools.vendor-esp32c2.path}/flags/include_tkl.txt"
@@ -2239,7 +2279,8 @@ ESP32C2_DEVKITM_1.compiler.flags.ar="@{runtime.tools.vendor-esp32c2.path}/flags/
 
 ESP32C2_DEVKITM_1.build.storage_args=--flash-mb {build.flash_mb}
 ESP32C2_DEVKITM_1.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
-ESP32C2_DEVKITM_1.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32
+ESP32C2_DEVKITM_1.build.capabilities=i2c,spi_loopback
+ESP32C2_DEVKITM_1.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
 ESP32C2_DEVKITM_1.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32c2.path}/" "@{runtime.tools.vendor-esp32c2.path}/flags/include_tuya_open.txt"
 ESP32C2_DEVKITM_1.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32c2.path}/" "@{runtime.tools.vendor-esp32c2.path}/flags/include_tkl.txt"

@@ -5,7 +5,7 @@
  */
 
 #include <Arduino.h>
-#if defined(OLED_I2C_ADDR) || defined(ARDUINO_WAVESHARE_ESP32S3_AMOLED_18)
+#if TUYA_BOARD_HAS_DISPLAY
 #include <Wire.h>
 #include <TuyaBoardDisplay.h>
 
@@ -34,7 +34,7 @@ static bool showPattern()
 }
 #endif
 
-#ifdef ARDUINO_ESP32S3_BREAD_COMPACT_WIFI
+#if TUYA_BOARD_HAS_AUDIO
 #include <TuyaBoardAudio.h>
 
 // Only capture while running this local test. No network or storage is used.
@@ -74,19 +74,19 @@ void setup()
     Serial.print("OTA slot limit (bytes): ");
     Serial.println(TUYA_OTA_SLOT_BYTES);
 #endif
-#if defined(OLED_I2C_ADDR) || defined(ARDUINO_WAVESHARE_ESP32S3_AMOLED_18)
+#if TUYA_BOARD_HAS_DISPLAY
     panelReady = TuyaBoardDisplay::begin() && showPattern();
     Serial.println(panelReady ? "Pattern sent. Check the display." : "Display setup failed.");
 #endif
-#ifdef ARDUINO_ESP32S3_BREAD_COMPACT_WIFI
+#if TUYA_BOARD_HAS_AUDIO
     const int16_t silence[160] = {};
     bool          ready        = TuyaBoardAudio::begin() && TuyaBoardAudio::write(silence, 160) == 160;
     Serial.println(ready ? "I2S ready. Press BOOT to record and play 0.5 s." : "I2S setup failed.");
     TuyaBoardAudio::end();
 #endif
-    if (BUTTON_BUILTIN != 0xFF)
+    if (TUYA_BOARD_HAS_BUTTON)
         pinMode(BUTTON_BUILTIN, INPUT_PULLUP);
-    if (LED_BUILTIN != 0xFF)
+    if (TUYA_BOARD_HAS_LED)
         pinMode(LED_BUILTIN, OUTPUT);
 #ifdef ARDUINO_ESP32S3_BREAD_COMPACT_WIFI
     Serial.println(boardRgbWrite(0, 0, 0) ? "RGB ready." : "RGB transfer failed.");
@@ -95,7 +95,7 @@ void setup()
 
 void loop()
 {
-#ifdef ARDUINO_ESP32S3_BREAD_COMPACT_WIFI
+#if TUYA_BOARD_HAS_AUDIO
     static bool wasPressed;
     bool        pressed = digitalRead(BUTTON_BUILTIN) == LOW;
     if (pressed && !wasPressed) {
@@ -107,15 +107,15 @@ void loop()
     static unsigned long last;
     if (millis() - last >= 500) {
         last = millis();
-        if (LED_BUILTIN != 0xFF)
+        if (TUYA_BOARD_HAS_LED)
             digitalWrite(LED_BUILTIN, (last / 500) % 2 ? HIGH : LOW);
         Serial.print("Running ");
         Serial.print(BOARD_NAME);
-        if (BUTTON_BUILTIN != 0xFF && digitalRead(BUTTON_BUILTIN) == LOW)
+        if (TUYA_BOARD_HAS_BUTTON && digitalRead(BUTTON_BUILTIN) == LOW)
             Serial.print(" button down");
         Serial.println();
     }
-#ifdef ARDUINO_WAVESHARE_ESP32S3_AMOLED_18
+#if TUYA_BOARD_HAS_TOUCH
     uint16_t x, y;
     if (panelReady && TuyaBoardDisplay::readTouch(x, y)) {
         Serial.print("Touch x=");
