@@ -24,6 +24,9 @@ class CoreIoTest(unittest.TestCase):
     def test_wire_and_uart_lifecycle(self):
         self.check_bus("-DTUYA_HAS_AUX_UART")
 
+    def test_board_wire_port_one(self):
+        self.check_bus("-DTUYA_HAS_AUX_UART", "-DTUYA_DEFAULT_WIRE_PORT=1")
+
     def test_s3_usb_lifecycle(self):
         self.check_bus("-DARDUINO_CHIP_esp32s3", "-DTUYA_CONSOLE_usb")
 

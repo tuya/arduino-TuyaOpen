@@ -62,7 +62,33 @@ extern "C" {
 #define pin46 (46u)
 #define pin47 (47u)
 
-#if defined(ARDUINO_TUYA_T5AI_EVB)
+#if defined(ARDUINO_LCKFB_T5AI_TOUCH)
+#include "boards/LCKFB_T5AI_TOUCH.h"
+#elif defined(ARDUINO_NICEMCU_T5_0_96ISP)
+#include "boards/NICEMCU_T5_0_96ISP.h"
+#elif defined(ARDUINO_NICEMCU_T5_2_8ISP)
+#include "boards/NICEMCU_T5_2_8ISP.h"
+#elif defined(ARDUINO_NICEMCU_T5_DEV)
+#include "boards/NICEMCU_T5_DEV.h"
+#elif defined(ARDUINO_T5AI_MOJI_1_28)
+#include "boards/T5AI_MOJI_1_28.h"
+#elif defined(ARDUINO_T5AI_OTTO)
+#include "boards/T5AI_OTTO.h"
+#elif defined(ARDUINO_TUYA_T5AI_DESKTOP_ROBOT)
+#include "boards/TUYA_T5AI_DESKTOP_ROBOT.h"
+#elif defined(ARDUINO_TUYA_T5AI_DOG)
+#include "boards/TUYA_T5AI_DOG.h"
+#elif defined(ARDUINO_TUYA_T5AI_EINK_NFC)
+#include "boards/TUYA_T5AI_EINK_NFC.h"
+#elif defined(ARDUINO_TUYA_T5AI_PIXEL)
+#include "boards/TUYA_T5AI_PIXEL.h"
+#elif defined(ARDUINO_TUYA_T5AI_POCKET)
+#include "boards/TUYA_T5AI_POCKET.h"
+#elif defined(ARDUINO_WAVESHARE_T5AI_TOUCH_AMOLED_1_75)
+#include "boards/WAVESHARE_T5AI_TOUCH_AMOLED_1_75.h"
+#elif defined(ARDUINO_ZECTRIX_T5AI_NOTE_4)
+#include "boards/ZECTRIX_T5AI_NOTE_4.h"
+#elif defined(ARDUINO_TUYA_T5AI_EVB)
 #define LED_BUILTIN        8
 #define LED_BUILTIN_ACTIVE HIGH
 #define BUTTON_BUILTIN     4
@@ -116,7 +142,10 @@ TUYA_PWM_NUM_E      pwmPinToNum(uint8_t pin);
 TUYA_PWM_BASE_CFG_T pwmCfgGet(uint8_t pin);
 
 // i2c
-#ifdef ARDUINO_ATK_T5AI_MINI_BOARD
+#if defined(TUYA_WIRE_SDA) && defined(TUYA_WIRE_SCL)
+static const uint8_t SCL = TUYA_WIRE_SCL;
+static const uint8_t SDA = TUYA_WIRE_SDA;
+#elif defined(ARDUINO_ATK_T5AI_MINI_BOARD)
 static const uint8_t SCL = 13;
 static const uint8_t SDA = 15;
 #else

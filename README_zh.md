@@ -23,7 +23,7 @@ arduino-tuyaopen 基于 [TuyaOpen](https://github.com/tuya/TuyaOpen) 开发，Tu
 ## 支持的芯片
 本分支覆盖 T2、T3、T5、LN882H、ESP32、ESP32-C2、ESP32-C3、ESP32-C6 和 ESP32-S3。
 
-[查看板卡清单、Flash 分区、PID 与版本配置](tools/README.md)。26 个板卡入口需配套安装核心和 SDK 包。通用 S3 可选 PSRAM 和控制台。ESP 由随包的 TyuTool 写入，默认仅更新应用，空白设备首次请选择完整镜像，随后切回仅应用。完整镜像将覆盖 NVS 和 OTA 状态。
+[查看板卡清单、Flash 分区、PID 与版本配置](tools/README.md)。41 个板卡入口需配套安装核心和 SDK 包。通用 S3 可选 PSRAM 和控制台。ESP 由随包的 TyuTool 写入，默认仅更新应用，空白设备首次请选择完整镜像，随后切回仅应用。完整镜像将覆盖 NVS 和 OTA 状态。
 
 | 芯片 |                          Datasheet                           |
 | :--: | :----------------------------------------------------------: |

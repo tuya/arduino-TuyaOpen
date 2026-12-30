@@ -89,7 +89,9 @@ void SPIClassTuyaOpen::begin(int csPin)
     // unless begin(pin) asks this wrapper to assert it for the transaction.
 #ifdef PIN_SPI0_MISO
     if (_port == TUYA_SPI_NUM_0) {
-        tkl_io_pinmux_config(PIN_SPI0_MISO, TUYA_SPI0_MISO);
+        // ESP TKL maps pin 0 to an unconnected signal. Keep the Arduino
+        // sentinel for write-only panels so GPIO0 remains available as a key.
+        tkl_io_pinmux_config(PIN_SPI0_MISO == 0xFF ? 0 : PIN_SPI0_MISO, TUYA_SPI0_MISO);
         tkl_io_pinmux_config(PIN_SPI0_MOSI, TUYA_SPI0_MOSI);
         tkl_io_pinmux_config(PIN_SPI0_SCK, TUYA_SPI0_CLK);
         tkl_io_pinmux_config(0, TUYA_SPI0_CS);

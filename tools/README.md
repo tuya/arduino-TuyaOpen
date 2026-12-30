@@ -2,7 +2,7 @@
 
 ## 选择开发板
 
-本分支提供 26 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.3 或本分支后续配套版本。
+本分支提供 41 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.3 或本分支后续配套版本。
 
 | 通用板 ID | Flash（MB） | 同一 SDK 下的具体板型 | 硬件条件 |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@
 | esp32c2 | 4 | ESP32C2_DEVKITM_1 | RISC-V，26 MHz 晶振，DIO 60 MHz，仅 Wi-Fi |
 | esp32c3 | 4、8、16 | 通用模块 | RISC-V，DIO 40 MHz |
 | esp32c6 | 16、8、4 | WAVESHARE_ESP32C6_DEV_KIT_N16（16 MB） | RISC-V，DIO 40 MHz |
-| esp32s3 | 16、8、4 | ESP32S3_BREAD_COMPACT_WIFI、DNESP32S3、DNESP32S3_BOX、DNESP32S3_BOX2_WIFI（16 MB），M5STACK_STICKS3、SEEED_ESP32S3_XIAO_SENSE（8 MB），下表的星智和微雪（16 MB） | Xtensa，DIO 80 MHz，按实际模组选择 PSRAM |
+| esp32s3 | 16、8、4 | ESP32S3_BREAD_COMPACT_WIFI、DNESP32S3、DNESP32S3_BOX、DNESP32S3_BOX2_WIFI、XTEINK_X4_PRO（16 MB），M5STACK_STICKS3、SEEED_ESP32S3_XIAO_SENSE（8 MB），下表的星智和微雪（16 MB） | Xtensa，DIO 80 MHz，按实际模组选择 PSRAM |
 
 具体板型复用通用芯片的 Wi-Fi/IoT SDK，由 Arduino 选择引脚、容量和板名。引脚来自固定版本的 TuyaOpen `boards/ESP32`、`tkl_pwm.c` 和 ESP-IDF 的 `soc/adc_channel.h`。通用 I²C、SPI 与指示灯为接线默认值，外接模块请先核对原理图。ADC 使用 ADC1，避免与 Wi-Fi 争用 ADC2。经典 ESP32 的 A0/A1/A2 调整为 GPIO36/39/34。
 
@@ -25,6 +25,9 @@
 | XIAO Sense | 5 / 6 | 8 / 9 / 7 / 21 | 上游 LED 与 SD CS 均为 21，使用 SD 时勿同时驱动 LED |
 | XINGZHI_ESP32S3_CUBE_096 | 41 / 42 | 13 / 11 / 12 / 10 | 星智 Cube 0.96，OLED 地址 0x3C，按键 0 |
 | WAVESHARE_ESP32S3_AMOLED_18 | 15 / 14 | 3 / 1 / 2 / EXIO7 | 屏幕使用 SPI2_HOST，默认 SPI 使用 SPI3_HOST，SD 片选由应用通过 TCA9554 控制，触摸地址 0x38，按键 0 |
+| XTEINK_X4_PRO | 39 / 38 | 无 / 11 / 12 / 13 | 仅写电子纸总线，左键 0、右键 7、电源键 3 |
+
+X4 Pro 使用 16 MB Flash、8 MB OPI PSRAM 和 UART0。[板级头文件](../variants/XTEINK_X4_PRO/pins_arduino.h) 还提供触摸、前光、SD 和电源控制引脚。MISO 和 A0～A2 设为 0xFF，避免把按键或电源引脚当作可用接口。应用需自行控制外设供电并初始化驱动。仅写总线不适用 SPI 回环测试。
 
 ## S3 的 PSRAM 和串口
 
@@ -40,6 +43,10 @@ arduino-cli compile -b tuya_open:tuya_open:esp32s3:FlashSize=4M,PSRAM=none,USBMo
 arduino-cli compile -b tuya_open:tuya_open:WAVESHARE_ESP32S3_AMOLED_18 libraries/Peripherals/examples/BoardCheck
 ```
 
+## T3 LCD DevKit
+
+选择 `T3_LCD_DEVKIT` 后，`Wire` 使用触摸总线 SDA 13、SCL 12。240×240 屏幕的 SPI 时钟、数据和片选分别为 14、16 和 40。DC 为 15，复位为 17，背光为 32。该板没有配置通用 LED 和按键，避免自检程序驱动背光。屏幕和触摸控制器需由应用初始化。详见[板级头文件](../variants/t3/boards/T3_LCD_DEVKIT.h)。
+
 ## T5AI 新板型与外设验收
 
 | ID | LED | 按键 | 说明 |
@@ -48,6 +55,23 @@ arduino-cli compile -b tuya_open:tuya_open:WAVESHARE_ESP32S3_AMOLED_18 libraries
 | ATK_T5AI_MINI_BOARD | GPIO18 低有效 | GPIO12 | 触摸接口 SDA 15、SCL 13 |
 | T5AI_MINI | 无 | 无 | 按上游基础板配置，未启用扩展屏 |
 | T5AI_MODULE | 无 | 无 | 外接器件需指定接线 |
+| LCKFB_T5AI_TOUCH | 无 | 7 | I²C1，SDA 43、SCL 42，触摸中断 45，复位 46 |
+| NICEMCU_T5_0_96ISP | 无 | 8 | I²C0，SDA 43、SCL 42，屏幕背光 25 |
+| NICEMCU_T5_2_8ISP | 无 | 8 | I²C1，SDA 21、SCL 20，屏幕背光 9 |
+| NICEMCU_T5_DEV | 无 | 0 | 可按上游接线外接 I²S 麦克风和功放 |
+| T5AI_MOJI_1_28 | 18 高有效 | 17 | 屏幕背光 9 |
+| T5AI_OTTO | 无 | 无 | 屏幕扩展接口背光 5，极性由面板决定 |
+| TUYA_T5AI_DESKTOP_ROBOT | 无 | 28 | 电源保持 4，电源键 3，外设电源 5 |
+| TUYA_T5AI_DOG | 9 高有效 | 5 | 屏幕电源 19，背光 14 |
+| TUYA_T5AI_EINK_NFC | 9 高有效 | 24 确认 | 上、下、返回、左、右分别为 22、23、25、26、28 |
+| TUYA_T5AI_PIXEL | 47 高有效 | 44 确认 | A、B 键为 45、46，蜂鸣器 33 |
+| TUYA_T5AI_POCKET | 28 高有效 | 17 | 其余按键 18、19、26，摇杆 9 |
+| WAVESHARE_T5AI_TOUCH_AMOLED_1_75 | 无 | 12 | 电源保持 19，电源键 18，触摸复位 42 |
+| ZECTRIX_T5AI_NOTE_4 | 34 低有效 | 43 确认 | V1.1，翻页键 12、24，电源保持 44。GPIO21 是充电信号，默认关闭 Wire |
+
+[板型头文件](../variants/t5/boards) 按 TuyaOpen 同名目录整理。表内按键低有效，主按键使用 `BUTTON_BUILTIN`。电源保持脚在 `setup()` 前直接输出高电平，其他电源域由应用按需启用。未单列的型号沿用 T5 的 I²C0 和 SDA 21、SCL 20。Zectrix 外接 I²C 时需调用 `Wire.begin(sda, scl, frequency)` 指定可用引脚。
+
+板级常量使用 `TUYA_…_PIN` 命名，例如 `TUYA_SPEAKER_EN_PIN`、`TUYA_LCD_CS_PIN` 和 `TUYA_EPD_BUSY_PIN`。这些常量用于应用选择对应驱动及接线。T5 的默认 SPI 总线保持不变，使用屏幕或 SD 前须确认引脚复用。当前未提供这些新板的整机 AI、显示、触摸或运动控制驱动。
 
 新增 T5AI 板型共用 T5 SDK 和基础 variant，按板名切换 Arduino 引脚。SDK 中编译的音频、摄像头和显示驱动仍是原 T5 配置。下方的扩展板配置只适用于 TUYA_T5AI_BOARD。示例按 LED_BUILTIN 和 BUTTON_BUILTIN 取引脚，外接灯和按键可在草图中指定自己的 GPIO。
 
@@ -55,7 +79,7 @@ arduino-cli compile -b tuya_open:tuya_open:WAVESHARE_ESP32S3_AMOLED_18 libraries
 
 没有直连 LED 的板型用 0xFF 表示不可用。可寻址 RGB 灯需要对应协议，普通 digitalWrite 不能控制颜色。核心不会自动初始化 PMIC、屏幕、摄像头、音频、离线语音模型或扩展 IO。C2 依照上游 TKL_Kconfig 为 Wi-Fi 保留堆空间，未链接蓝牙。ESP 分区菜单用于设置 Flash 和 OTA 布局，不会自动挂载文件系统。
 
-暂未加入的 ESP 目标包括依赖协处理器的 P4-C6 和有特殊供电或串口要求的 XTEINK 系列。T2、T3、T5、TUYA_T5AI_BOARD、TUYA_T5AI_CORE、XH_WB5E 和 LN882H 保留原入口。
+暂未加入的 ESP 目标包括依赖协处理器的 P4-C6 和 XTEINK_X4 普通版。普通版的 GPIO20、21 用于充电检测与电子纸片选，不能直接共用当前 C3 的 UART0 配置。T2、T3、T5、TUYA_T5AI_BOARD、TUYA_T5AI_CORE、XH_WB5E 和 LN882H 保留原入口。
 
 ## 用户配置入口
 
@@ -274,7 +298,7 @@ Linux x86-64 默认自动下载构建工具和输入。离线打包可指定下�
 
 ## 打包与回归
 
-1. 在仓库根目录执行 `git submodule update --init --recursive`。修改 `tools/ci/package-config.json` 后执行 `python3 script/make_boards.py`，一并提交 boards.txt。新增同芯片板型应核对电源、PSRAM、串口、容量与引脚，ESP 在 fixedBoards 中指定容量，S3 USB 板同时加入 usbBoards，T5 在 boardAliases 中指定 variant。新增芯片还需独立 config、工具链及 vendor 版本。
+1. 在仓库根目录执行 `git submodule update --init --recursive`。修改 `tools/ci/package-config.json` 后执行 `python3 script/make_boards.py`，一并提交 boards.txt。新增同芯片板型应核对电源、PSRAM、串口、容量与引脚，ESP 在 fixedBoards 中指定容量，S3 USB 板同时加入 usbBoards，T3 和 T5 在 boardAliases 中指定 variant，并在对应 variants 目录配置引脚。新增芯片还需独立 config、工具链及 vendor 版本。
 2. 在 Linux 上运行 `tools/ci/pack.sh 1.3.0 release`，示例版本仅用于本地。release 输出核心、九个 vendor 包（T2、T3、T5、LN882H 与五个 ESP 目标）和合并清单。单独调试可把 release 改为 esp32c3 等目标。每次运行会重写 manifest.json，SDK 克隆目录只用于构建缓存，请勿存放开发改动。
 3. ESP 编译源固定到 TuyaOpen 9da4e634，ESP32 平台 2f959eac，ESP-IDF v5.4。两套工具链的文件名、大小和 SHA-256 来自该 IDF 的 tools/tools.json。每个平台从 Ninja 链接参数收集库和链接脚本，移除演示应用库，最后统一清理 tuya_kconfig.h 中的应用宏。所有 ESP 目标共享 vendor-esp32 中的 esptool 和 TyuTool。S3 先构建默认 OPI/UART 下载平台，再在独立打包目录内切换其余组合。逐份核对 IDF 和 TuyaOpen 配置，打包时只合并内容完全相同的头文件目录和静态库。
 4. 本地执行 `python3 -m unittest discover -s tools/ci/tests -v` 和 `python3 tools/ci/compile_matrix.py`。发布流水线在同一标签打包，基于全局索引生成测试索引，检查历史条目、工具链及归档元数据。Windows 作业安装指定版本后编译通用板示例、额外容量、S3 的 18 种组合以及具体 ESP 板型的 IoT、SPI、Wire 示例。T5 系列检查所有示例，TUYA_T5AI_BOARD 额外复用同一构建目录编译微信和 Chatbot 两种双语双字体 YourChatBot，另编译 OLED 布局并检查各自的 ELF 注册函数。所有编译通过后才更新全局索引。仓库根目录的 package.json 与 package_cn.json 是历史文件。

@@ -52,9 +52,11 @@ int tkl_io_pinmux_config(int, int)
 {
     return 0;
 }
-int tkl_i2c_init(int, TUYA_IIC_BASE_CFG_T *cfg)
+int wirePort = -1;
+int tkl_i2c_init(int port, TUYA_IIC_BASE_CFG_T *cfg)
 {
-    speed = cfg->speed;
+    wirePort = port;
+    speed    = cfg->speed;
     return 0;
 }
 int tkl_i2c_deinit(int)
@@ -155,6 +157,7 @@ int main()
     Serial1.end();
     Serial2.end();
     Wire.begin();
+    assert(wirePort == TUYA_DEFAULT_WIRE_PORT);
     Wire.setClock(400000);
     assert(speed == TUYA_IIC_BUS_SPEED_400K);
     Wire.beginTransmission(42);

@@ -1,3 +1,8 @@
+/**
+ * @file pins_arduino.h
+ * @brief Common T3 pin assignments and board selection.
+ * @copyright Copyright (c) 2021-2026 Tuya Inc. All Rights Reserved.
+ */
 #ifndef __PINS_ARDUINO_H__
 #define __PINS_ARDUINO_H__
 
@@ -32,8 +37,21 @@ extern "C" {
 #define pin40 (40u)
 #define pin48 (48u)
 
-#define LED_BUILTIN     36
-#define BUTTON_BUILTIN  32
+#if defined(ARDUINO_T3_LCD_DEVKIT)
+#include "boards/T3_LCD_DEVKIT.h"
+#else
+#define LED_BUILTIN    36
+#define BUTTON_BUILTIN 32
+
+// i2c
+#define SCL            (40)
+#define SDA            (41)
+
+#define PIN_SPI0_MISO (17)
+#define PIN_SPI0_MOSI (16)
+#define PIN_SPI0_SCK  (14)
+#define PIN_SPI0_CS   (15)
+#endif
 
 static const uint8_t A0 = (25u);
 static const uint8_t A1 = (24u);
@@ -53,25 +71,16 @@ static const uint8_t defaultSerial = 0;
 // adc
 #define TUYA_ADC_INVALID_VALUE (0xFFu)
 
-TUYA_ADC_NUM_E adcPinToNum(uint8_t pin);
-uint8_t adcPinToChannel(uint8_t pin);
+TUYA_ADC_NUM_E      adcPinToNum(uint8_t pin);
+uint8_t             adcPinToChannel(uint8_t pin);
 TUYA_ADC_BASE_CFG_T adcCfgGet(uint8_t pin);
 
-// i2c
-#define SCL        (40)
-#define SDA        (41)
-
 // pwm
-TUYA_PWM_NUM_E pwmPinToNum(uint8_t pin);
+TUYA_PWM_NUM_E      pwmPinToNum(uint8_t pin);
 TUYA_PWM_BASE_CFG_T pwmCfgGet(uint8_t pin);
 
 // SPI
-#define SPI_DEFAULT_CLOCK  (8000000u)
-
-#define PIN_SPI0_MISO       (17)
-#define PIN_SPI0_MOSI       (16)
-#define PIN_SPI0_SCK        (14)
-#define PIN_SPI0_CS         (15)
+#define SPI_DEFAULT_CLOCK (8000000u)
 
 #if defined(__cplusplus) && !defined(c_plusplus)
 }

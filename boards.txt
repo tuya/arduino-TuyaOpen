@@ -158,6 +158,57 @@ t5.upload.tool.default=tyutool
 t5.monitor_port.serial.baudrate=115200
 
 # --------------------------------------------------
+#                   T3_LCD_DEVKIT
+# --------------------------------------------------
+T3_LCD_DEVKIT.name=T3_LCD_DEVKIT
+T3_LCD_DEVKIT.build.chip=t3
+T3_LCD_DEVKIT.build.board=T3_LCD_DEVKIT
+T3_LCD_DEVKIT.build.core=tuya_open
+T3_LCD_DEVKIT.build.variant=t3
+
+T3_LCD_DEVKIT.menu.UploadSpeed.921600=921600
+T3_LCD_DEVKIT.menu.UploadSpeed.921600.upload.speed=921600
+T3_LCD_DEVKIT.menu.UploadSpeed.115200=115200
+T3_LCD_DEVKIT.menu.UploadSpeed.115200.upload.speed=115200
+T3_LCD_DEVKIT.menu.UploadSpeed.230400=230400
+T3_LCD_DEVKIT.menu.UploadSpeed.230400.upload.speed=230400
+T3_LCD_DEVKIT.menu.UploadSpeed.460800=460800
+T3_LCD_DEVKIT.menu.UploadSpeed.460800.upload.speed=460800
+T3_LCD_DEVKIT.menu.UploadSpeed.1500000=1500000
+T3_LCD_DEVKIT.menu.UploadSpeed.1500000.upload.speed=1500000
+T3_LCD_DEVKIT.menu.UploadSpeed.2000000=2000000
+T3_LCD_DEVKIT.menu.UploadSpeed.2000000.upload.speed=2000000
+
+T3_LCD_DEVKIT.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+T3_LCD_DEVKIT.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+T3_LCD_DEVKIT.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+T3_LCD_DEVKIT.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+T3_LCD_DEVKIT.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+T3_LCD_DEVKIT.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-gcc
+
+T3_LCD_DEVKIT.vendor.path={runtime.tools.vendor-t3.path}
+T3_LCD_DEVKIT.compiler.flags.S="@{runtime.tools.vendor-t3.path}/flags/S_flags.txt"
+T3_LCD_DEVKIT.compiler.flags.c="@{runtime.tools.vendor-t3.path}/flags/c_flags.txt"
+T3_LCD_DEVKIT.compiler.flags.cpp="@{runtime.tools.vendor-t3.path}/flags/cpp_flags.txt"
+T3_LCD_DEVKIT.compiler.flags.ar="@{runtime.tools.vendor-t3.path}/flags/ar_flags.txt"
+
+T3_LCD_DEVKIT.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DARDUINO_CHIP_T3
+
+T3_LCD_DEVKIT.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-t3.path}/" "@{runtime.tools.vendor-t3.path}/flags/include_tuya_open.txt"
+T3_LCD_DEVKIT.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-t3.path}/" "@{runtime.tools.vendor-t3.path}/flags/include_tkl.txt"
+T3_LCD_DEVKIT.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-t3.path}/" "@{runtime.tools.vendor-t3.path}/flags/include_vendor.txt"
+T3_LCD_DEVKIT.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+T3_LCD_DEVKIT.compiler.flags.ld=@{runtime.tools.vendor-t3.path}/flags/ld_flags.txt
+T3_LCD_DEVKIT.compiler.flags.libs="-L{runtime.tools.vendor-t3.path}/libs" "@{runtime.tools.vendor-t3.path}/flags/libs_flags.txt"
+T3_LCD_DEVKIT.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-t3.path}/packager-tools/t3.ld" -o "{build.path}/{build.project_name}.elf"
+
+T3_LCD_DEVKIT.upload.tool=tyutool
+T3_LCD_DEVKIT.upload.tool.default=tyutool
+
+T3_LCD_DEVKIT.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
 #                  TUYA_T5AI_BOARD
 # --------------------------------------------------
 TUYA_T5AI_BOARD.name=TUYA_T5AI_BOARD
@@ -513,6 +564,669 @@ ATK_T5AI_MINI_BOARD.upload.tool=tyutool
 ATK_T5AI_MINI_BOARD.upload.tool.default=tyutool
 
 ATK_T5AI_MINI_BOARD.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                  LCKFB_T5AI_TOUCH
+# --------------------------------------------------
+LCKFB_T5AI_TOUCH.name=LCKFB_T5AI_TOUCH
+LCKFB_T5AI_TOUCH.build.chip=T5
+LCKFB_T5AI_TOUCH.build.board=LCKFB_T5AI_TOUCH
+LCKFB_T5AI_TOUCH.build.core=tuya_open
+LCKFB_T5AI_TOUCH.build.variant=t5
+
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.921600=921600
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.921600.upload.speed=921600
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.115200=115200
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.115200.upload.speed=115200
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.230400=230400
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.230400.upload.speed=230400
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.460800=460800
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.460800.upload.speed=460800
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.1500000=1500000
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.1500000.upload.speed=1500000
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.2000000=2000000
+LCKFB_T5AI_TOUCH.menu.UploadSpeed.2000000.upload.speed=2000000
+
+LCKFB_T5AI_TOUCH.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+LCKFB_T5AI_TOUCH.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+LCKFB_T5AI_TOUCH.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+LCKFB_T5AI_TOUCH.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+LCKFB_T5AI_TOUCH.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+LCKFB_T5AI_TOUCH.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+LCKFB_T5AI_TOUCH.vendor.path={runtime.tools.vendor-T5.path}
+LCKFB_T5AI_TOUCH.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+LCKFB_T5AI_TOUCH.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+LCKFB_T5AI_TOUCH.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+LCKFB_T5AI_TOUCH.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+LCKFB_T5AI_TOUCH.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+LCKFB_T5AI_TOUCH.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+LCKFB_T5AI_TOUCH.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+LCKFB_T5AI_TOUCH.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+LCKFB_T5AI_TOUCH.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+LCKFB_T5AI_TOUCH.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+LCKFB_T5AI_TOUCH.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+LCKFB_T5AI_TOUCH.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+LCKFB_T5AI_TOUCH.upload.tool=tyutool
+LCKFB_T5AI_TOUCH.upload.tool.default=tyutool
+
+LCKFB_T5AI_TOUCH.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                 NICEMCU_T5_0_96ISP
+# --------------------------------------------------
+NICEMCU_T5_0_96ISP.name=NICEMCU_T5_0_96ISP
+NICEMCU_T5_0_96ISP.build.chip=T5
+NICEMCU_T5_0_96ISP.build.board=NICEMCU_T5_0_96ISP
+NICEMCU_T5_0_96ISP.build.core=tuya_open
+NICEMCU_T5_0_96ISP.build.variant=t5
+
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.921600=921600
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.921600.upload.speed=921600
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.115200=115200
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.115200.upload.speed=115200
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.230400=230400
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.230400.upload.speed=230400
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.460800=460800
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.460800.upload.speed=460800
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.1500000=1500000
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.1500000.upload.speed=1500000
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.2000000=2000000
+NICEMCU_T5_0_96ISP.menu.UploadSpeed.2000000.upload.speed=2000000
+
+NICEMCU_T5_0_96ISP.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+NICEMCU_T5_0_96ISP.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+NICEMCU_T5_0_96ISP.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+NICEMCU_T5_0_96ISP.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+NICEMCU_T5_0_96ISP.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+NICEMCU_T5_0_96ISP.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+NICEMCU_T5_0_96ISP.vendor.path={runtime.tools.vendor-T5.path}
+NICEMCU_T5_0_96ISP.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+NICEMCU_T5_0_96ISP.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+NICEMCU_T5_0_96ISP.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+NICEMCU_T5_0_96ISP.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+NICEMCU_T5_0_96ISP.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+NICEMCU_T5_0_96ISP.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+NICEMCU_T5_0_96ISP.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+NICEMCU_T5_0_96ISP.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+NICEMCU_T5_0_96ISP.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+NICEMCU_T5_0_96ISP.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+NICEMCU_T5_0_96ISP.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+NICEMCU_T5_0_96ISP.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+NICEMCU_T5_0_96ISP.upload.tool=tyutool
+NICEMCU_T5_0_96ISP.upload.tool.default=tyutool
+
+NICEMCU_T5_0_96ISP.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                 NICEMCU_T5_2_8ISP
+# --------------------------------------------------
+NICEMCU_T5_2_8ISP.name=NICEMCU_T5_2_8ISP
+NICEMCU_T5_2_8ISP.build.chip=T5
+NICEMCU_T5_2_8ISP.build.board=NICEMCU_T5_2_8ISP
+NICEMCU_T5_2_8ISP.build.core=tuya_open
+NICEMCU_T5_2_8ISP.build.variant=t5
+
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.921600=921600
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.921600.upload.speed=921600
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.115200=115200
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.115200.upload.speed=115200
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.230400=230400
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.230400.upload.speed=230400
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.460800=460800
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.460800.upload.speed=460800
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.1500000=1500000
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.1500000.upload.speed=1500000
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.2000000=2000000
+NICEMCU_T5_2_8ISP.menu.UploadSpeed.2000000.upload.speed=2000000
+
+NICEMCU_T5_2_8ISP.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+NICEMCU_T5_2_8ISP.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+NICEMCU_T5_2_8ISP.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+NICEMCU_T5_2_8ISP.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+NICEMCU_T5_2_8ISP.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+NICEMCU_T5_2_8ISP.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+NICEMCU_T5_2_8ISP.vendor.path={runtime.tools.vendor-T5.path}
+NICEMCU_T5_2_8ISP.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+NICEMCU_T5_2_8ISP.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+NICEMCU_T5_2_8ISP.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+NICEMCU_T5_2_8ISP.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+NICEMCU_T5_2_8ISP.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+NICEMCU_T5_2_8ISP.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+NICEMCU_T5_2_8ISP.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+NICEMCU_T5_2_8ISP.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+NICEMCU_T5_2_8ISP.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+NICEMCU_T5_2_8ISP.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+NICEMCU_T5_2_8ISP.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+NICEMCU_T5_2_8ISP.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+NICEMCU_T5_2_8ISP.upload.tool=tyutool
+NICEMCU_T5_2_8ISP.upload.tool.default=tyutool
+
+NICEMCU_T5_2_8ISP.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                   NICEMCU_T5_DEV
+# --------------------------------------------------
+NICEMCU_T5_DEV.name=NICEMCU_T5_DEV
+NICEMCU_T5_DEV.build.chip=T5
+NICEMCU_T5_DEV.build.board=NICEMCU_T5_DEV
+NICEMCU_T5_DEV.build.core=tuya_open
+NICEMCU_T5_DEV.build.variant=t5
+
+NICEMCU_T5_DEV.menu.UploadSpeed.921600=921600
+NICEMCU_T5_DEV.menu.UploadSpeed.921600.upload.speed=921600
+NICEMCU_T5_DEV.menu.UploadSpeed.115200=115200
+NICEMCU_T5_DEV.menu.UploadSpeed.115200.upload.speed=115200
+NICEMCU_T5_DEV.menu.UploadSpeed.230400=230400
+NICEMCU_T5_DEV.menu.UploadSpeed.230400.upload.speed=230400
+NICEMCU_T5_DEV.menu.UploadSpeed.460800=460800
+NICEMCU_T5_DEV.menu.UploadSpeed.460800.upload.speed=460800
+NICEMCU_T5_DEV.menu.UploadSpeed.1500000=1500000
+NICEMCU_T5_DEV.menu.UploadSpeed.1500000.upload.speed=1500000
+NICEMCU_T5_DEV.menu.UploadSpeed.2000000=2000000
+NICEMCU_T5_DEV.menu.UploadSpeed.2000000.upload.speed=2000000
+
+NICEMCU_T5_DEV.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+NICEMCU_T5_DEV.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+NICEMCU_T5_DEV.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+NICEMCU_T5_DEV.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+NICEMCU_T5_DEV.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+NICEMCU_T5_DEV.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+NICEMCU_T5_DEV.vendor.path={runtime.tools.vendor-T5.path}
+NICEMCU_T5_DEV.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+NICEMCU_T5_DEV.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+NICEMCU_T5_DEV.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+NICEMCU_T5_DEV.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+NICEMCU_T5_DEV.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+NICEMCU_T5_DEV.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+NICEMCU_T5_DEV.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+NICEMCU_T5_DEV.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+NICEMCU_T5_DEV.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+NICEMCU_T5_DEV.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+NICEMCU_T5_DEV.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+NICEMCU_T5_DEV.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+NICEMCU_T5_DEV.upload.tool=tyutool
+NICEMCU_T5_DEV.upload.tool.default=tyutool
+
+NICEMCU_T5_DEV.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                   T5AI_MOJI_1_28
+# --------------------------------------------------
+T5AI_MOJI_1_28.name=T5AI_MOJI_1_28
+T5AI_MOJI_1_28.build.chip=T5
+T5AI_MOJI_1_28.build.board=T5AI_MOJI_1_28
+T5AI_MOJI_1_28.build.core=tuya_open
+T5AI_MOJI_1_28.build.variant=t5
+
+T5AI_MOJI_1_28.menu.UploadSpeed.921600=921600
+T5AI_MOJI_1_28.menu.UploadSpeed.921600.upload.speed=921600
+T5AI_MOJI_1_28.menu.UploadSpeed.115200=115200
+T5AI_MOJI_1_28.menu.UploadSpeed.115200.upload.speed=115200
+T5AI_MOJI_1_28.menu.UploadSpeed.230400=230400
+T5AI_MOJI_1_28.menu.UploadSpeed.230400.upload.speed=230400
+T5AI_MOJI_1_28.menu.UploadSpeed.460800=460800
+T5AI_MOJI_1_28.menu.UploadSpeed.460800.upload.speed=460800
+T5AI_MOJI_1_28.menu.UploadSpeed.1500000=1500000
+T5AI_MOJI_1_28.menu.UploadSpeed.1500000.upload.speed=1500000
+T5AI_MOJI_1_28.menu.UploadSpeed.2000000=2000000
+T5AI_MOJI_1_28.menu.UploadSpeed.2000000.upload.speed=2000000
+
+T5AI_MOJI_1_28.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+T5AI_MOJI_1_28.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+T5AI_MOJI_1_28.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+T5AI_MOJI_1_28.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+T5AI_MOJI_1_28.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+T5AI_MOJI_1_28.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+T5AI_MOJI_1_28.vendor.path={runtime.tools.vendor-T5.path}
+T5AI_MOJI_1_28.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+T5AI_MOJI_1_28.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+T5AI_MOJI_1_28.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+T5AI_MOJI_1_28.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+T5AI_MOJI_1_28.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+T5AI_MOJI_1_28.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+T5AI_MOJI_1_28.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+T5AI_MOJI_1_28.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+T5AI_MOJI_1_28.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+T5AI_MOJI_1_28.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+T5AI_MOJI_1_28.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+T5AI_MOJI_1_28.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+T5AI_MOJI_1_28.upload.tool=tyutool
+T5AI_MOJI_1_28.upload.tool.default=tyutool
+
+T5AI_MOJI_1_28.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                     T5AI_OTTO
+# --------------------------------------------------
+T5AI_OTTO.name=T5AI_OTTO
+T5AI_OTTO.build.chip=T5
+T5AI_OTTO.build.board=T5AI_OTTO
+T5AI_OTTO.build.core=tuya_open
+T5AI_OTTO.build.variant=t5
+
+T5AI_OTTO.menu.UploadSpeed.921600=921600
+T5AI_OTTO.menu.UploadSpeed.921600.upload.speed=921600
+T5AI_OTTO.menu.UploadSpeed.115200=115200
+T5AI_OTTO.menu.UploadSpeed.115200.upload.speed=115200
+T5AI_OTTO.menu.UploadSpeed.230400=230400
+T5AI_OTTO.menu.UploadSpeed.230400.upload.speed=230400
+T5AI_OTTO.menu.UploadSpeed.460800=460800
+T5AI_OTTO.menu.UploadSpeed.460800.upload.speed=460800
+T5AI_OTTO.menu.UploadSpeed.1500000=1500000
+T5AI_OTTO.menu.UploadSpeed.1500000.upload.speed=1500000
+T5AI_OTTO.menu.UploadSpeed.2000000=2000000
+T5AI_OTTO.menu.UploadSpeed.2000000.upload.speed=2000000
+
+T5AI_OTTO.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+T5AI_OTTO.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+T5AI_OTTO.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+T5AI_OTTO.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+T5AI_OTTO.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+T5AI_OTTO.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+T5AI_OTTO.vendor.path={runtime.tools.vendor-T5.path}
+T5AI_OTTO.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+T5AI_OTTO.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+T5AI_OTTO.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+T5AI_OTTO.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+T5AI_OTTO.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+T5AI_OTTO.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+T5AI_OTTO.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+T5AI_OTTO.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+T5AI_OTTO.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+T5AI_OTTO.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+T5AI_OTTO.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+T5AI_OTTO.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+T5AI_OTTO.upload.tool=tyutool
+T5AI_OTTO.upload.tool.default=tyutool
+
+T5AI_OTTO.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#              TUYA_T5AI_DESKTOP_ROBOT
+# --------------------------------------------------
+TUYA_T5AI_DESKTOP_ROBOT.name=TUYA_T5AI_DESKTOP_ROBOT
+TUYA_T5AI_DESKTOP_ROBOT.build.chip=T5
+TUYA_T5AI_DESKTOP_ROBOT.build.board=TUYA_T5AI_DESKTOP_ROBOT
+TUYA_T5AI_DESKTOP_ROBOT.build.core=tuya_open
+TUYA_T5AI_DESKTOP_ROBOT.build.variant=t5
+
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.921600=921600
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.921600.upload.speed=921600
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.115200=115200
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.115200.upload.speed=115200
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.230400=230400
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.230400.upload.speed=230400
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.460800=460800
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.460800.upload.speed=460800
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.1500000=1500000
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.1500000.upload.speed=1500000
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.2000000=2000000
+TUYA_T5AI_DESKTOP_ROBOT.menu.UploadSpeed.2000000.upload.speed=2000000
+
+TUYA_T5AI_DESKTOP_ROBOT.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+TUYA_T5AI_DESKTOP_ROBOT.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_DESKTOP_ROBOT.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_DESKTOP_ROBOT.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+TUYA_T5AI_DESKTOP_ROBOT.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+TUYA_T5AI_DESKTOP_ROBOT.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+TUYA_T5AI_DESKTOP_ROBOT.vendor.path={runtime.tools.vendor-T5.path}
+TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+TUYA_T5AI_DESKTOP_ROBOT.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+TUYA_T5AI_DESKTOP_ROBOT.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+TUYA_T5AI_DESKTOP_ROBOT.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+TUYA_T5AI_DESKTOP_ROBOT.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+TUYA_T5AI_DESKTOP_ROBOT.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+TUYA_T5AI_DESKTOP_ROBOT.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+TUYA_T5AI_DESKTOP_ROBOT.upload.tool=tyutool
+TUYA_T5AI_DESKTOP_ROBOT.upload.tool.default=tyutool
+
+TUYA_T5AI_DESKTOP_ROBOT.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                   TUYA_T5AI_DOG
+# --------------------------------------------------
+TUYA_T5AI_DOG.name=TUYA_T5AI_DOG
+TUYA_T5AI_DOG.build.chip=T5
+TUYA_T5AI_DOG.build.board=TUYA_T5AI_DOG
+TUYA_T5AI_DOG.build.core=tuya_open
+TUYA_T5AI_DOG.build.variant=t5
+
+TUYA_T5AI_DOG.menu.UploadSpeed.921600=921600
+TUYA_T5AI_DOG.menu.UploadSpeed.921600.upload.speed=921600
+TUYA_T5AI_DOG.menu.UploadSpeed.115200=115200
+TUYA_T5AI_DOG.menu.UploadSpeed.115200.upload.speed=115200
+TUYA_T5AI_DOG.menu.UploadSpeed.230400=230400
+TUYA_T5AI_DOG.menu.UploadSpeed.230400.upload.speed=230400
+TUYA_T5AI_DOG.menu.UploadSpeed.460800=460800
+TUYA_T5AI_DOG.menu.UploadSpeed.460800.upload.speed=460800
+TUYA_T5AI_DOG.menu.UploadSpeed.1500000=1500000
+TUYA_T5AI_DOG.menu.UploadSpeed.1500000.upload.speed=1500000
+TUYA_T5AI_DOG.menu.UploadSpeed.2000000=2000000
+TUYA_T5AI_DOG.menu.UploadSpeed.2000000.upload.speed=2000000
+
+TUYA_T5AI_DOG.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+TUYA_T5AI_DOG.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_DOG.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_DOG.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+TUYA_T5AI_DOG.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+TUYA_T5AI_DOG.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+TUYA_T5AI_DOG.vendor.path={runtime.tools.vendor-T5.path}
+TUYA_T5AI_DOG.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+TUYA_T5AI_DOG.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+TUYA_T5AI_DOG.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+TUYA_T5AI_DOG.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+TUYA_T5AI_DOG.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+TUYA_T5AI_DOG.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+TUYA_T5AI_DOG.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+TUYA_T5AI_DOG.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+TUYA_T5AI_DOG.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+TUYA_T5AI_DOG.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+TUYA_T5AI_DOG.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+TUYA_T5AI_DOG.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+TUYA_T5AI_DOG.upload.tool=tyutool
+TUYA_T5AI_DOG.upload.tool.default=tyutool
+
+TUYA_T5AI_DOG.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                 TUYA_T5AI_EINK_NFC
+# --------------------------------------------------
+TUYA_T5AI_EINK_NFC.name=TUYA_T5AI_EINK_NFC
+TUYA_T5AI_EINK_NFC.build.chip=T5
+TUYA_T5AI_EINK_NFC.build.board=TUYA_T5AI_EINK_NFC
+TUYA_T5AI_EINK_NFC.build.core=tuya_open
+TUYA_T5AI_EINK_NFC.build.variant=t5
+
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.921600=921600
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.921600.upload.speed=921600
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.115200=115200
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.115200.upload.speed=115200
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.230400=230400
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.230400.upload.speed=230400
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.460800=460800
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.460800.upload.speed=460800
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.1500000=1500000
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.1500000.upload.speed=1500000
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.2000000=2000000
+TUYA_T5AI_EINK_NFC.menu.UploadSpeed.2000000.upload.speed=2000000
+
+TUYA_T5AI_EINK_NFC.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+TUYA_T5AI_EINK_NFC.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_EINK_NFC.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_EINK_NFC.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+TUYA_T5AI_EINK_NFC.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+TUYA_T5AI_EINK_NFC.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+TUYA_T5AI_EINK_NFC.vendor.path={runtime.tools.vendor-T5.path}
+TUYA_T5AI_EINK_NFC.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+TUYA_T5AI_EINK_NFC.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+TUYA_T5AI_EINK_NFC.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+TUYA_T5AI_EINK_NFC.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+TUYA_T5AI_EINK_NFC.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+TUYA_T5AI_EINK_NFC.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+TUYA_T5AI_EINK_NFC.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+TUYA_T5AI_EINK_NFC.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+TUYA_T5AI_EINK_NFC.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+TUYA_T5AI_EINK_NFC.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+TUYA_T5AI_EINK_NFC.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+TUYA_T5AI_EINK_NFC.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+TUYA_T5AI_EINK_NFC.upload.tool=tyutool
+TUYA_T5AI_EINK_NFC.upload.tool.default=tyutool
+
+TUYA_T5AI_EINK_NFC.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                  TUYA_T5AI_PIXEL
+# --------------------------------------------------
+TUYA_T5AI_PIXEL.name=TUYA_T5AI_PIXEL
+TUYA_T5AI_PIXEL.build.chip=T5
+TUYA_T5AI_PIXEL.build.board=TUYA_T5AI_PIXEL
+TUYA_T5AI_PIXEL.build.core=tuya_open
+TUYA_T5AI_PIXEL.build.variant=t5
+
+TUYA_T5AI_PIXEL.menu.UploadSpeed.921600=921600
+TUYA_T5AI_PIXEL.menu.UploadSpeed.921600.upload.speed=921600
+TUYA_T5AI_PIXEL.menu.UploadSpeed.115200=115200
+TUYA_T5AI_PIXEL.menu.UploadSpeed.115200.upload.speed=115200
+TUYA_T5AI_PIXEL.menu.UploadSpeed.230400=230400
+TUYA_T5AI_PIXEL.menu.UploadSpeed.230400.upload.speed=230400
+TUYA_T5AI_PIXEL.menu.UploadSpeed.460800=460800
+TUYA_T5AI_PIXEL.menu.UploadSpeed.460800.upload.speed=460800
+TUYA_T5AI_PIXEL.menu.UploadSpeed.1500000=1500000
+TUYA_T5AI_PIXEL.menu.UploadSpeed.1500000.upload.speed=1500000
+TUYA_T5AI_PIXEL.menu.UploadSpeed.2000000=2000000
+TUYA_T5AI_PIXEL.menu.UploadSpeed.2000000.upload.speed=2000000
+
+TUYA_T5AI_PIXEL.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+TUYA_T5AI_PIXEL.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_PIXEL.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_PIXEL.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+TUYA_T5AI_PIXEL.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+TUYA_T5AI_PIXEL.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+TUYA_T5AI_PIXEL.vendor.path={runtime.tools.vendor-T5.path}
+TUYA_T5AI_PIXEL.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+TUYA_T5AI_PIXEL.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+TUYA_T5AI_PIXEL.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+TUYA_T5AI_PIXEL.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+TUYA_T5AI_PIXEL.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+TUYA_T5AI_PIXEL.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+TUYA_T5AI_PIXEL.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+TUYA_T5AI_PIXEL.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+TUYA_T5AI_PIXEL.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+TUYA_T5AI_PIXEL.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+TUYA_T5AI_PIXEL.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+TUYA_T5AI_PIXEL.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+TUYA_T5AI_PIXEL.upload.tool=tyutool
+TUYA_T5AI_PIXEL.upload.tool.default=tyutool
+
+TUYA_T5AI_PIXEL.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                  TUYA_T5AI_POCKET
+# --------------------------------------------------
+TUYA_T5AI_POCKET.name=TUYA_T5AI_POCKET
+TUYA_T5AI_POCKET.build.chip=T5
+TUYA_T5AI_POCKET.build.board=TUYA_T5AI_POCKET
+TUYA_T5AI_POCKET.build.core=tuya_open
+TUYA_T5AI_POCKET.build.variant=t5
+
+TUYA_T5AI_POCKET.menu.UploadSpeed.921600=921600
+TUYA_T5AI_POCKET.menu.UploadSpeed.921600.upload.speed=921600
+TUYA_T5AI_POCKET.menu.UploadSpeed.115200=115200
+TUYA_T5AI_POCKET.menu.UploadSpeed.115200.upload.speed=115200
+TUYA_T5AI_POCKET.menu.UploadSpeed.230400=230400
+TUYA_T5AI_POCKET.menu.UploadSpeed.230400.upload.speed=230400
+TUYA_T5AI_POCKET.menu.UploadSpeed.460800=460800
+TUYA_T5AI_POCKET.menu.UploadSpeed.460800.upload.speed=460800
+TUYA_T5AI_POCKET.menu.UploadSpeed.1500000=1500000
+TUYA_T5AI_POCKET.menu.UploadSpeed.1500000.upload.speed=1500000
+TUYA_T5AI_POCKET.menu.UploadSpeed.2000000=2000000
+TUYA_T5AI_POCKET.menu.UploadSpeed.2000000.upload.speed=2000000
+
+TUYA_T5AI_POCKET.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+TUYA_T5AI_POCKET.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_POCKET.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+TUYA_T5AI_POCKET.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+TUYA_T5AI_POCKET.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+TUYA_T5AI_POCKET.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+TUYA_T5AI_POCKET.vendor.path={runtime.tools.vendor-T5.path}
+TUYA_T5AI_POCKET.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+TUYA_T5AI_POCKET.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+TUYA_T5AI_POCKET.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+TUYA_T5AI_POCKET.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+TUYA_T5AI_POCKET.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+TUYA_T5AI_POCKET.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+TUYA_T5AI_POCKET.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+TUYA_T5AI_POCKET.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+TUYA_T5AI_POCKET.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+TUYA_T5AI_POCKET.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+TUYA_T5AI_POCKET.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+TUYA_T5AI_POCKET.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+TUYA_T5AI_POCKET.upload.tool=tyutool
+TUYA_T5AI_POCKET.upload.tool.default=tyutool
+
+TUYA_T5AI_POCKET.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#          WAVESHARE_T5AI_TOUCH_AMOLED_1_75
+# --------------------------------------------------
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.name=WAVESHARE_T5AI_TOUCH_AMOLED_1_75
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.build.chip=T5
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.build.board=WAVESHARE_T5AI_TOUCH_AMOLED_1_75
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.build.core=tuya_open
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.build.variant=t5
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.921600=921600
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.921600.upload.speed=921600
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.115200=115200
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.115200.upload.speed=115200
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.230400=230400
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.230400.upload.speed=230400
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.460800=460800
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.460800.upload.speed=460800
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.1500000=1500000
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.1500000.upload.speed=1500000
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.2000000=2000000
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.menu.UploadSpeed.2000000.upload.speed=2000000
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.vendor.path={runtime.tools.vendor-T5.path}
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.upload.tool=tyutool
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.upload.tool.default=tyutool
+
+WAVESHARE_T5AI_TOUCH_AMOLED_1_75.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                ZECTRIX_T5AI_NOTE_4
+# --------------------------------------------------
+ZECTRIX_T5AI_NOTE_4.name=ZECTRIX_T5AI_NOTE_4
+ZECTRIX_T5AI_NOTE_4.build.chip=T5
+ZECTRIX_T5AI_NOTE_4.build.board=ZECTRIX_T5AI_NOTE_4
+ZECTRIX_T5AI_NOTE_4.build.core=tuya_open
+ZECTRIX_T5AI_NOTE_4.build.variant=t5
+
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.921600=921600
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.921600.upload.speed=921600
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.115200=115200
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.115200.upload.speed=115200
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.230400=230400
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.230400.upload.speed=230400
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.460800=460800
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.460800.upload.speed=460800
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.1500000=1500000
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.1500000.upload.speed=1500000
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.2000000=2000000
+ZECTRIX_T5AI_NOTE_4.menu.UploadSpeed.2000000.upload.speed=2000000
+
+ZECTRIX_T5AI_NOTE_4.compiler.path={runtime.tools.gcc-arm-none-eabi.path}
+ZECTRIX_T5AI_NOTE_4.compiler.cmd.S={compiler.path}/bin/arm-none-eabi-gcc
+ZECTRIX_T5AI_NOTE_4.compiler.cmd.c={compiler.path}/bin/arm-none-eabi-gcc
+ZECTRIX_T5AI_NOTE_4.compiler.cmd.cpp={compiler.path}/bin/arm-none-eabi-g++
+ZECTRIX_T5AI_NOTE_4.compiler.cmd.ar={compiler.path}/bin/arm-none-eabi-ar
+ZECTRIX_T5AI_NOTE_4.compiler.cmd.ld={compiler.path}/bin/arm-none-eabi-g++
+
+ZECTRIX_T5AI_NOTE_4.vendor.path={runtime.tools.vendor-T5.path}
+ZECTRIX_T5AI_NOTE_4.compiler.flags.S="@{runtime.tools.vendor-T5.path}/flags/S_flags.txt"
+ZECTRIX_T5AI_NOTE_4.compiler.flags.c="@{runtime.tools.vendor-T5.path}/flags/c_flags.txt"
+ZECTRIX_T5AI_NOTE_4.compiler.flags.cpp="@{runtime.tools.vendor-T5.path}/flags/cpp_flags.txt"
+ZECTRIX_T5AI_NOTE_4.compiler.flags.ar="@{runtime.tools.vendor-T5.path}/flags/ar_flags.txt"
+
+ZECTRIX_T5AI_NOTE_4.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -include "{runtime.platform.path}/cores/tuya_open/tuya_sketch_config.h" "-I{build.path}/tuyaTmp/appConfig" "-I{vendor.path}/resources"
+
+ZECTRIX_T5AI_NOTE_4.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tuya_open.txt"
+ZECTRIX_T5AI_NOTE_4.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_tkl.txt"
+ZECTRIX_T5AI_NOTE_4.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-T5.path}/" "@{runtime.tools.vendor-T5.path}/flags/include_vendor.txt"
+ZECTRIX_T5AI_NOTE_4.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+ZECTRIX_T5AI_NOTE_4.compiler.flags.ld=@{runtime.tools.vendor-T5.path}/flags/ld_flags.txt
+ZECTRIX_T5AI_NOTE_4.compiler.flags.libs="-L{runtime.tools.vendor-T5.path}/libs" "@{runtime.tools.vendor-T5.path}/flags/libs_flags.txt" "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"
+ZECTRIX_T5AI_NOTE_4.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" "-T{runtime.tools.vendor-T5.path}/packager-tools/T5.ld" -o "{build.path}/{build.project_name}.elf"
+
+ZECTRIX_T5AI_NOTE_4.upload.tool=tyutool
+ZECTRIX_T5AI_NOTE_4.upload.tool.default=tyutool
+
+ZECTRIX_T5AI_NOTE_4.monitor_port.serial.baudrate=115200
 
 # --------------------------------------------------
 #                       LN882H
@@ -1183,6 +1897,66 @@ XINGZHI_ESP32S3_CUBE_096.upload.tool=tyutool_esp
 XINGZHI_ESP32S3_CUBE_096.upload.tool.default=tyutool_esp
 
 XINGZHI_ESP32S3_CUBE_096.monitor_port.serial.baudrate=115200
+
+# --------------------------------------------------
+#                   XTEINK_X4_PRO
+# --------------------------------------------------
+XTEINK_X4_PRO.name=XTEINK_X4_PRO
+XTEINK_X4_PRO.build.chip=esp32s3
+XTEINK_X4_PRO.build.board=XTEINK_X4_PRO
+XTEINK_X4_PRO.build.core=tuya_open
+XTEINK_X4_PRO.build.variant=XTEINK_X4_PRO
+XTEINK_X4_PRO.menu.UploadMode.app=Application only (keep data)
+XTEINK_X4_PRO.menu.UploadMode.app.upload.mode=app
+XTEINK_X4_PRO.menu.UploadMode.full=Full image (overwrites NVS and OTA state)
+XTEINK_X4_PRO.menu.UploadMode.full.upload.mode=full
+
+XTEINK_X4_PRO.menu.UploadSpeed.921600=921600
+XTEINK_X4_PRO.menu.UploadSpeed.921600.upload.speed=921600
+XTEINK_X4_PRO.menu.UploadSpeed.115200=115200
+XTEINK_X4_PRO.menu.UploadSpeed.115200.upload.speed=115200
+XTEINK_X4_PRO.menu.UploadSpeed.230400=230400
+XTEINK_X4_PRO.menu.UploadSpeed.230400.upload.speed=230400
+XTEINK_X4_PRO.menu.UploadSpeed.460800=460800
+XTEINK_X4_PRO.menu.UploadSpeed.460800.upload.speed=460800
+XTEINK_X4_PRO.menu.UploadSpeed.1500000=1500000
+XTEINK_X4_PRO.menu.UploadSpeed.1500000.upload.speed=1500000
+XTEINK_X4_PRO.menu.UploadSpeed.2000000=2000000
+XTEINK_X4_PRO.menu.UploadSpeed.2000000.upload.speed=2000000
+XTEINK_X4_PRO.build.psram=opi
+XTEINK_X4_PRO.build.console=uart
+XTEINK_X4_PRO.build.flash_mb=16
+
+XTEINK_X4_PRO.compiler.path={runtime.tools.xtensa-esp-elf.path}
+XTEINK_X4_PRO.compiler.cmd.S={compiler.path}/bin/xtensa-esp32s3-elf-gcc
+XTEINK_X4_PRO.compiler.cmd.c={compiler.path}/bin/xtensa-esp32s3-elf-gcc
+XTEINK_X4_PRO.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf-g++
+XTEINK_X4_PRO.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
+XTEINK_X4_PRO.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
+
+XTEINK_X4_PRO.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
+XTEINK_X4_PRO.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
+XTEINK_X4_PRO.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
+XTEINK_X4_PRO.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
+XTEINK_X4_PRO.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+
+XTEINK_X4_PRO.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
+XTEINK_X4_PRO.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+XTEINK_X4_PRO.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32
+
+XTEINK_X4_PRO.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
+XTEINK_X4_PRO.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
+XTEINK_X4_PRO.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+XTEINK_X4_PRO.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
+
+XTEINK_X4_PRO.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
+XTEINK_X4_PRO.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+XTEINK_X4_PRO.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
+
+XTEINK_X4_PRO.upload.tool=tyutool_esp
+XTEINK_X4_PRO.upload.tool.default=tyutool_esp
+
+XTEINK_X4_PRO.monitor_port.serial.baudrate=115200
 
 # --------------------------------------------------
 #            WAVESHARE_ESP32S3_AMOLED_18

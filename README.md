@@ -15,7 +15,7 @@ The IoT products developed based on TuyaOpen can use the functions of tuya_cloud
 At the same time, TuyaOpen will continue to expand, providing more cloud platform access functions, as well as voice, video, and face recognition functions, and arduino-tuyaopen will also be updated to support more functions.
 
 # Supported chips
-This branch targets T2, T3, T5, LN882H, ESP32, ESP32-C2, ESP32-C3, ESP32-C6 and ESP32-S3.
+This branch provides 41 board entries across T2, T3, T5, LN882H, ESP32, ESP32-C2, ESP32-C3, ESP32-C6 and ESP32-S3.
 
 The packaged BoardCheck, T5AI_Expansion and YourChatBot examples have a `TuyaOptions.h` reference tab. Open **Sketch → Show Sketch Folder** to create or edit `appConfig.json`. See the [editor schema](tools/appConfig.schema.json). Board-specific drivers and wiring are managed by the core.
 

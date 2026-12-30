@@ -5,7 +5,7 @@
  * @version 0.1
  * @date 2024-08-20
  *
- * @copyright Copyright (c) tuya.inc 2024
+ * @copyright Copyright (c) 2024-2026 Tuya Inc. All Rights Reserved.
  *
  */
 
@@ -32,20 +32,21 @@ extern "C" {
 ***********************variable define**********************
 ***********************************************************/
 
-
 /***********************************************************
 ***********************function define**********************
 ***********************************************************/
 
+extern "C" void __attribute__((weak)) initVariant(void) {}
+
 extern "C" void ArduinoMain(void)
 {
-  setup();
+    initVariant();
+    setup();
 
-  for (;;) {
-    loop();
-    tal_system_sleep(1);
-  }
+    for (;;) {
+        loop();
+        tal_system_sleep(1);
+    }
 
-  return;
+    return;
 }
-

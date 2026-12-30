@@ -196,6 +196,8 @@ if __name__ == "__main__":
     config = os.path.join(current_path, "../tools/ci/package-config.json")
     with open(config, encoding="utf-8") as src:
         platforms = json.load(src)["platforms"]
+    for name, variant in platforms["t3"]["boardAliases"].items():
+        make_board(board_info_class(name, "t3", "", name, variant, t3_upload_speed_list))
     for name, variant in platforms["t5"]["boardAliases"].items():
         board = board_info_class(name, "T5", "", name, variant, t5_upload_speed_list, compiler_path, "arm-none-eabi-")
         if name == "XH_WB5E":

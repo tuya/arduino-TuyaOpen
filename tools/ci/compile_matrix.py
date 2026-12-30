@@ -27,7 +27,7 @@ def compile_matrix():
         elif chip.startswith("esp32"):
             selected += ["libraries/SPI/examples/spiDemo/spiDemo.ino",
                          "libraries/Wire/examples/masterWriter/masterWriter.ino"]
-        if chip == "esp32s3":
+        if chip == "esp32s3" or board == "T3_LCD_DEVKIT":
             selected.append("libraries/Peripherals/examples/BoardCheck/BoardCheck.ino")
         sizes = re.findall(rf"^{board}\.menu\.FlashSize\.(\w+)=", boards, re.M)
         # Exercise every supported S3 combination with the IoT sketch.

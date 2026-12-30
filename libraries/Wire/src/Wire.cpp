@@ -85,7 +85,7 @@ bool TwoWire::begin(pin_size_t sda, pin_size_t scl, uint32_t freq)
 
 void TwoWire::begin()
 {
-    if (_isBegin || _i2cPort >= TUYA_I2C_NUM_MAX || _i2cPort > 1 || _sda == _scl)
+    if (_isBegin || _i2cPort >= TUYA_I2C_NUM_MAX || _i2cPort > 1 || _sda == _scl || _sda == 0xFF || _scl == 0xFF)
         return;
     if (!setBufferSize(_bufferSize ? _bufferSize : WIRE_BUFFER_SIZE))
         return;
@@ -310,4 +310,7 @@ void TwoWire::freeWireBuffer()
     _overflow                                      = false;
 }
 
-TwoWire Wire(0);
+#ifndef TUYA_DEFAULT_WIRE_PORT
+#define TUYA_DEFAULT_WIRE_PORT 0
+#endif
+TwoWire Wire(TUYA_DEFAULT_WIRE_PORT);

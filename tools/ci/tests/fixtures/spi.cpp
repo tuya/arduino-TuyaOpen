@@ -114,7 +114,10 @@ int main()
     SPI.begin();
     assert(SPI.transfer(0x04) == 0xfb); // begin() alone selects defaults
     SPI.beginTransaction(SPISettings());
-#ifdef ARDUINO_WAVESHARE_ESP32S3_AMOLED_18
+#ifdef ARDUINO_XTEINK_X4_PRO
+    assert(active == 0 && PIN_SPI0_MISO == 0xFF && pins[TUYA_SPI0_MISO] == 0);
+    assert(pins[TUYA_SPI0_MOSI] == 11 && pins[TUYA_SPI0_CLK] == 12 && pins[TUYA_SPI0_CS] == 0);
+#elif defined(ARDUINO_WAVESHARE_ESP32S3_AMOLED_18)
     assert(active == 1 && pins[TUYA_SPI0_CLK] == -1);
     assert(pins[TUYA_SPI1_MISO] == 3 && pins[TUYA_SPI1_MOSI] == 1);
     assert(pins[TUYA_SPI1_CLK] == 2 && pins[TUYA_SPI1_CS] == 0);

@@ -27,6 +27,7 @@
       "enabled": true,
       "toolName": "vendor-t3",
       "boardName": "t3",
+      "boardAliases": {"T3_LCD_DEVKIT": "t3"},
       "chip": "t3",
       "version": "0.0.5",
       "binaryBase": {
@@ -60,7 +61,20 @@
         "T5AI_MINI": "t5",
         "TUYA_T5AI_EVB": "t5",
         "T5AI_MODULE": "t5",
-        "ATK_T5AI_MINI_BOARD": "t5"
+        "ATK_T5AI_MINI_BOARD": "t5",
+        "LCKFB_T5AI_TOUCH": "t5",
+        "NICEMCU_T5_0_96ISP": "t5",
+        "NICEMCU_T5_2_8ISP": "t5",
+        "NICEMCU_T5_DEV": "t5",
+        "T5AI_MOJI_1_28": "t5",
+        "T5AI_OTTO": "t5",
+        "TUYA_T5AI_DESKTOP_ROBOT": "t5",
+        "TUYA_T5AI_DOG": "t5",
+        "TUYA_T5AI_EINK_NFC": "t5",
+        "TUYA_T5AI_PIXEL": "t5",
+        "TUYA_T5AI_POCKET": "t5",
+        "WAVESHARE_T5AI_TOUCH_AMOLED_1_75": "t5",
+        "ZECTRIX_T5AI_NOTE_4": "t5"
       }
     },
     "ln882h": {
@@ -141,6 +155,7 @@
         "M5STACK_STICKS3": 8,
         "SEEED_ESP32S3_XIAO_SENSE": 8,
         "XINGZHI_ESP32S3_CUBE_096": 16,
+        "XTEINK_X4_PRO": 16,
         "WAVESHARE_ESP32S3_AMOLED_18": 16
       }
     },
