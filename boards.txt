@@ -1542,24 +1542,24 @@ ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-e
 ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-ESP32S3_BREAD_COMPACT_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/S_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/c_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/cpp_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/ar_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
 
 ESP32S3_BREAD_COMPACT_WIFI.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
 ESP32S3_BREAD_COMPACT_WIFI.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
 ESP32S3_BREAD_COMPACT_WIFI.build.capabilities=display,audio,pcm_chat,i2c,spi_loopback
-ESP32S3_BREAD_COMPACT_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=1 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=1 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
+ESP32S3_BREAD_COMPACT_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DTUYA_AI_UI=BOT_UI_OLED -DTUYA_HAS_CAMERA=0 -DTUYA_DISPLAY_COUNT=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=1 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=1 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/include_tkl.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/include_vendor.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
 ESP32S3_BREAD_COMPACT_WIFI.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/ld_flags.txt
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/pcm/{build.psram}/{build.console}/flags/libs_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt" -ltuya_bread_compact
 ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 ESP32S3_BREAD_COMPACT_WIFI.upload.tool=tyutool_esp

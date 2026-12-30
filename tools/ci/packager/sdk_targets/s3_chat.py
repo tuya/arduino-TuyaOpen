@@ -1,4 +1,4 @@
-"""Build-time fixes for the dedicated ESP32-S3 breadboard PCM vendor.
+"""Build-time fixes for the AI-capable ESP32-S3 OPI/UART SDK.
 
 Run only in the private, pinned TuyaOpen checkout. The generic switch_demo
 profiles and the released T5 SDK have different audio and memory layouts.
@@ -142,6 +142,34 @@ def add_chat_headers(checkout, staging):
         raise ValueError("Missing S3 AI headers")
     includes.extend(headers.read_text().splitlines())
     headers.write_text("\n".join(dict.fromkeys(includes)) + "\n")
-    for kind in ("c", "cpp"):
-        path = Path(staging) / "flags" / f"{kind}_flags.txt"
-        path.write_text("-DTUYA_AI_UI=BOT_UI_OLED\n-DTUYA_HAS_CAMERA=0\n-DTUYA_DISPLAY_COUNT=1\n" + path.read_text())
+
+
+def isolate_board(checkout, output):
+    """Only the Bread Compact variant links the fixed-pin hardware driver."""
+    cache = Path(checkout) / "platform/ESP32/tuya_open_sdk/build/CMakeCache.txt"
+    ar, = [line.split("=", 1)[1] for line in cache.read_text().splitlines()
+           if line.startswith("CMAKE_AR:FILEPATH=")]
+    libs = Path(output).resolve() / "libs"
+    sdk = libs / "libtuyaopen.a"
+    member = "esp32s3_bread_compact_wifi.c.o"
+    if subprocess.check_output([ar, "t", sdk], text=True).splitlines().count(member) != 1:
+        raise ValueError(f"Expected a single {member} in {sdk}")
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([ar, "x", sdk, member], cwd=tmp, check=True)
+        subprocess.run([ar, "rcs", libs / "libtuya_bread_compact.a", member], cwd=tmp, check=True)
+        subprocess.run([ar, "d", sdk, member], check=True)
+
+    # Keep the actual SDK features, but expose the selected board identity
+    # when these headers are included by an Arduino sketch.
+    header = Path(output) / "platform/ESP32/tuya_open_sdk/tuyaos_adapter/include/tuya_kconfig.h"
+    text = header.read_text()
+    for key, value, fallback in (
+        ("PLATFORM_BOARD", '"ESP32S3_BREAD_COMPACT_WIFI"', '#define PLATFORM_BOARD "ESP32-S3"'),
+        ("BOARD_CHOICE", '"ESP32S3_BREAD_COMPACT_WIFI"', '#define BOARD_CHOICE "ESP32-S3"'),
+        ("BOARD_CHOICE_BREAD_COMPACT_WIFI", "1",
+         "#define BOARD_CHOICE_ESP32_S3 1\n#define UART_NUM0_TX_PIN 43\n#define UART_NUM0_RX_PIN 44"),
+    ):
+        original = f"#define {key} {value}"
+        text = replace_once(text, original, f"#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)\n"
+                                           f"{original}\n#else\n{fallback}\n#endif")
+    header.write_text(text)

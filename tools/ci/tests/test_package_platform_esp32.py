@@ -13,6 +13,27 @@ from packager.package_platform_esp32 import PackagePlatformEsp32, install_esp_to
 
 
 class PackagePlatformEsp32IncludeTest(unittest.TestCase):
+    def test_s3_builds_six_profiles_with_one_ai_capable_uart(self):
+        from itertools import product
+        from packager import package_platform_esp32 as esp
+        with tempfile.TemporaryDirectory() as tmp:
+            info = SimpleNamespace(chip="esp32s3", name="sdk", output_path=tmp, build_app="switch_demo")
+            pkg = PackagePlatformEsp32(info, tmp)
+            pkg.profiles = list(product(("opi", "qspi", "none"), ("uart", "usb")))
+            with patch.multiple(pkg, git_clone=lambda: True, set_platform_ini=lambda _: True,
+                                build_platform=lambda *, prepare_only: prepare_only, archive_vendor=lambda _: True), \
+                    patch.object(pkg, "build_and_copy", return_value=True) as generic, \
+                    patch.object(pkg, "build_chat", return_value=True) as chat, \
+                    patch.object(esp, "s3_config"), patch.object(esp, "verify_profile"), \
+                    patch.object(esp, "verify_usb_uart"), patch.object(esp, "share_files") as share:
+                self.assertTrue(pkg.package())
+            root = Path(tmp, "tmp/sdk")
+            chat.assert_called_once_with(root / "opi/uart")
+            self.assertEqual(generic.call_count, 5)
+            self.assertEqual({call.args[0] for call in generic.call_args_list},
+                             {root / ram / mode for ram, mode in pkg.profiles} - {root / "opi/uart"})
+            self.assertCountEqual(share.call_args.args[1], pkg.profiles)
+
     def test_chat_build_failure_restores_generic_target_and_generated_files(self):
         from packager.sdk_targets import s3_chat
         with tempfile.TemporaryDirectory() as tmp:

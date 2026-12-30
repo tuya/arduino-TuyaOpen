@@ -37,16 +37,21 @@ def verify_usb_uart(library):
 def s3_config(checkout, ram, console):
     if ram not in ("opi", "qspi", "none") or console not in ("uart", "usb"):
         raise ValueError(f"Unknown S3 profile: {ram}/{console}")
-    # Build the upstream default first so tos.py downloads the pinned platform.
+    root = Path(checkout)
+    sdk = root / "platform/ESP32/tuya_open_sdk"
+    # ESP32 build_setup.py skips set-target whenever this generated header
+    # exists, including when tos.py clean switches to a different application.
+    (sdk / "build/config/sdkconfig.h").unlink(missing_ok=True)
     if (ram, console) == ("opi", "uart"):
         yield
         return
-    root = Path(checkout)
     board = root / "boards/ESP32/ESP32-S3/Kconfig"
     suffix = "usb_jtag" if console == "usb" else "uart"
-    defaults = root / "platform/ESP32/tuya_open_sdk" / f"sdkconfig_esp32s3_{suffix}"
+    defaults = sdk / f"sdkconfig_esp32s3_{suffix}"
+    base = sdk / "sdkconfig_esp32s3"
     original = {file: file.read_bytes() for file in (board, defaults)}
     kconfig, idf = (data.decode() for data in original.values())
+    original[base] = base.read_bytes()
     selections = []
     if ram != "none":
         selections.append("select ENABLE_EXT_RAM")
@@ -67,6 +72,9 @@ def s3_config(checkout, ram, console):
         if console == "usb":
             uart.write_text(patched)
         board.write_text(kconfig)
+        # TuyaOpen compiles against the base config before IDF selects the
+        # console-specific one. Both stages must see the same PSRAM settings.
+        base.write_text(idf)
         defaults.write_text(idf)
         yield
     finally:
@@ -107,8 +115,7 @@ def share_files(root, profiles):
     # Do not pool generated sdkconfig, tuya_kconfig, bootloaders or linker scripts.
     for folder in ("platform/ESP32/esp-idf", "src", "tuyaopen-core"):
         baseline = contents(paths[0] / folder)
-        # The PCM SDK has additional AI headers. Keep them private without
-        # duplicating the matching header trees in all six generic profiles.
+        # OPI/UART has additional AI headers. Share the other matching trees.
         matching = [paths[0]] + [p for p in paths[1:] if baseline and contents(p / folder) == baseline]
         if len(matching) < 2:
             continue

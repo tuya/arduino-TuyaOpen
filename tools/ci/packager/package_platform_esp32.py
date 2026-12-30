@@ -378,31 +378,32 @@ class PackagePlatformEsp32(PackagePlatform):
         if output.exists():
             shutil.rmtree(output)
         output.mkdir(parents=True)
+        # Fetch the SDK's pinned platform before editing its IDF defaults.
+        ini = os.path.join(self.config_path, "app_default.config")
+        if not self.set_platform_ini(ini) or not self.build_platform(prepare_only=True):
+            return False
         if self.package_info.chip != "esp32s3":
-            # Have tos.py fetch the platform revision pinned by this SDK.
-            # No firmware is compiled until the IDF defaults have been set.
-            ini = os.path.join(self.config_path, "app_default.config")
-            if not self.set_platform_ini(ini) or not self.build_platform(prepare_only=True):
-                return False
             defaults = Path(self.vendor_path, "tuya_open_sdk", f"sdkconfig_{self.package_info.chip}")
             with vfs_config(defaults):
                 return self.build_and_copy(output)
 
-        for ram, console in self.profiles:
+        # Use a generic profile as the baseline for shared headers. The OPI
+        # UART profile also includes AI and is compiled exactly once.
+        profiles = sorted(self.profiles, key=lambda pair: pair == ("opi", "uart"))
+        for ram, console in profiles:
             logging.info("Building S3 with %s PSRAM and %s console", ram, console)
             destination = output / ram / console
             destination.mkdir(parents=True)
             with s3_config(self.clone_path, ram, console):
-                if not self.build_and_copy(destination, archive=False):
+                if (ram, console) == ("opi", "uart"):
+                    if not self.build_chat(destination):
+                        return False
+                elif not self.build_and_copy(destination, archive=False):
                     return False
                 verify_profile(destination, ram, console)
                 if console == "usb":
                     verify_usb_uart(destination / "libs/libtuyaos_adapter.a")
-        chat = output / "pcm/opi/uart"
-        chat.mkdir(parents=True)
-        if not self.build_chat(chat):
-            return False
-        share_files(output, [*self.profiles, ("pcm/opi", "uart")])
+        share_files(output, profiles)
         return self.archive_vendor(str(output))
 
     def build_chat(self, output):
@@ -420,6 +421,7 @@ class PackagePlatformEsp32(PackagePlatform):
                 if not self.build_platform() or not self.copy_assets(str(output), archive=False):
                     return False
             verify_profile(output, "opi", "uart")
+            s3_chat.isolate_board(self.clone_path, output)
             # Run against the pinned sources after the temporary patches are restored.
             if not shutil.which("cc"):
                 raise RuntimeError("S3 PCM regression tests require a host C compiler")

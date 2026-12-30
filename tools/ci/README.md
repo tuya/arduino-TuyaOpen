@@ -15,7 +15,9 @@ python3 tools/ci/compile_matrix.py
 
 ## ESP32-S3 面包板的 YourChatBot 回归
 
-S3 打包在六套通用配置之外，使用固定版本的 TuyaOpen 和 `ESP32S3_BREAD_COMPACT_WIFI.config` 构建独立的 PCM SDK。构建过程在私有工作目录中临时应用录音、模式切换和 lwIP 配置，退出时恢复源码与网络配置。打包检查 PCM 编码、OPI、UART 和发送缓冲区，使用主机 C 编译器运行回归用例，然后按文件内容去重。面包板通过板型自动选用 `pcm/opi/uart`。草图无需指定 SDK 路径。
+S3 只构建六套 PSRAM 和串口组合。通用 S3 和面包板共用 `opi/uart`。此组合基于固定版本的 TuyaOpen 和 `ESP32S3_BREAD_COMPACT_WIFI.config`，包含 AI 与 PCM 组件。打包时将固定引脚的硬件注册对象从通用静态库拆出，只有面包板链接 `libtuya_bread_compact.a` 并配置 OLED。CI 检查最终 ELF，确认 IoT 示例未链接面包板驱动，YourChatBot 已链接音频和显示驱动。
+
+每轮构建前使上一轮的 `sdkconfig.h` 失效，确保 TuyaOpen 和 IDF 编译阶段使用匹配的 PSRAM 和串口设置。构建过程在私有工作目录中临时应用录音、模式切换和 lwIP 配置，退出时恢复源码与网络配置。打包检查 PCM 编码、OPI、UART 和发送缓冲区，使用主机 C 编译器运行回归用例，然后按文件内容去重。
 
 在 Linux 上可单独复测。第一条命令需要将 `TUYAOPEN_SDK_ROOT` 指向已准备好 ESP32 平台的固定版本 SDK。未设置时，常规主机测试会跳过依赖 SDK 的用例。第二条命令使用已安装的配套核心和 Vendor。
 

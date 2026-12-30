@@ -49,8 +49,11 @@ class BoardProfileTest(unittest.TestCase):
                 self.assertEqual("i2c" in features, board not in config["no_default_i2c"])
                 for key in ("display", "audio", "touch", "pcm_chat"):
                     self.assertEqual(key in features, board in config[key])
-                self.assertEqual("/pcm/" in rows[board + ".vendor.path"], "pcm_chat" in features)
+                self.assertNotIn("/pcm/", rows[board + ".vendor.path"])
+                self.assertEqual("-ltuya_bread_compact" in rows[board + ".compiler.flags.libs"], "pcm_chat" in features)
+                self.assertEqual("-DTUYA_AI_UI=BOT_UI_OLED" in rows[board + ".appBuild.flags"], "pcm_chat" in features)
                 if rows[board + ".build.chip"] == "esp32s3":
+                    self.assertEqual(rows[board + ".vendor.path"], rows["esp32s3.vendor.path"])
                     self.assertEqual("pcm_chat" in features, any(s.endswith("/YourChatBot.ino") for s in sketches))
 
     def test_release_coverage(self):

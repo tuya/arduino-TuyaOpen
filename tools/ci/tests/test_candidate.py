@@ -44,6 +44,21 @@ class CandidateTest(unittest.TestCase):
             self.assertIn('python tools/ci/candidate.py compile "$env:BOARD" "$env:INSTALLED" "$env:LOGS"', workflow)
             self.assertNotIn("arduino-cli compile --clean", workflow)
 
+    def test_s3_drivers_only_link_in_chat(self):
+        from unittest.mock import patch
+        import candidate
+        installed = Path("packages/tuya_open/hardware/tuya_open/1.4.12")
+        symbols = "0001 T board_register_hardware\n0002 T ai_audio_input_init\n" \
+                  "0003 T tdd_audio_no_codec_register\n0004 T tdd_disp_esp_ssd1306_register\n"
+        with patch.object(candidate.subprocess, "check_output", return_value=symbols):
+            candidate.check_s3_link(installed, Path("chat.elf"), True)
+            with self.assertRaisesRegex(ValueError, "board_register_hardware"):
+                candidate.check_s3_link(installed, Path("iot.elf"), False)
+        with patch.object(candidate.subprocess, "check_output", return_value="0001 T setup\n"):
+            candidate.check_s3_link(installed, Path("iot.elf"), False)
+            with self.assertRaisesRegex(ValueError, "ai_audio_input_init"):
+                candidate.check_s3_link(installed, Path("chat.elf"), True)
+
     def test_missing_empty_and_failed_qio_do_not_pass(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import patch

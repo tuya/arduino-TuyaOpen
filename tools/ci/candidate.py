@@ -67,6 +67,20 @@ def targets(job, installed):
         yield fqbn + ":" + options, installed / BASE
 
 
+def check_s3_link(installed, elf, chat):
+    """Check the installed OPI/UART SDK at link time, including dead code elimination."""
+    config = json.loads((CI / "package-config.json").read_text(encoding="utf-8"))
+    tool = next(t for t in config["toolchains"] if t["name"] == "xtensa-esp-elf")
+    nm = installed.parents[2] / "tools" / tool["name"] / tool["version"] / "bin/xtensa-esp32s3-elf-nm"
+    output = subprocess.check_output([nm, "-g", "--defined-only", elf], text=True)
+    symbols = {line.split()[-1] for line in output.splitlines() if line.split()}
+    drivers = {"board_register_hardware", "ai_audio_input_init", "tdd_audio_no_codec_register",
+               "tdd_disp_esp_ssd1306_register"}
+    unexpected = drivers - symbols if chat else drivers & symbols
+    if unexpected:
+        raise ValueError(f"S3 linkage mismatch in {elf.name}: {sorted(unexpected)}")
+
+
 def compile_board(board, installed, logs):
     if not (installed / "boards.txt").is_file() or (installed / "tools/ci").exists():
         raise ValueError(f"Invalid installed Arduino core at {installed}")
@@ -84,6 +98,14 @@ def compile_board(board, installed, logs):
             binary = Path(build) / (source.name + "_QIO.bin")
             size = binary.stat().st_size if binary.is_file() else 0
             passed = proc.returncode == 0 and size > 0
+            if (passed and board in ("esp32s3", "ESP32S3_BREAD_COMPACT_WIFI")
+                    and source.name in ("00_IoT_SimpleExample.ino", "YourChatBot.ino")):
+                try:
+                    check_s3_link(installed, Path(build) / (source.name + ".elf"), source.name == "YourChatBot.ino")
+                except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+                    with log.open("a", encoding="utf-8") as stream:
+                        print(exc, file=stream)
+                    passed = False
         results.append(dict(fqbn=fqbn, sketch=source.name, passed=passed, bytes=size, log=log.name))
         (logs / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         if not passed:

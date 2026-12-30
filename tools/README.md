@@ -124,7 +124,7 @@ void loop() {}
 | I²S 麦克风 | BCLK 5、WS 4、数据输入 6，左声道 | `TuyaBoardAudio::read(samples, count)` |
 | I²S 扬声器 | BCLK 15、WS 16、数据输出 7 | `TuyaBoardAudio::write(samples, count)` |
 
-打开 **AIcomponents → YourChatBot**，按示例配置产品和设备授权。选择此板型会自动链接支持 PCM 的 SDK，使用 BOOT 控制录音。通用 S3 的六套 PSRAM 与串口组合保持独立。
+打开 **AIcomponents → YourChatBot**，按示例配置产品和设备授权。选择此板型会使用 BOOT 控制录音。面包板和通用 S3 共用 OPI/UART SDK，其中已经包含 PCM 对话组件。面包板的硬件注册库和 OLED 配置只在此板型下启用。
 
 音频使用 `#include <TuyaBoardAudio.h>`。在单个任务中调用 `TuyaBoardAudio::begin()`，成功后可读写 16 kHz、单声道、有符号 16 位 PCM。缓冲区类型为 `int16_t[]`，长度和返回值均按采样点计。播放完成后给 DMA 留出约 60 ms，再调用 `TuyaBoardAudio::end()` 释放两路 I²S。
 
@@ -304,7 +304,7 @@ Linux x86-64 默认自动下载构建工具和输入。离线打包可指定下�
 
 1. 在仓库根目录执行 `git submodule update --init --recursive`。修改 `tools/ci/package-config.json` 后执行 `python3 script/make_boards.py`，一并提交 boards.txt。新增同芯片板型应核对电源、PSRAM、串口、容量与引脚，ESP 在 fixedBoards 中指定容量，S3 USB 板同时加入 usbBoards，T3 和 T5 在 boardAliases 中指定 variant，并在对应 variants 目录配置引脚。新增芯片还需独立 config、工具链及 vendor 版本。
 2. 在 Linux 上运行 `tools/ci/pack.sh 1.3.0 release`，示例版本仅用于本地。release 输出核心、九个 vendor 包（T2、T3、T5、LN882H 与五个 ESP 目标）和合并清单。单独调试可把 release 改为 esp32c3 等目标。每次运行会重写 manifest.json，SDK 克隆目录只用于构建缓存，请勿存放开发改动。
-3. ESP 编译源固定到 TuyaOpen 9da4e634，ESP32 平台 2f959eac，ESP-IDF v5.4。两套工具链的文件名、大小和 SHA-256 来自该 IDF 的 tools/tools.json。每个平台从 Ninja 链接参数收集库和链接脚本，移除演示应用库，最后统一清理 tuya_kconfig.h 中的应用宏。所有 ESP 目标共享 vendor-esp32 中的 esptool 和 TyuTool。S3 先构建默认 OPI/UART 下载平台，再在独立打包目录内切换其余组合。逐份核对 IDF 和 TuyaOpen 配置，打包时只合并内容完全相同的头文件目录和静态库。
+3. ESP 编译源固定到 TuyaOpen 9da4e634，ESP32 平台 2f959eac，ESP-IDF v5.4。两套工具链的文件名、大小和 SHA-256 来自该 IDF 的 tools/tools.json。每个平台从 Ninja 链接参数收集库和链接脚本，移除演示应用库，最后统一清理 tuya_kconfig.h 中的应用宏。所有 ESP 目标共享 vendor-esp32 中的 esptool 和 TyuTool。S3 先通过 prepare-only 下载平台，再构建六套 PSRAM 和串口组合。每次切换前让 ESP-IDF 重新生成配置头。逐份核对 IDF 和 TuyaOpen 配置，打包时只合并内容完全相同的头文件目录和静态库。
 4. 本地执行 `python3 -m unittest discover -s tools/ci/tests -v` 和 `python3 tools/ci/compile_matrix.py`。发布流水线在同一标签打包，基于全局索引生成测试索引，检查历史条目、工具链及归档元数据。Windows 作业安装指定版本后编译通用板示例、额外容量、S3 的 18 种组合以及具体 ESP 板型的 IoT、SPI、Wire 示例。T5 系列检查所有示例，TUYA_T5AI_BOARD 额外复用同一构建目录编译微信和 Chatbot 两种双语双字体 YourChatBot，另编译 OLED 布局并检查各自的 ELF 注册函数。所有编译通过后才更新全局索引。仓库根目录的 package.json 与 package_cn.json 是历史文件。
 5. 上板验收还需独立验证启动日志、引脚、联网、授权、双槽 OTA 和断电恢复。构建通过不能替代这些结果。
 

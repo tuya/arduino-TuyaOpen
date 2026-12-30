@@ -78,8 +78,6 @@ def build_flags(bi):
     # vendor path
     vendor_path = "{runtime.tools.vendor-" + bi.chip + ".path}"
     if bi.chip == "esp32s3":
-        if features["pcm_chat"]:
-            vendor_path += "/pcm"
         vendor_path += "/{build.psram}/{build.console}"
     print(f"{bi.name}.vendor.path={vendor_path}")
     # build flags
@@ -98,6 +96,8 @@ def build_flags(bi):
         extra = ' -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h"'
         if bi.chip == "esp32s3":
             extra += " -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1"
+            if features["pcm_chat"]:
+                extra += " -DTUYA_AI_UI=BOT_UI_OLED -DTUYA_HAS_CAMERA=0 -DTUYA_DISPLAY_COUNT=1"
         if bi.chip != "esp32":
             extra += " -DARDUINO_CHIP_esp32"
         storage = "--flash-mb {build.flash_mb}"
@@ -119,6 +119,8 @@ def build_flags(bi):
     print(f"{bi.name}.compiler.flags.ld=@{vendor_path}/flags/ld_flags.txt")
     shared = ' "-L{runtime.tools.vendor-esp32s3.path}/shared/libs"' if bi.chip == "esp32s3" else ""
     resource_link = ' "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"' if bi.chip == "T5" else ""
+    if features["pcm_chat"]:
+        resource_link += " -ltuya_bread_compact"
     print(f'{bi.name}.compiler.flags.libs="-L{vendor_path}/libs"{shared} "@{vendor_path}/flags/libs_flags.txt"{resource_link}')
     script = "" if bi.chip.startswith("esp32") else f' "-T{vendor_path}/packager-tools/{bi.chip}.ld"'
     print(f'{bi.name}.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={{build.path}}/{{build.project_name}}.map"{script} -o "{{build.path}}/{{build.project_name}}.elf"')
