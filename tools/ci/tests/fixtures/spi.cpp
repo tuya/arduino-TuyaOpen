@@ -36,7 +36,7 @@ enum {
     SPI_MODE2,
     SPI_MODE3
 };
-enum { TUYA_SPI_NUM_0, TUYA_SPI_NUM_1 };
+enum { TUYA_SPI_NUM_0, TUYA_SPI_NUM_1, TUYA_SPI_NUM_MAX };
 enum {
     TUYA_SPI0_MISO,
     TUYA_SPI0_MOSI,
@@ -53,7 +53,8 @@ struct TUYA_SPI_BASE_CFG_T {
 namespace arduino
 {
 struct SPISettings {
-    int getClockFreq() const { return 4000000; }
+    int clock = 4000000;
+    int getClockFreq() const { return clock; }
     int getBitOrder() const { return LSBFIRST; }
     int getDataMode() const { return SPI_MODE0; }
 };
@@ -67,13 +68,15 @@ struct HardwareSPI {
 };
 } // namespace arduino
 #define PR_ERR(...)
-static int pins[8], active = -1, status, initError, calls;
+static int pins[8], active = -1, status, initError, calls, starts;
 void       tkl_io_pinmux_config(int pin, int function)
 {
     pins[function] = pin;
 }
 int tkl_spi_init(int port, TUYA_SPI_BASE_CFG_T *)
 {
+    assert(active == -1);
+    ++starts;
     if (initError)
         return -1;
     active = port;
@@ -135,6 +138,21 @@ int main()
     status = -1; // On error even a nonzero partial response must be discarded.
     assert(SPI.transfer(0xab) == 0 && SPI.transfer16(0xbacd) == 0);
     SPI.endTransaction();
+    int first = starts;
+    SPI.beginTransaction(SPISettings());
+    assert(starts == first);
+    SPI.endTransaction();
+    SPISettings slower;
+    slower.clock = 1000000;
+    SPI.beginTransaction(slower);
+    assert(starts == first + 1);
+    SPIClassTuyaOpen peer(active);
+    peer.beginTransaction(SPISettings());
+    assert(starts == first + 1); // Do not disturb a live transaction.
+    SPI.endTransaction();
+    peer.beginTransaction(SPISettings());
+    assert(starts == first + 2);
+    peer.endTransaction();
     initError = 1;
     SPI.beginTransaction(SPISettings());
     int previous = calls;
@@ -143,6 +161,8 @@ int main()
     initError = 0;
     SPI.beginTransaction(SPISettings());
     assert(active != -1);
+    peer.end();
+    assert(active != -1); // Releasing the previous owner must leave this device alone.
     SPI.endTransaction();
     assert(csWrites == 0);
     SPI.begin(8);
@@ -152,4 +172,6 @@ int main()
     assert(csWrites == 2);
     SPI.endTransaction();
     assert(csWrites == 3);
+    SPI.end();
+    assert(active == -1);
 }

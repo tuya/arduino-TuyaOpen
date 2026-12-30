@@ -14,6 +14,9 @@
 #include "FreeRTOS.h"
 #include "event_groups.h"
 #include "tal_log.h"
+#ifdef ARDUINO_CHIP_esp32
+bool espDisconnectStation();
+#endif
 
 bool WiFiSTAClass::_autoReconnect = true;
 bool WiFiSTAClass::_useStaticIp = false;
@@ -99,6 +102,15 @@ bool WiFiSTAClass::disconnect(bool wifioff, bool eraseap)
 {
     OPERATE_RET rt = OPRT_OK;
     WiFiMode_t workMode = WiFi.getMode();
+#ifdef ARDUINO_CHIP_esp32
+    // The ESP TKL disconnect also stops the radio and leaves its cached mode
+    // unchanged. A normal Arduino disconnect must still allow a new scan.
+    if (workMode == WIFI_STA || workMode == WIFI_AP_STA) {
+        if (wifioff)
+            return WiFi.mode(workMode == WIFI_STA ? WIFI_OFF : WIFI_AP);
+        return espDisconnectStation();
+    }
+#endif
     if (workMode == WIFI_AP) {
         rt = tkl_wifi_stop_ap();
     } else if (workMode == WIFI_STA) {

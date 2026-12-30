@@ -20,6 +20,11 @@ extern "C" void tkl_spi_set_spic_flag(void);
 
 using namespace arduino;
 
+#ifdef ARDUINO_CHIP_esp32
+// The ESP TKL owns one device per port and keeps the shared bus alive.
+static SPIClassTuyaOpen *espDevice[TUYA_SPI_NUM_MAX] = {};
+#endif
+
 #ifndef TUYA_DEFAULT_SPI_PORT
 #define TUYA_DEFAULT_SPI_PORT TUYA_SPI_NUM_0
 #endif
@@ -76,7 +81,7 @@ void SPIClassTuyaOpen::begin()
 
 void SPIClassTuyaOpen::begin(int csPin)
 {
-    endTransaction();
+    end();
     _allowDefault = true;
     _csPin        = csPin;
 #ifdef ARDUINO_CHIP_esp32
@@ -110,6 +115,12 @@ void SPIClassTuyaOpen::begin(int csPin)
 void SPIClassTuyaOpen::end()
 {
     endTransaction();
+#ifdef ARDUINO_CHIP_esp32
+    if (static_cast<unsigned>(_port) < TUYA_SPI_NUM_MAX && espDevice[_port] == this) {
+        tkl_spi_deinit(_port);
+        espDevice[_port] = nullptr;
+    }
+#endif
     _allowDefault = false;
 }
 
@@ -132,6 +143,14 @@ void SPIClassTuyaOpen::beginTransaction(SPISettings settings)
         return;
     }
 
+#ifdef ARDUINO_CHIP_esp32
+    if (static_cast<unsigned>(_port) >= TUYA_SPI_NUM_MAX)
+        return;
+    auto &device = espDevice[_port];
+    if (device && device->_isBeginTransaction)
+        return;
+    const auto previous = _cfg;
+#endif
     _cfg.freq_hz = settings.getClockFreq();
 
     switch (settings.getDataMode()) {
@@ -153,12 +172,23 @@ void SPIClassTuyaOpen::beginTransaction(SPISettings settings)
 
     _cfg.bitorder = (settings.getBitOrder() == LSBFIRST) ? (TUYA_SPI_ORDER_LSB2MSB) : (TUYA_SPI_ORDER_MSB2LSB);
 
-    rt = tkl_spi_init(_port, &_cfg);
+#ifdef ARDUINO_CHIP_esp32
+    if (device && (device != this || previous.freq_hz != _cfg.freq_hz || previous.mode != _cfg.mode ||
+                   previous.bitorder != _cfg.bitorder)) {
+        tkl_spi_deinit(_port);
+        device = nullptr;
+    }
+    if (!device)
+#endif
+        rt = tkl_spi_init(_port, &_cfg);
     if (OPRT_OK != rt) {
         _allowDefault = false;
         PR_ERR("spi[%d] init fail, %d", _port, rt);
         return;
     }
+#ifdef ARDUINO_CHIP_esp32
+    device = this;
+#endif
     _isBeginTransaction = true;
 
     if (-1 != _csPin) {
@@ -174,7 +204,9 @@ void SPIClassTuyaOpen::endTransaction(void)
     _isBeginTransaction = false;
     _implicit           = false;
 
+#ifndef ARDUINO_CHIP_esp32
     tkl_spi_deinit(_port);
+#endif
 
     if (-1 != _csPin) {
         digitalWrite(_csPin, HIGH);

@@ -24,10 +24,15 @@ int16_t WiFiScanClass::scanNetworks(bool async, bool show_hidden, bool passive, 
                                     uint8_t channel, const char *ssid, const uint8_t *bssid)
 {
     scanDelete();
+#ifdef ARDUINO_CHIP_esp32
+    // ESP-IDF needs a running radio. Leave an active AP or connection intact.
+    if (WiFi.getMode() == WIFI_OFF && !WiFi.mode(WIFI_STA))
+        return WIFI_SCAN_FAILED;
+#endif
     if (tkl_wifi_scan_ap(nullptr, &ap_info, &ap_num) != OPRT_OK) {
         ap_info = nullptr;
         ap_num  = 0;
-        return -1;
+        return WIFI_SCAN_FAILED;
     }
     return ap_num;
 }

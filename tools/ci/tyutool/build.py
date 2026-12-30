@@ -30,6 +30,7 @@ def build(output):
         patch = Path(__file__).with_name("arduino.patch").read_text(encoding="utf-8")
         subprocess.run(["git", "apply", "-"], cwd=root, input=patch.encode("utf-8"), check=True)
         run("cargo", "build", "--locked", "--release", "-p", "tyutool-cli")
+        run("cargo", "test", "--locked", "--release", "-p", "tyutool-core", "--lib", "plugins::esp::common")
         target = Path(os.environ.get("CARGO_TARGET_DIR", "target"))
         binary = root / target / "release" / name
         if run(binary, "--version") != f"tyutool {VERSION}".encode():
@@ -47,7 +48,8 @@ def build(output):
         shutil.copy2(root / "LICENSE.txt", folder / "tyutool-LICENSE.txt")
         (folder / "tyutool-NOTICE.txt").write_text(
             f"TyuTool {VERSION} ({SOURCE} @ {COMMIT})\n"
-            "Arduino-TuyaOpen adds ESP32-C2 registration and enables ESP write verification.\n",
+            "Arduino-TuyaOpen adds ESP32-C2 registration, distinguishes CDC UART bridges "
+            "from native USB and enables ESP write verification.\n",
             encoding="utf-8")
 
 

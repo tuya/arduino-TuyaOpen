@@ -42,7 +42,7 @@ index 107dbfb..200a558 100644
  pub(crate) static ESP32C3_DEF: EspChipDef = EspChipDef {
      id: "ESP32C3",
 diff --git a/crates/tyutool-core/src/plugins/esp/common.rs b/crates/tyutool-core/src/plugins/esp/common.rs
-index 42f9136..45f9b52 100644
+index 42f9136..810503d 100644
 --- a/crates/tyutool-core/src/plugins/esp/common.rs
 +++ b/crates/tyutool-core/src/plugins/esp/common.rs
 @@ -62,7 +62,5 @@ impl ProgressCallbacks for ProgressAdapter<'_> {
@@ -54,13 +54,51 @@ index 42f9136..45f9b52 100644
 +        // of Write's range.
          self.pct_start = 0;
          self.pct_end = 100;
-@@ -261,5 +259,5 @@ pub(crate) fn run_esp(
+@@ -144,5 +142,6 @@ fn is_native_usb(port_name: &str, info: &UsbPortInfo) -> bool {
+     info.pid == USB_SERIAL_JTAG_PID
+         || info.vid == ESPRESSIF_VID
+-        || port_name.contains("usbmodem")
+-        || port_name.contains("ttyACM")
++        // CH343 and other UART bridges also enumerate as CDC ACM. Only
++        // infer a native USB device from its name when the VID is missing.
++        || (info.vid == 0 && (port_name.contains("usbmodem") || port_name.contains("ttyACM")))
+ }
+@@ -154,8 +153,5 @@ fn choose_before_reset(port_name: &str, info: &UsbPortInfo) -> ResetBeforeOperat
+         return ResetBeforeOperation::DefaultReset;
+     }
+-    let native_usb = info.vid == ESPRESSIF_VID
+-        || port_name.contains("usbmodem") // macOS native USB CDC
+-        || port_name.contains("ttyACM"); // Linux native USB CDC
+-    if native_usb {
++    if is_native_usb(port_name, info) {
+         ResetBeforeOperation::UsbReset
+     } else {
+@@ -261,5 +257,5 @@ pub(crate) fn run_esp(
          conn,
          true,           // use_stub — loads RAM stub for faster flash ops
 -        false,          // verify — we do our own progress reporting
 +        true,           // Arduino uploads must verify the bytes written
          false,          // skip
          Some(def.chip), // expected chip; mismatch → error
+@@ -781,2 +777,18 @@ mod tests {
++    #[test]
++    fn cdc_bridge_uses_uart_reset_even_with_acm_or_usbmodem_name() {
++        let bridge = usb_info(0x1a86, 0x55d3);
++        for name in ["/dev/ttyACM2", "/dev/cu.usbmodem1234"] {
++            assert!(!is_native_usb(name, &bridge));
++            assert!(matches!(
++                choose_before_reset(name, &bridge),
++                ResetBeforeOperation::DefaultReset
++            ));
++        }
++        assert!(matches!(
++            choose_before_reset("/dev/ttyACM3", &usb_info(0, 0)),
++            ResetBeforeOperation::UsbReset
++        ));
++    }
++
+     #[test]
+     fn uart_bridge_keeps_default_reset() {
 diff --git a/crates/tyutool-core/src/plugins/esp32c2.rs b/crates/tyutool-core/src/plugins/esp32c2.rs
 new file mode 100644
 index 0000000..3fab61c

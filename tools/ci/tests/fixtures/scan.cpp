@@ -8,7 +8,21 @@
 #include <cstdint>
 using String            = std::string;
 using WF_AP_AUTH_MODE_E = int;
-enum { OPRT_OK, WAAM_OPEN };
+enum { OPRT_OK, WAAM_OPEN, WIFI_OFF, WIFI_STA, WIFI_AP, WIFI_SCAN_FAILED = -2 };
+#ifdef ARDUINO_CHIP_esp32
+static struct {
+    int  current = WIFI_OFF;
+    bool ready   = false;
+    int  getMode() { return current; }
+    bool mode(int requested)
+    {
+        assert(current == WIFI_OFF && requested == WIFI_STA);
+        if (ready)
+            current = requested;
+        return ready;
+    }
+} WiFi;
+#endif
 struct AP_IF_S {
     uint8_t ssid[33], bssid[6], security, channel;
     int     rssi;
@@ -32,13 +46,21 @@ void tkl_wifi_release_ap(AP_IF_S *p)
 int main()
 {
     WiFiScanClass scan{};
+#ifdef ARDUINO_CHIP_esp32
+    assert(scan.scanNetworks() == WIFI_SCAN_FAILED);
+    WiFi.ready = true;
+#endif
     assert(scan.scanNetworks() == 1);
+#ifdef ARDUINO_CHIP_esp32
+    assert(WiFi.current == WIFI_STA);
+    WiFi.current = WIFI_AP;
+#endif
     assert(scan.scanNetworks() == 1);
     assert(releases == 1);
     scan.scanDelete();
     scan.scanDelete();
     assert(releases == 2 && scan.getScanInfoByIndex(0) == nullptr);
     status = -1;
-    assert(scan.scanNetworks() < 0);
+    assert(scan.scanNetworks() == WIFI_SCAN_FAILED);
     assert(scan.getScanInfoByIndex(0) == nullptr);
 }

@@ -25,7 +25,9 @@ void loop()
     int n = WiFi.scanNetworks();
 
    Serial.println("Scan done");
-    if (n == 0) {
+    if (n < 0) {
+        Serial.println("Scan failed");
+    } else if (n == 0) {
         Serial.println("no networks found");
     } else {
         Serial.print(n);

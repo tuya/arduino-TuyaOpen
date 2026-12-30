@@ -51,6 +51,7 @@ class CoreIoTest(unittest.TestCase):
             for name in ("WiFiScan.h", "WiFiScan.cpp"):
                 shutil.copy(ROOT / "libraries/WiFi/src" / name, tmp)
             binary = tmp / "wifi"
-            subprocess.run(["g++", "-std=c++11", "-I", tmp, Path(__file__).parent / "fixtures/scan.cpp",
-                            "-o", binary], check=True)
-            subprocess.run([binary], check=True, timeout=5)
+            for flags in ([], ["-DARDUINO_CHIP_esp32"]):
+                subprocess.run(["g++", "-std=c++11", *flags, "-I", tmp, Path(__file__).parent / "fixtures/scan.cpp",
+                                "-o", binary], check=True)
+                subprocess.run([binary], check=True, timeout=5)
