@@ -31,7 +31,7 @@ class BoardMatrixTest(unittest.TestCase):
                          if line and not line.startswith("#"))
 
     def test_c6_pwm_does_not_reassign_flash_or_renumber_channels(self):
-        port = Path(__file__).resolve().parents[3] / "variants/esp32c6/esp32c6_hw_port.c"
+        port = ROOT / "variants/esp_common/esp32c6.inc"
         pins = re.search(r"pwmPins\[\]\s*=\s*\{([^}]+)\}", port.read_text()).group(1)
         self.assertEqual([int(n) for n in pins.split(",")], [18, 19, 22, 23])
 
@@ -109,8 +109,20 @@ class BoardMatrixTest(unittest.TestCase):
             console = "usb" if board in s3["usbBoards"] else "uart"
             self.assertEqual(self.rows[board + ".build.console"], console)
             self.assertEqual(jobs[board]["extra_options"], "")
-        for board, variant in self.config["platforms"]["t5"]["boardAliases"].items():
-            self.assertEqual(self.rows[board + ".build.variant"], variant)
+
+    def test_each_board_owns_its_variant(self):
+        boards = re.findall(r"^(\w+)\.name=", self.boards, re.M)
+        variants = ROOT / "variants"
+        self.assertCountEqual(boards, [p.parent.name for p in variants.glob("*/pins_arduino.h")])
+        for board in boards:
+            with self.subTest(board=board):
+                self.assertEqual(self.rows[board + ".build.variant"], board)
+                folder = variants / board
+                self.assertTrue(any(p.suffix in (".c", ".cpp") for p in folder.iterdir()))
+                features = self.rows[board + ".build.capabilities"].split(",")
+                self.assertEqual((folder / "TuyaBoardDisplay.h").is_file(), "display" in features)
+                if self.rows[board + ".build.chip"] == "T5":
+                    self.assertTrue((folder / "board_com_api.h").is_file())
 
     def test_index_contains_every_board_and_pinned_compilers(self):
         base = base_index()

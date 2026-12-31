@@ -2,7 +2,9 @@
 
 import json
 import os
-import sys
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
 
 current_path = os.path.dirname(os.path.abspath(__file__))
 current_path = os.path.normpath(current_path)
@@ -10,12 +12,11 @@ current_path = os.path.normpath(current_path)
 compiler_path = "{runtime.tools.gcc-arm-none-eabi.path}"
 
 class board_info_class():
-    def __init__(self, name, chip, vendor_name, product_name, variant, upload_baud_rate_list, toolchain=compiler_path, toolchain_pre="arm-none-eabi-", core="tuya_open"):
+    def __init__(self, name, chip, vendor_name, product_name, upload_baud_rate_list, toolchain=compiler_path, toolchain_pre="arm-none-eabi-", core="tuya_open"):
         self.name = name # board name in boards.txt
         self.chip = chip # chip name
         self.vendor_name = vendor_name # board manufacturer name
         self.product_name = product_name # board name
-        self.variant = variant # variant name
         self.toolchain = toolchain # toolchain
         self.toolchain_pre = toolchain_pre # toolchain prefix
         self.core = core
@@ -39,6 +40,9 @@ class board_info_class():
             self.board = vendor_name.replace(" ", "_") + "_" + product_name.replace(" ", "_")
 
 def build_header(bi):
+    pins = Path(current_path).parent / "variants" / bi.name / "pins_arduino.h"
+    if not pins.is_file():
+        raise FileNotFoundError(f"{bi.name}: missing variant header {pins}")
     print()
     print(f"# --------------------------------------------------")
     print(f"# {bi.board_name_ide.center(50).rstrip()}")
@@ -47,7 +51,7 @@ def build_header(bi):
     print(f"{bi.name}.build.chip={bi.chip}")
     print(f"{bi.name}.build.board={bi.board}")
     print(f"{bi.name}.build.core={bi.core}")
-    print(f"{bi.name}.build.variant={bi.variant}")
+    print(f"{bi.name}.build.variant={bi.name}")
 
 def build_toolchain(bi):
     print()
@@ -191,39 +195,34 @@ def make_board(board_info, sizes=None, config=None):
 
     return True
 
-if __name__ == "__main__":
-    # print() redirect to a file
-    board_file = os.path.join(current_path, "../" "boards.txt")
-    board_file = os.path.normpath(board_file)
-    sys.stdout = open(board_file, "w", newline='\n')
-
+def generate_boards():
     build_menu_head()
 
     t2_upload_speed_list = [921600, 115200, 230400, 460800, 1500000, 2000000]
-    t2_bi = board_info_class("t2", "t2", "", "T2", "t2", t2_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
+    t2_bi = board_info_class("t2", "t2", "", "T2", t2_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
     make_board(t2_bi)
 
     t3_upload_speed_list = [921600, 115200, 230400, 460800, 1500000, 2000000]
-    t3_bi = board_info_class("t3", "t3", "", "T3", "t3", t3_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
+    t3_bi = board_info_class("t3", "t3", "", "T3", t3_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
     make_board(t3_bi)
 
     t5_upload_speed_list = [921600, 115200, 230400, 460800, 1500000, 2000000]
-    t5_bi = board_info_class("t5", "T5", "", "T5", "t5", t5_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
+    t5_bi = board_info_class("t5", "T5", "", "T5", t5_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
     make_board(t5_bi)
 
     config = os.path.join(current_path, "../tools/ci/package-config.json")
     with open(config, encoding="utf-8") as src:
         platforms = json.load(src)["platforms"]
-    for name, variant in platforms["t3"]["boardAliases"].items():
-        make_board(board_info_class(name, "t3", "", name, variant, t3_upload_speed_list))
-    for name, variant in platforms["t5"]["boardAliases"].items():
-        board = board_info_class(name, "T5", "", name, variant, t5_upload_speed_list, compiler_path, "arm-none-eabi-")
+    for name in platforms["t3"]["boardAliases"]:
+        make_board(board_info_class(name, "t3", "", name, t3_upload_speed_list))
+    for name in platforms["t5"]["boardAliases"]:
+        board = board_info_class(name, "T5", "", name, t5_upload_speed_list, compiler_path, "arm-none-eabi-")
         if name == "XH_WB5E":
             board.board_name_ide = "XH WB5E"
         make_board(board)
 
     ln882h_upload_speed_list = [921600, 115200, 230400, 460800, 1500000, 2000000]
-    ln882h_bi = board_info_class("ln882h", "ln882h", "", "LN882H", "ln882h", ln882h_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
+    ln882h_bi = board_info_class("ln882h", "ln882h", "", "LN882H", ln882h_upload_speed_list, compiler_path, "arm-none-eabi-", "tuya_open")
     make_board(ln882h_bi)
 
     for chip, platform in platforms.items():
@@ -237,10 +236,7 @@ if __name__ == "__main__":
         for name, sizes in boards.items():
             if not set(sizes).issubset(platform["flashSizes"]):
                 raise ValueError(f"{name}: unsupported flash size")
-            # Prefer a board's own pin map and peripheral drivers when available.
-            pins = os.path.join(current_path, "..", "variants", name, "pins_arduino.h")
-            variant = name if os.path.isfile(pins) else chip
-            board = board_info_class(name, chip, "", name.upper(), variant,
+            board = board_info_class(name, chip, "", name.upper(),
                                      [921600, 115200, 230400, 460800, 1500000, 2000000],
                                      "{runtime.tools." + compiler + ".path}", prefix)
             if name == chip and chip != "esp32":
@@ -248,3 +244,11 @@ if __name__ == "__main__":
             if len(board.board) > 31:
                 raise ValueError("ESP application descriptor board name exceeds 31 bytes")
             make_board(board, sizes, platform)
+
+
+if __name__ == "__main__":
+    # Leave the previous file intact if any board definition is invalid.
+    with redirect_stdout(StringIO()) as out:
+        generate_boards()
+    board_file = Path(current_path).parent / "boards.txt"
+    board_file.write_bytes(out.getvalue().encode("utf-8"))

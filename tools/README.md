@@ -45,7 +45,7 @@ arduino-cli compile -b tuya_open:tuya_open:WAVESHARE_ESP32S3_AMOLED_18 libraries
 
 ## T3 LCD DevKit
 
-选择 `T3_LCD_DEVKIT` 后，`Wire` 使用触摸总线 SDA 13、SCL 12。240×240 屏幕的 SPI 时钟、数据和片选分别为 14、16 和 40。DC 为 15，复位为 17，背光为 32。该板没有配置通用 LED 和按键，避免自检程序驱动背光。屏幕和触摸控制器需由应用初始化。详见[板级头文件](../variants/t3/boards/T3_LCD_DEVKIT.h)。
+选择 `T3_LCD_DEVKIT` 后，`Wire` 使用触摸总线 SDA 13、SCL 12。240×240 屏幕的 SPI 时钟、数据和片选分别为 14、16 和 40。DC 为 15，复位为 17，背光为 32。该板没有配置通用 LED 和按键，避免自检程序驱动背光。屏幕和触摸控制器需由应用初始化。详见[板级头文件](../variants/T3_LCD_DEVKIT/pins_arduino.h)。
 
 ## T5AI 新板型与外设验收
 
@@ -69,11 +69,11 @@ arduino-cli compile -b tuya_open:tuya_open:WAVESHARE_ESP32S3_AMOLED_18 libraries
 | WAVESHARE_T5AI_TOUCH_AMOLED_1_75 | 无 | 12 | 电源保持 19，电源键 18，触摸复位 42 |
 | ZECTRIX_T5AI_NOTE_4 | 34 低有效 | 43 确认 | V1.1，翻页键 12、24，电源保持 44。GPIO21 是充电信号，默认关闭 Wire |
 
-[板型头文件](../variants/t5/boards) 按 TuyaOpen 同名目录整理。表内按键低有效，主按键使用 `BUTTON_BUILTIN`。电源保持脚在 `setup()` 前直接输出高电平，其他电源域由应用按需启用。未单列的型号沿用 T5 的 I²C0 和 SDA 21、SCL 20。Zectrix 外接 I²C 时需调用 `Wire.begin(sda, scl, frequency)` 指定可用引脚。
+每块板的引脚都在自己的 `pins_arduino.h` 中配置，参见 [LCKFB_T5AI_TOUCH](../variants/LCKFB_T5AI_TOUCH/pins_arduino.h)。表内按键低有效，主按键使用 `BUTTON_BUILTIN`。电源保持脚在 `setup()` 前直接输出高电平，其他电源域由应用按需启用。未单列的型号沿用 T5 的 I²C0 和 SDA 21、SCL 20。Zectrix 外接 I²C 时需调用 `Wire.begin(sda, scl, frequency)` 指定可用引脚。
 
 板级常量使用 `TUYA_…_PIN` 命名，例如 `TUYA_SPEAKER_EN_PIN`、`TUYA_LCD_CS_PIN` 和 `TUYA_EPD_BUSY_PIN`。这些常量用于应用选择对应驱动及接线。T5 的默认 SPI 总线保持不变，使用屏幕或 SD 前须确认引脚复用。当前未提供这些新板的整机 AI、显示、触摸或运动控制驱动。
 
-新增 T5AI 板型共用 T5 SDK 和基础 variant，按板名切换 Arduino 引脚。SDK 中编译的音频、摄像头和显示驱动仍是原 T5 配置。下方的扩展板配置只适用于 TUYA_T5AI_BOARD。示例按 LED_BUILTIN 和 BUTTON_BUILTIN 取引脚，外接灯和按键可在草图中指定自己的 GPIO。
+T5AI 板型共用 T5 SDK，各自的 variant 定义引脚和板级初始化。SDK 中编译的音频、摄像头和显示驱动仍是原 T5 配置。下方的扩展板配置只适用于 TUYA_T5AI_BOARD。示例按 LED_BUILTIN 和 BUTTON_BUILTIN 取引脚，外接灯和按键可在草图中指定自己的 GPIO。
 
 [BoardCheck](../libraries/Peripherals/examples/BoardCheck/BoardCheck.ino) 供串口和外设自检。串口监视器使用 115200，检查板名、灯和按键。星智应显示黑白棋盘，微雪应显示彩条并在触摸时打印坐标。微雪的 SD 片选为扩展 IO，不能直接用 GPIO0 代替。屏幕测试由该示例显式初始化，应用可按需参考。
 
@@ -300,9 +300,17 @@ Linux x86-64 默认自动下载构建工具和输入。离线打包可指定下�
 
 启用资源时仅在该次草图链接中包装 `ai_ui_get_text_font` 和 `ai_audio_player_alert`。双语音频使用 T5.ld 已有的 `.ts2.rodata.*` 区放置两段开机提示音，减少 64 KiB 对齐造成的空间浪费。升级基包时需重新核对字体符号、提示音枚举顺序和链接布局，并重新跑完整聊天应用回归。
 
+## 新增开发板
+
+Arduino IDE 在“工具 → 开发板”中选择板型。例如选择 `LCKFB_T5AI_TOUCH`，编译器就会使用 [variants/LCKFB_T5AI_TOUCH](../variants/LCKFB_T5AI_TOUCH) 下的引脚和初始化代码。草图可直接使用 `BUTTON_BUILTIN`、`SDA`、`SCL` 等定义，无需额外指定板型宏。
+
+1. 在 [package-config.json](ci/package-config.json) 中登记板型 ID。T3 和 T5 在 `boardAliases` 列表追加 ID。ESP 在 `fixedBoards` 指定容量，S3 USB 板同时加入 `usbBoards`。
+2. 创建同名的 `variants/<板型 ID>/`，在 `pins_arduino.h` 配置引脚，并在该目录放置板级初始化和专用外设驱动。可参考同芯片的板型，复用 `t3_common`、`t5_common` 或 `esp_common` 中的公共实现。核对电源、PSRAM、串口和 Flash 容量。
+3. 按实际支持的功能更新 [capabilities.json](../variants/capabilities.json)。执行 `python3 script/make_boards.py` 生成 `boards.txt`，确认 `<板型 ID>.build.variant` 与目录名一致，连同板级文件一起提交。
+
 ## 打包与回归
 
-1. 在仓库根目录执行 `git submodule update --init --recursive`。修改 `tools/ci/package-config.json` 后执行 `python3 script/make_boards.py`，一并提交 boards.txt。新增同芯片板型应核对电源、PSRAM、串口、容量与引脚，ESP 在 fixedBoards 中指定容量，S3 USB 板同时加入 usbBoards，T3 和 T5 在 boardAliases 中指定 variant，并在对应 variants 目录配置引脚。新增芯片还需独立 config、工具链及 vendor 版本。
+1. 在仓库根目录执行 `git submodule update --init --recursive`。修改 `tools/ci/package-config.json` 后执行 `python3 script/make_boards.py`，一并提交 `boards.txt`。新增芯片还需独立 config、工具链及 vendor 版本。
 2. 在 Linux 上运行 `tools/ci/pack.sh 1.3.0 release`，示例版本仅用于本地。release 输出核心、九个 vendor 包（T2、T3、T5、LN882H 与五个 ESP 目标）和合并清单。单独调试可把 release 改为 esp32c3 等目标。每次运行会重写 manifest.json，SDK 克隆目录只用于构建缓存，请勿存放开发改动。
 3. ESP 编译源固定到 TuyaOpen 9da4e634，ESP32 平台 2f959eac，ESP-IDF v5.4。两套工具链的文件名、大小和 SHA-256 来自该 IDF 的 tools/tools.json。每个平台从 Ninja 链接参数收集库和链接脚本，移除演示应用库，最后统一清理 tuya_kconfig.h 中的应用宏。所有 ESP 目标共享 vendor-esp32 中的 esptool 和 TyuTool。S3 先通过 prepare-only 下载平台，再构建六套 PSRAM 和串口组合。每次切换前让 ESP-IDF 重新生成配置头。逐份核对 IDF 和 TuyaOpen 配置，打包时只合并内容完全相同的头文件目录和静态库。
 4. 本地执行 `python3 -m unittest discover -s tools/ci/tests -v` 和 `python3 tools/ci/compile_matrix.py`。发布流水线在同一标签打包，基于全局索引生成测试索引，检查历史条目、工具链及归档元数据。Windows 作业安装指定版本后编译通用板示例、额外容量、S3 的 18 种组合以及具体 ESP 板型的 IoT、SPI、Wire 示例。T5 系列检查所有示例，TUYA_T5AI_BOARD 额外复用同一构建目录编译微信和 Chatbot 两种双语双字体 YourChatBot，另编译 OLED 布局并检查各自的 ELF 注册函数。所有编译通过后才更新全局索引。仓库根目录的 package.json 与 package_cn.json 是历史文件。

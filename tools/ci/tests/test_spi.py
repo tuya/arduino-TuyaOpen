@@ -15,11 +15,10 @@ class SpiTest(unittest.TestCase):
             (path / "api").mkdir()
             for header in ("api/HardwareSPI", "Arduino", "tal_log", "tkl_spi", "tuya_cloud_types", "tkl_pinmux"):
                 (path / (header + ".h")).touch()
-            for board in ("ESP32C6", "ESP32S3", "WAVESHARE_ESP32S3_AMOLED_18", "XTEINK_X4_PRO"):
-                with self.subTest(board=board):
-                    variant = {"ESP32C6": "esp32c6", "XTEINK_X4_PRO": "XTEINK_X4_PRO"}.get(board, "esp32s3")
+            for variant in ("esp32c6", "esp32s3", "WAVESHARE_ESP32S3_AMOLED_18", "XTEINK_X4_PRO"):
+                with self.subTest(board=variant):
                     binary = path / "spi.exe"
-                    subprocess.run(["g++", "-std=c++11", "-DARDUINO_CHIP_esp32", "-DARDUINO_" + board,
+                    subprocess.run(["g++", "-std=c++11", "-DARDUINO_CHIP_esp32", "-DARDUINO_" + variant.upper(),
                                     "-I", path, "-I", ROOT / "variants" / variant, "-I", ROOT / "libraries/SPI/src",
                                     Path(__file__).parent / "fixtures/spi.cpp", "-o", binary], check=True)
                     subprocess.run([binary], check=True, timeout=10)

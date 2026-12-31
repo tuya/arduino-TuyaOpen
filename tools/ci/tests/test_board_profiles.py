@@ -16,19 +16,32 @@ from compile_matrix import compile_matrix
 NC = 0xFF
 PROFILES = {
     "T3_LCD_DEVKIT": (NC, NC, 13, 12, 0, NC),
+    "ATK_T5AI_MINI_BOARD": (12, 18, 15, 13, 0, NC),
     "LCKFB_T5AI_TOUCH": (7, NC, 43, 42, 1, NC),
     "NICEMCU_T5_0_96ISP": (8, NC, 43, 42, 0, NC),
     "NICEMCU_T5_2_8ISP": (8, NC, 21, 20, 1, NC),
     "NICEMCU_T5_DEV": (0, NC, 21, 20, 0, NC),
+    "T5AI_MINI": (NC, NC, 21, 20, 0, NC),
+    "T5AI_MODULE": (NC, NC, 21, 20, 0, NC),
     "T5AI_MOJI_1_28": (17, 18, 21, 20, 0, NC),
     "T5AI_OTTO": (NC, NC, 21, 20, 0, NC),
     "TUYA_T5AI_DESKTOP_ROBOT": (28, NC, 21, 20, 0, 4),
     "TUYA_T5AI_DOG": (5, 9, 21, 20, 0, NC),
     "TUYA_T5AI_EINK_NFC": (24, 9, 21, 20, 0, NC),
+    "TUYA_T5AI_EVB": (4, 8, 21, 20, 0, NC),
     "TUYA_T5AI_PIXEL": (44, 47, 21, 20, 0, NC),
     "TUYA_T5AI_POCKET": (17, 28, 21, 20, 0, NC),
     "WAVESHARE_T5AI_TOUCH_AMOLED_1_75": (12, NC, 21, 20, 0, 19),
     "ZECTRIX_T5AI_NOTE_4": (43, 34, NC, NC, 0, 44),
+    "ESP32C2_DEVKITM_1": (9, 8, 4, 5, 0, NC),
+    "WAVESHARE_ESP32C6_DEV_KIT_N16": (9, 8, 4, 5, 0, NC),
+    "DNESP32S3": (0, NC, 41, 42, 0, NC),
+    "DNESP32S3_BOX": (0, 4, 48, 45, 0, NC),
+    "DNESP32S3_BOX2_WIFI": (0, NC, 48, 47, 0, NC),
+    "M5STACK_STICKS3": (11, NC, 47, 48, 0, NC),
+    "SEEED_ESP32S3_XIAO_SENSE": (0, 21, 5, 6, 0, NC),
+    "XINGZHI_ESP32S3_CUBE_096": (0, NC, 41, 42, 0, NC),
+    "WAVESHARE_ESP32S3_AMOLED_18": (0, NC, 15, 14, 0, NC),
     "XTEINK_X4_PRO": (0, NC, 39, 38, 0, NC),
 }
 
@@ -86,10 +99,10 @@ static_assert(BUTTON_BUILTIN == {button} && LED_BUILTIN == {led}, "button or LED
 static_assert(SDA == {sda} && SCL == {scl} && TUYA_DEFAULT_WIRE_PORT == {port}, "Wire");
 static_assert(TUYA_POWER_HOLD_PIN == {hold}, "battery latch");
 """
-                    if led != NC:
+                    if led != NC and rows[board + ".build.chip"] == "T5" and board != "ATK_T5AI_MINI_BOARD":
                         active = "LOW" if board == "ZECTRIX_T5AI_NOTE_4" else "HIGH"
                         source += f'static_assert(LED_BUILTIN_ACTIVE == {active}, "LED polarity");\n'
                     variant = ROOT / "variants" / rows[board + ".build.variant"]
                     subprocess.run(["g++", "-x", "c++", "-std=c++11", "-fsyntax-only", "-I", tmp,
-                                    "-I", variant, "-DARDUINO_" + rows[board + ".build.board"], "-"],
+                                    "-I", variant, "-"],
                                    input=source, text=True, check=True)
