@@ -36,6 +36,9 @@ class CoreIoTest(unittest.TestCase):
             for name in ("Arduino", "tuya_cloud_types", "tal_memory", "tkl_pinmux", "tkl_i2c",
                          "tkl_uart", "tal_mutex"):
                 (tmp / (name + ".h")).touch()
+            (tmp / "driver").mkdir()
+            for header in ("usb_serial_jtag.h", "usb_serial_jtag_vfs.h"):
+                (tmp / "driver" / header).touch()
             for name in ("SerialUART.h", "SerialUART.cpp"):
                 shutil.copy(ROOT / "cores/tuya_open" / name, tmp)
             binary = tmp / "bus"

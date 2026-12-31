@@ -82,7 +82,7 @@ class packager_class():
         info = self.chip_info
         if info.chip.startswith("esp32"):
             metadata = upload_manifest(Path(info.bin_file_QIO).read_bytes(), info.chip,
-                                       info.board, info.flash_mb, info.tools_path)
+                                       info.board, info.flash_mb, info.tools_path, info.console)
             Path(arduino_upload_binary).with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
 
         return True

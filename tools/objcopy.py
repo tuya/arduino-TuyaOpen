@@ -30,6 +30,7 @@ def log_config(level=logging.INFO):
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--esp-tools")
+    parser.add_argument("--console", choices=["uart", "usb"])
     parser.add_argument("--flash-mb", type=int)
     parser.add_argument("--chip", type=str, required=True, help="chip type")
     parser.add_argument("--board", type=str, required=True, help="board name")
@@ -81,6 +82,7 @@ if __name__ == "__main__":
     packager = packager.packager_class(args.chip, args.board, compiler_path, tools_path, output_path, args.sketch_name, sketch_version)
 
     packager.chip_info.flash_mb = args.flash_mb
+    packager.chip_info.console = args.console
     packager.chip_info.esp_tools = args.esp_tools
     if not packager.elf_to_binary():
         sys.exit(1)

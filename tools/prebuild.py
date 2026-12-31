@@ -49,9 +49,9 @@ def storage_flags(args):
     limit = app_limit(table, profile["offsets"], args.flash_mb, (tools / "ota_data_initial.bin").stat().st_size)
     detail = ""
     if args.chip == "esp32s3":
-        if (vendor.parent.name, vendor.name) != (args.psram, args.console):
-            raise ValueError("Selected PSRAM or console does not match the ESP32-S3 SDK")
-        detail = f", PSRAM {args.psram}, console {args.console}"
+        if vendor.name != args.psram or not args.console:
+            raise ValueError("Inconsistent ESP32-S3 PSRAM or missing Serial selection")
+        detail = f", PSRAM {args.psram}, Serial {args.console}"
     logging.info("%s | Flash %d MB, dual OTA, max sketch %d bytes%s", args.board, args.flash_mb, limit, detail)
     slots, _ = ota_layout(table, profile["offsets"], args.flash_mb)
     return f"-DTUYA_OTA_SLOT_BYTES={limit}\n" + "".join(

@@ -93,8 +93,7 @@ def build_vendor(platform_key, platform_config, output_path, *, compile_only=Fal
     if family == "esp32":
         packager.flash_sizes = platform_config["flashSizes"]
     if platform_key == "esp32s3":
-        packager.profiles = [(ram, console) for ram in platform_config["psramModes"]
-                             for console in platform_config["consoleModes"]]
+        packager.profiles = platform_config["psramModes"]
     if "binaryBase" in platform_config:
         packager.repackage_binary(platform_config["binaryBase"])
     elif "sdkTarget" in platform_config:

@@ -22,13 +22,14 @@ def esptool(root):
     return host_tool(root, "esptool")
 
 
-def upload_manifest(image, chip, board, flash_mb, tools):
-    # The S3 vendor path ends in <psram>/<console>/packager-tools.
+def upload_manifest(image, chip, board, flash_mb, tools, console=None):
     result = dict(chip=chip, board=board, flash_mb=int(flash_mb),
                   sha256=hashlib.sha256(image).hexdigest())
     if chip == "esp32s3":
-        profile = Path(tools).parent
-        result.update(psram=profile.parent.name, console=profile.name)
+        ram = Path(tools).parent.name
+        if ram not in ("opi", "qspi", "none") or console not in ("uart", "usb"):
+            raise ValueError("Invalid ESP32-S3 PSRAM or Serial selection")
+        result.update(psram=ram, console=console)
     return result
 
 

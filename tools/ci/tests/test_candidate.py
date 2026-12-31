@@ -59,6 +59,23 @@ class CandidateTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "ai_audio_input_init"):
                 candidate.check_s3_link(installed, Path("chat.elf"), True)
 
+    def test_board_registration_comes_from_installed_variant(self):
+        from tempfile import TemporaryDirectory
+        import candidate
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "variants/test"
+            folder.mkdir(parents=True)
+            (folder / "board.c").touch()
+            link_map = root / "BoardCheck.ino.map"
+            for owner in ("C:\\Sketch Build\\core\\board.c.o", "/tmp/core/board.c.o", "core.a(board.c.o)"):
+                link_map.write_text("board_register_hardware  " + owner + "\n")
+                candidate.check_variant_link(root, "test", link_map.with_suffix(".elf"))
+            for owner in ("vendor/libtuyaopen.a(board.c.o)", "vendor/libtuyaopen.a(board_com_api.c.o)", ""):
+                link_map.write_text("board_register_hardware  " + owner + "\n")
+                with self.assertRaisesRegex(ValueError, "variant"):
+                    candidate.check_variant_link(root, "test", link_map.with_suffix(".elf"))
+
     def test_missing_empty_and_failed_qio_do_not_pass(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import patch

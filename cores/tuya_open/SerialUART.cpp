@@ -5,8 +5,29 @@
  */
 #include "SerialUART.h"
 
+#if defined(ARDUINO_CHIP_esp32s3) && defined(TUYA_CONSOLE_usb)
+#define TUYA_SERIAL_USB_JTAG
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
+
+// The IDF owns the RX queue. Poll it without blocking or starting another task.
+static void pollUsb(RingBufferN<256> &buffer)
+{
+    uint8_t data[64];
+    while (buffer.availableForStore()) {
+        int room     = buffer.availableForStore();
+        int received = usb_serial_jtag_read_bytes(data, room < 64 ? room : 64, 0);
+        if (received <= 0)
+            break;
+        for (int i = 0; i < received; ++i)
+            buffer.store_char(data[i]);
+    }
+}
+#endif
+
 static SerialUART *__serialPtr[TUYA_UART_NUM_MAX] = {nullptr};
 
+#ifndef TUYA_SERIAL_USB_JTAG
 extern "C" void __uartRxCallback(TUYA_UART_NUM_E port_id)
 {
     uint8_t c  = 0;
@@ -30,6 +51,7 @@ extern "C" void __uartRxCallback(TUYA_UART_NUM_E port_id)
 
     return;
 }
+#endif
 
 SerialUART::SerialUART(uint8_t id)
 {
@@ -45,23 +67,25 @@ SerialUART::~SerialUART()
 
 void SerialUART::begin(unsigned long baudrate, uint16_t config)
 {
-    TUYA_UART_BASE_CFG_T uartConfig = {};
-
-    if (__uartID >= TUYA_UART_NUM_MAX) {
+    if (__uartID >= TUYA_UART_NUM_MAX || (__serialPtr[__uartID] && __serialPtr[__uartID] != this))
         return;
+#ifdef TUYA_SERIAL_USB_JTAG
+    // The secondary IDF console keeps the USB driver after Serial.end().
+    if (__uartID != defaultSerial || ownsPort() || tal_mutex_create_init(&__mutex) != OPRT_OK)
+        return;
+    if (!usb_serial_jtag_is_driver_installed()) {
+        usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+        if (usb_serial_jtag_driver_install(&cfg) != ESP_OK) {
+            tal_mutex_release(&__mutex);
+            return;
+        }
+        usb_serial_jtag_vfs_use_driver();
     }
-
-#if defined(ARDUINO_CHIP_esp32s3) && defined(TUYA_CONSOLE_usb)
-    // USB Serial/JTAG has only one endpoint. Line settings do not change
-    // USB framing, so repeated begin() can keep the current RX task.
-    if (__uartID != defaultSerial || ownsPort())
-        return;
-#endif
-    if (__serialPtr[__uartID] && __serialPtr[__uartID] != this)
-        return;
+    __serialPtr[__uartID] = this;
+#else
     end();
-
-    uartConfig.baudrate = baudrate;
+    TUYA_UART_BASE_CFG_T uartConfig = {};
+    uartConfig.baudrate             = baudrate;
 
     // data bits
     switch (config & SERIAL_DATA_MASK) {
@@ -126,8 +150,7 @@ void SerialUART::begin(unsigned long baudrate, uint16_t config)
     __serialPtr[__uartID] = this;
 
     tkl_uart_rx_irq_cb_reg(static_cast<TUYA_UART_NUM_E>(__uartID), __uartRxCallback);
-
-    return;
+#endif
 }
 
 void SerialUART::begin(unsigned long baudrate)
@@ -142,7 +165,9 @@ void SerialUART::end()
         return;
     __serialPtr[__uartID] = nullptr;
 
+#ifndef TUYA_SERIAL_USB_JTAG
     tkl_uart_deinit(static_cast<TUYA_UART_NUM_E>(__uartID));
+#endif
     tal_mutex_release(&__mutex);
     _rxBuffer.clear();
     return;
@@ -164,7 +189,9 @@ int SerialUART::available(void)
     int rt = 0;
 
     tal_mutex_lock(__mutex);
-
+#ifdef TUYA_SERIAL_USB_JTAG
+    pollUsb(_rxBuffer);
+#endif
     rt = _rxBuffer.available();
 
     tal_mutex_unlock(__mutex);
@@ -179,7 +206,9 @@ int SerialUART::peek(void)
     int rt = 0;
 
     tal_mutex_lock(__mutex);
-
+#ifdef TUYA_SERIAL_USB_JTAG
+    pollUsb(_rxBuffer);
+#endif
     rt = _rxBuffer.peek();
 
     tal_mutex_unlock(__mutex);
@@ -194,7 +223,9 @@ int SerialUART::read(void)
     int rt = 0;
 
     tal_mutex_lock(__mutex);
-
+#ifdef TUYA_SERIAL_USB_JTAG
+    pollUsb(_rxBuffer);
+#endif
     rt = _rxBuffer.read_char();
 
     tal_mutex_unlock(__mutex);
@@ -204,7 +235,10 @@ int SerialUART::read(void)
 
 void SerialUART::flush(void)
 {
-    return;
+#ifdef TUYA_SERIAL_USB_JTAG
+    if (ownsPort())
+        usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(100));
+#endif
 }
 
 bool SerialUART::ownsPort() const
@@ -223,12 +257,17 @@ size_t SerialUART::write(const uint8_t *c, size_t len)
         return 0;
     size_t total = 0;
     while (total < len) {
+#ifdef TUYA_SERIAL_USB_JTAG
+        const size_t chunk = len - total > 64 ? 64 : len - total;
+        int          sent  = usb_serial_jtag_write_bytes(c + total, chunk, pdMS_TO_TICKS(100));
+#else
         const uint16_t chunk = len - total > UINT16_MAX ? UINT16_MAX : len - total;
         int sent = tkl_uart_write(static_cast<TUYA_UART_NUM_E>(__uartID), const_cast<uint8_t *>(c + total), chunk);
-        if (sent <= 0 || sent > chunk)
+#endif
+        if (sent <= 0 || static_cast<size_t>(sent) > chunk)
             break;
         total += sent;
-        if (sent != chunk)
+        if (static_cast<size_t>(sent) != chunk)
             break;
     }
     return total;

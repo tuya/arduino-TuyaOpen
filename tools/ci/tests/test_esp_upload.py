@@ -24,7 +24,7 @@ class UploadTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name, "qspi", "usb", "packager-tools")
+        self.root = Path(tmp.name, "qspi", "packager-tools")
         self.writer = Path(host_tool(self.root, "tyutool_cli"))
         self.writer.parent.mkdir(parents=True)
         self.writer.touch()
@@ -50,7 +50,7 @@ class UploadTest(unittest.TestCase):
         self.probe = b"Detected flash size: 4MB\r\n"
 
     def save_manifest(self):
-        data = upload_manifest(self.binary.read_bytes(), "esp32s3", "ESP32S3", 4, self.root)
+        data = upload_manifest(self.binary.read_bytes(), "esp32s3", "ESP32S3", 4, self.root, "usb")
         self.binary.with_suffix(".json").write_text(json.dumps(data))
 
     def emulate(self, args, check, **kwargs):
@@ -69,7 +69,13 @@ class UploadTest(unittest.TestCase):
 
     def flash(self, mode="app"):
         with patch("tools.upload_esp32.subprocess.run", side_effect=self.emulate):
-            upload(self.root, "esp32s3", "COM1", "115200", str(self.binary), mode, self.root, 4, "ESP32S3")
+            upload(self.root, "esp32s3", "COM1", "115200", str(self.binary), mode, self.root, 4, "ESP32S3", "usb")
+
+    def test_serial_change_requires_recompile_even_with_shared_sdk(self):
+        with patch("tools.upload_esp32.subprocess.run") as run:
+            with self.assertRaisesRegex(ValueError, "Recompile"):
+                upload(self.root, "esp32s3", "COM1", "115200", self.binary, "app", self.root, 4, "ESP32S3", "uart")
+            run.assert_not_called()
 
     def test_stale_or_damaged_image_never_opens_port(self):
         original = self.binary.read_bytes()
@@ -78,14 +84,14 @@ class UploadTest(unittest.TestCase):
                 for image in (original[:0x10000 + 112], original[:-1] + b"x"):
                     self.binary.write_bytes(image)
                     with self.assertRaisesRegex(ValueError, "Recompile"):
-                        upload(self.root, "esp32s3", "COM1", "115200", self.binary, mode, self.root, 4, "ESP32S3")
+                        upload(self.root, "esp32s3", "COM1", "115200", self.binary, mode, self.root, 4, "ESP32S3", "usb")
                 self.binary.write_bytes(original)
                 for key in ("board", "psram", "console"):
                     self.save_manifest()
                     path = self.binary.with_suffix(".json")
                     path.write_text(json.dumps({**json.loads(path.read_text()), key: "other"}))
                     with self.assertRaisesRegex(ValueError, "Recompile"):
-                        upload(self.root, "esp32s3", "COM1", "115200", self.binary, mode, self.root, 4, "ESP32S3")
+                        upload(self.root, "esp32s3", "COM1", "115200", self.binary, mode, self.root, 4, "ESP32S3", "usb")
                 self.save_manifest()
             run.assert_not_called()
 
@@ -97,7 +103,7 @@ class UploadTest(unittest.TestCase):
         for mode in ("app", "full"):
             with patch("tools.upload_esp32.subprocess.run", side_effect=fail_write) as run:
                 with self.assertRaises(subprocess.CalledProcessError):
-                    upload(self.root, "esp32s3", "COM1", "115200", self.binary, mode, self.root, 4, "ESP32S3")
+                    upload(self.root, "esp32s3", "COM1", "115200", self.binary, mode, self.root, 4, "ESP32S3", "usb")
                 self.assertEqual(run.call_count, 4 if mode == "app" else 2)
                 self.assertEqual(run.call_args.args[0][0], str(self.writer))
 
@@ -142,7 +148,7 @@ class UploadTest(unittest.TestCase):
         with patch("tools.upload_esp32.subprocess.run", side_effect=[
                 subprocess.CompletedProcess([], 0, stdout=self.probe), subprocess.CalledProcessError(1, "read_flash")]) as run:
             with self.assertRaises(subprocess.CalledProcessError):
-                upload(self.root, "esp32s3", "COM1", "115200", str(self.binary), "app", self.root, 4, "ESP32S3")
+                upload(self.root, "esp32s3", "COM1", "115200", str(self.binary), "app", self.root, 4, "ESP32S3", "usb")
             self.assertEqual(run.call_count, 2)
             self.assertIn("read_flash", run.call_args.args[0])
 

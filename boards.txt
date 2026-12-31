@@ -2,7 +2,7 @@ menu.UploadSpeed=Upload Speed
 menu.FlashSize=Flash Size / TuyaOpen OTA Layout
 menu.UploadMode=Upload Mode
 menu.PSRAM=PSRAM
-menu.USBMode=Console / Serial
+menu.USBMode=Serial
 
 # --------------------------------------------------
 #                         T2
@@ -1481,24 +1481,24 @@ esp32s3.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf-g++
 esp32s3.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 esp32s3.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-esp32s3.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-esp32s3.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-esp32s3.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-esp32s3.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-esp32s3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+esp32s3.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+esp32s3.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+esp32s3.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+esp32s3.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+esp32s3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 esp32s3.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-esp32s3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+esp32s3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 esp32s3.build.capabilities=i2c,spi_loopback
 esp32s3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-esp32s3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-esp32s3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-esp32s3.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+esp32s3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+esp32s3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+esp32s3.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 esp32s3.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-esp32s3.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-esp32s3.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+esp32s3.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+esp32s3.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 esp32s3.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 esp32s3.upload.tool=tyutool_esp
@@ -1542,24 +1542,24 @@ ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-e
 ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 ESP32S3_BREAD_COMPACT_WIFI.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-ESP32S3_BREAD_COMPACT_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 ESP32S3_BREAD_COMPACT_WIFI.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-ESP32S3_BREAD_COMPACT_WIFI.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+ESP32S3_BREAD_COMPACT_WIFI.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 ESP32S3_BREAD_COMPACT_WIFI.build.capabilities=display,audio,pcm_chat,i2c,spi_loopback
 ESP32S3_BREAD_COMPACT_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DTUYA_AI_UI=BOT_UI_OLED -DTUYA_HAS_CAMERA=0 -DTUYA_DISPLAY_COUNT=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=1 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=1 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+ESP32S3_BREAD_COMPACT_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 ESP32S3_BREAD_COMPACT_WIFI.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt" -ltuya_bread_compact
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 ESP32S3_BREAD_COMPACT_WIFI.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 ESP32S3_BREAD_COMPACT_WIFI.upload.tool=tyutool_esp
@@ -1603,24 +1603,24 @@ DNESP32S3.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf-g++
 DNESP32S3.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 DNESP32S3.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-DNESP32S3.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-DNESP32S3.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-DNESP32S3.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-DNESP32S3.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-DNESP32S3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+DNESP32S3.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+DNESP32S3.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+DNESP32S3.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+DNESP32S3.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+DNESP32S3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 DNESP32S3.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-DNESP32S3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+DNESP32S3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 DNESP32S3.build.capabilities=i2c,spi_loopback
 DNESP32S3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-DNESP32S3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-DNESP32S3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-DNESP32S3.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+DNESP32S3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+DNESP32S3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+DNESP32S3.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 DNESP32S3.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-DNESP32S3.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-DNESP32S3.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+DNESP32S3.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+DNESP32S3.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 DNESP32S3.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 DNESP32S3.upload.tool=tyutool_esp
@@ -1664,24 +1664,24 @@ DNESP32S3_BOX.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf-g++
 DNESP32S3_BOX.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 DNESP32S3_BOX.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-DNESP32S3_BOX.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-DNESP32S3_BOX.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-DNESP32S3_BOX.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-DNESP32S3_BOX.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-DNESP32S3_BOX.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+DNESP32S3_BOX.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+DNESP32S3_BOX.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+DNESP32S3_BOX.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+DNESP32S3_BOX.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+DNESP32S3_BOX.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 DNESP32S3_BOX.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-DNESP32S3_BOX.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+DNESP32S3_BOX.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 DNESP32S3_BOX.build.capabilities=i2c,spi_loopback
 DNESP32S3_BOX.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-DNESP32S3_BOX.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-DNESP32S3_BOX.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-DNESP32S3_BOX.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+DNESP32S3_BOX.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+DNESP32S3_BOX.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+DNESP32S3_BOX.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 DNESP32S3_BOX.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-DNESP32S3_BOX.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-DNESP32S3_BOX.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+DNESP32S3_BOX.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+DNESP32S3_BOX.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 DNESP32S3_BOX.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 DNESP32S3_BOX.upload.tool=tyutool_esp
@@ -1725,24 +1725,24 @@ DNESP32S3_BOX2_WIFI.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf-g++
 DNESP32S3_BOX2_WIFI.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 DNESP32S3_BOX2_WIFI.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-DNESP32S3_BOX2_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-DNESP32S3_BOX2_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-DNESP32S3_BOX2_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-DNESP32S3_BOX2_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-DNESP32S3_BOX2_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+DNESP32S3_BOX2_WIFI.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+DNESP32S3_BOX2_WIFI.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+DNESP32S3_BOX2_WIFI.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+DNESP32S3_BOX2_WIFI.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+DNESP32S3_BOX2_WIFI.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 DNESP32S3_BOX2_WIFI.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-DNESP32S3_BOX2_WIFI.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+DNESP32S3_BOX2_WIFI.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 DNESP32S3_BOX2_WIFI.build.capabilities=i2c,spi_loopback
 DNESP32S3_BOX2_WIFI.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-DNESP32S3_BOX2_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-DNESP32S3_BOX2_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-DNESP32S3_BOX2_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+DNESP32S3_BOX2_WIFI.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+DNESP32S3_BOX2_WIFI.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+DNESP32S3_BOX2_WIFI.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 DNESP32S3_BOX2_WIFI.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-DNESP32S3_BOX2_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-DNESP32S3_BOX2_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+DNESP32S3_BOX2_WIFI.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+DNESP32S3_BOX2_WIFI.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 DNESP32S3_BOX2_WIFI.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 DNESP32S3_BOX2_WIFI.upload.tool=tyutool_esp
@@ -1786,24 +1786,24 @@ M5STACK_STICKS3.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf-g++
 M5STACK_STICKS3.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 M5STACK_STICKS3.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-M5STACK_STICKS3.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-M5STACK_STICKS3.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-M5STACK_STICKS3.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-M5STACK_STICKS3.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-M5STACK_STICKS3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+M5STACK_STICKS3.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+M5STACK_STICKS3.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+M5STACK_STICKS3.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+M5STACK_STICKS3.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+M5STACK_STICKS3.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 M5STACK_STICKS3.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-M5STACK_STICKS3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+M5STACK_STICKS3.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 M5STACK_STICKS3.build.capabilities=i2c,spi_loopback
 M5STACK_STICKS3.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-M5STACK_STICKS3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-M5STACK_STICKS3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-M5STACK_STICKS3.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+M5STACK_STICKS3.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+M5STACK_STICKS3.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+M5STACK_STICKS3.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 M5STACK_STICKS3.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-M5STACK_STICKS3.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-M5STACK_STICKS3.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+M5STACK_STICKS3.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+M5STACK_STICKS3.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 M5STACK_STICKS3.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 M5STACK_STICKS3.upload.tool=tyutool_esp
@@ -1847,24 +1847,24 @@ SEEED_ESP32S3_XIAO_SENSE.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf
 SEEED_ESP32S3_XIAO_SENSE.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 SEEED_ESP32S3_XIAO_SENSE.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-SEEED_ESP32S3_XIAO_SENSE.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-SEEED_ESP32S3_XIAO_SENSE.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-SEEED_ESP32S3_XIAO_SENSE.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-SEEED_ESP32S3_XIAO_SENSE.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-SEEED_ESP32S3_XIAO_SENSE.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+SEEED_ESP32S3_XIAO_SENSE.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+SEEED_ESP32S3_XIAO_SENSE.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+SEEED_ESP32S3_XIAO_SENSE.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+SEEED_ESP32S3_XIAO_SENSE.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+SEEED_ESP32S3_XIAO_SENSE.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 SEEED_ESP32S3_XIAO_SENSE.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-SEEED_ESP32S3_XIAO_SENSE.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+SEEED_ESP32S3_XIAO_SENSE.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 SEEED_ESP32S3_XIAO_SENSE.build.capabilities=i2c,spi_loopback
 SEEED_ESP32S3_XIAO_SENSE.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-SEEED_ESP32S3_XIAO_SENSE.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-SEEED_ESP32S3_XIAO_SENSE.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-SEEED_ESP32S3_XIAO_SENSE.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+SEEED_ESP32S3_XIAO_SENSE.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+SEEED_ESP32S3_XIAO_SENSE.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+SEEED_ESP32S3_XIAO_SENSE.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 SEEED_ESP32S3_XIAO_SENSE.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-SEEED_ESP32S3_XIAO_SENSE.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-SEEED_ESP32S3_XIAO_SENSE.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+SEEED_ESP32S3_XIAO_SENSE.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+SEEED_ESP32S3_XIAO_SENSE.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 SEEED_ESP32S3_XIAO_SENSE.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 SEEED_ESP32S3_XIAO_SENSE.upload.tool=tyutool_esp
@@ -1908,24 +1908,24 @@ XINGZHI_ESP32S3_CUBE_096.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf
 XINGZHI_ESP32S3_CUBE_096.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 XINGZHI_ESP32S3_CUBE_096.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-XINGZHI_ESP32S3_CUBE_096.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-XINGZHI_ESP32S3_CUBE_096.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-XINGZHI_ESP32S3_CUBE_096.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-XINGZHI_ESP32S3_CUBE_096.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-XINGZHI_ESP32S3_CUBE_096.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+XINGZHI_ESP32S3_CUBE_096.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+XINGZHI_ESP32S3_CUBE_096.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+XINGZHI_ESP32S3_CUBE_096.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+XINGZHI_ESP32S3_CUBE_096.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+XINGZHI_ESP32S3_CUBE_096.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 XINGZHI_ESP32S3_CUBE_096.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-XINGZHI_ESP32S3_CUBE_096.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+XINGZHI_ESP32S3_CUBE_096.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 XINGZHI_ESP32S3_CUBE_096.build.capabilities=display,i2c,spi_loopback
 XINGZHI_ESP32S3_CUBE_096.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-XINGZHI_ESP32S3_CUBE_096.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-XINGZHI_ESP32S3_CUBE_096.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-XINGZHI_ESP32S3_CUBE_096.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+XINGZHI_ESP32S3_CUBE_096.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+XINGZHI_ESP32S3_CUBE_096.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+XINGZHI_ESP32S3_CUBE_096.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 XINGZHI_ESP32S3_CUBE_096.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-XINGZHI_ESP32S3_CUBE_096.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-XINGZHI_ESP32S3_CUBE_096.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+XINGZHI_ESP32S3_CUBE_096.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+XINGZHI_ESP32S3_CUBE_096.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 XINGZHI_ESP32S3_CUBE_096.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 XINGZHI_ESP32S3_CUBE_096.upload.tool=tyutool_esp
@@ -1969,24 +1969,24 @@ XTEINK_X4_PRO.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-elf-g++
 XTEINK_X4_PRO.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 XTEINK_X4_PRO.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-XTEINK_X4_PRO.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-XTEINK_X4_PRO.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-XTEINK_X4_PRO.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-XTEINK_X4_PRO.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-XTEINK_X4_PRO.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+XTEINK_X4_PRO.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+XTEINK_X4_PRO.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+XTEINK_X4_PRO.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+XTEINK_X4_PRO.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+XTEINK_X4_PRO.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 XTEINK_X4_PRO.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-XTEINK_X4_PRO.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+XTEINK_X4_PRO.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 XTEINK_X4_PRO.build.capabilities=i2c
 XTEINK_X4_PRO.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=0 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=0 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=0
 
-XTEINK_X4_PRO.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-XTEINK_X4_PRO.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-XTEINK_X4_PRO.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+XTEINK_X4_PRO.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+XTEINK_X4_PRO.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+XTEINK_X4_PRO.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 XTEINK_X4_PRO.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-XTEINK_X4_PRO.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-XTEINK_X4_PRO.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+XTEINK_X4_PRO.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+XTEINK_X4_PRO.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 XTEINK_X4_PRO.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 XTEINK_X4_PRO.upload.tool=tyutool_esp
@@ -2030,24 +2030,24 @@ WAVESHARE_ESP32S3_AMOLED_18.compiler.cmd.cpp={compiler.path}/bin/xtensa-esp32s3-
 WAVESHARE_ESP32S3_AMOLED_18.compiler.cmd.ar={compiler.path}/bin/xtensa-esp32s3-elf-ar
 WAVESHARE_ESP32S3_AMOLED_18.compiler.cmd.ld={compiler.path}/bin/xtensa-esp32s3-elf-g++
 
-WAVESHARE_ESP32S3_AMOLED_18.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}
-WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/S_flags.txt"
-WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/c_flags.txt"
-WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/cpp_flags.txt"
-WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ar_flags.txt"
+WAVESHARE_ESP32S3_AMOLED_18.vendor.path={runtime.tools.vendor-esp32s3.path}/{build.psram}
+WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.S="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/S_flags.txt"
+WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.c="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/c_flags.txt"
+WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.cpp="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/cpp_flags.txt"
+WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.ar="@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ar_flags.txt"
 
 WAVESHARE_ESP32S3_AMOLED_18.build.storage_args=--flash-mb {build.flash_mb} --psram {build.psram} --console {build.console}
-WAVESHARE_ESP32S3_AMOLED_18.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb}
+WAVESHARE_ESP32S3_AMOLED_18.build.image_args=--esp-tools "{esp.tools}" --flash-mb {build.flash_mb} --console {build.console}
 WAVESHARE_ESP32S3_AMOLED_18.build.capabilities=display,touch,i2c,spi_loopback
 WAVESHARE_ESP32S3_AMOLED_18.appBuild.flags="@{build.path}/tuyaTmp/appConfig/appBuildDefine.txt" -DTUYA_FLASH_MB={build.flash_mb} -include "{runtime.platform.path}/variants/esp_common/flash.h" -DTUYA_PSRAM_{build.psram}=1 -DTUYA_CONSOLE_{build.console}=1 -DARDUINO_CHIP_esp32 -DTUYA_BOARD_HAS_DISPLAY=1 -DTUYA_BOARD_HAS_AUDIO=0 -DTUYA_BOARD_HAS_TOUCH=1 -DTUYA_BOARD_HAS_PCM_CHAT=0 -DTUYA_BOARD_HAS_I2C=1 -DTUYA_BOARD_HAS_SPI_LOOPBACK=1
 
-WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tuya_open.txt"
-WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_tkl.txt"
-WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/include_vendor.txt"
+WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.tuya_open=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tuya_open.txt"
+WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.tkl=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_tkl.txt"
+WAVESHARE_ESP32S3_AMOLED_18.compiler.includes.vendor=-iprefix "{runtime.tools.vendor-esp32s3.path}/{build.psram}/" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/include_vendor.txt"
 WAVESHARE_ESP32S3_AMOLED_18.compiler.includes={compiler.includes.tuya_open} {compiler.includes.tkl} {compiler.includes.vendor}
 
-WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/ld_flags.txt
-WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/{build.console}/flags/libs_flags.txt"
+WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.ld=@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/ld_flags.txt
+WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.libs="-L{runtime.tools.vendor-esp32s3.path}/{build.psram}/libs" "-L{runtime.tools.vendor-esp32s3.path}/shared/libs" "@{runtime.tools.vendor-esp32s3.path}/{build.psram}/flags/libs_flags.txt"
 WAVESHARE_ESP32S3_AMOLED_18.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={build.path}/{build.project_name}.map" -o "{build.path}/{build.project_name}.elf"
 
 WAVESHARE_ESP32S3_AMOLED_18.upload.tool=tyutool_esp

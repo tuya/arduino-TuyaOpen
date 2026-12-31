@@ -55,7 +55,7 @@ def check_device_capacity(command, flash_mb):
     print(f"Flash: device {detected} MB, selected OTA layout {flash_mb} MB", flush=True)
 
 
-def upload(root, chip, port, baud, binary, mode, tools, flash_mb, board):
+def upload(root, chip, port, baud, binary, mode, tools, flash_mb, board, console=None):
     if mode not in ("app", "full"):
         raise ValueError("Choose app or full upload mode")
     # esptool is restricted to read-only probes. Never retry a TyuTool write.
@@ -70,7 +70,7 @@ def upload(root, chip, port, baud, binary, mode, tools, flash_mb, board):
     image = Path(binary).read_bytes()
     manifest = Path(binary).with_suffix(".json")
     if not manifest.is_file() or json.loads(manifest.read_text(encoding="utf-8")) != upload_manifest(
-            image, chip, board, flash_mb, tools):
+            image, chip, board, flash_mb, tools, console):
         raise ValueError("Firmware or board layout changed (Flash/PSRAM/console). Recompile before uploading.")
     pt = offsets["partition-table"]
     boot = offsets["bootloader"]

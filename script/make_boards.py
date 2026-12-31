@@ -82,7 +82,7 @@ def build_flags(bi):
     # vendor path
     vendor_path = "{runtime.tools.vendor-" + bi.chip + ".path}"
     if bi.chip == "esp32s3":
-        vendor_path += "/{build.psram}/{build.console}"
+        vendor_path += "/{build.psram}"
     print(f"{bi.name}.vendor.path={vendor_path}")
     # build flags
     for kind in ("S", "c", "cpp", "ar"):
@@ -108,7 +108,8 @@ def build_flags(bi):
         if bi.chip == "esp32s3":
             storage += " --psram {build.psram} --console {build.console}"
         print(f"{bi.name}.build.storage_args={storage}")
-        print(f'{bi.name}.build.image_args=--esp-tools "{{esp.tools}}" --flash-mb {{build.flash_mb}}')
+        serial = " --console {build.console}" if bi.chip == "esp32s3" else ""
+        print(f'{bi.name}.build.image_args=--esp-tools "{{esp.tools}}" --flash-mb {{build.flash_mb}}{serial}')
     print(f"{bi.name}.build.capabilities=" + ",".join(k for k, enabled in features.items() if enabled))
     extra += "".join(f" -DTUYA_BOARD_HAS_{k.upper()}={int(enabled)}" for k, enabled in features.items())
     print(f'{bi.name}.appBuild.flags="@{{build.path}}/tuyaTmp/appConfig/appBuildDefine.txt"{extra}')
@@ -123,8 +124,6 @@ def build_flags(bi):
     print(f"{bi.name}.compiler.flags.ld=@{vendor_path}/flags/ld_flags.txt")
     shared = ' "-L{runtime.tools.vendor-esp32s3.path}/shared/libs"' if bi.chip == "esp32s3" else ""
     resource_link = ' "@{build.path}/tuyaTmp/appConfig/resourceLink.txt"' if bi.chip == "T5" else ""
-    if features["pcm_chat"]:
-        resource_link += " -ltuya_bread_compact"
     print(f'{bi.name}.compiler.flags.libs="-L{vendor_path}/libs"{shared} "@{vendor_path}/flags/libs_flags.txt"{resource_link}')
     script = "" if bi.chip.startswith("esp32") else f' "-T{vendor_path}/packager-tools/{bi.chip}.ld"'
     print(f'{bi.name}.compiler.flags.ld_scripts=-Wl,--cref -Xlinker "-Map={{build.path}}/{{build.project_name}}.map"{script} -o "{{build.path}}/{{build.project_name}}.elf"')
@@ -145,7 +144,7 @@ def build_menu_head():
 
     print("menu.UploadMode=Upload Mode")
     print("menu.PSRAM=PSRAM")
-    print("menu.USBMode=Console / Serial")
+    print("menu.USBMode=Serial")
 
 def s3_options(board, config):
     name = board.name

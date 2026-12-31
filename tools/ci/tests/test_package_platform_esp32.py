@@ -13,51 +13,55 @@ from packager.package_platform_esp32 import PackagePlatformEsp32, install_esp_to
 
 
 class PackagePlatformEsp32IncludeTest(unittest.TestCase):
-    def test_s3_builds_six_profiles_with_one_ai_capable_uart(self):
-        from itertools import product
+    def test_s3_builds_chat_once_per_bus(self):
         from packager import package_platform_esp32 as esp
         with tempfile.TemporaryDirectory() as tmp:
-            info = SimpleNamespace(chip="esp32s3", name="sdk", output_path=tmp, build_app="switch_demo")
+            info = SimpleNamespace(chip="esp32s3", name="sdk", output_path=tmp, build_app=str(esp.s3_chat.APP))
             pkg = PackagePlatformEsp32(info, tmp)
-            pkg.profiles = list(product(("opi", "qspi", "none"), ("uart", "usb")))
+            pkg.profiles = ["opi", "qspi", "none"]
             with patch.multiple(pkg, git_clone=lambda: True, set_platform_ini=lambda _: True,
-                                build_platform=lambda *, prepare_only: prepare_only, archive_vendor=lambda _: True), \
-                    patch.object(pkg, "build_and_copy", return_value=True) as generic, \
-                    patch.object(pkg, "build_chat", return_value=True) as chat, \
+                                archive_vendor=lambda _: True), \
+                    patch.object(pkg, "build_platform", return_value=True) as build, \
+                    patch.object(pkg, "copy_assets", return_value=True) as copy, \
                     patch.object(esp, "s3_config"), patch.object(esp, "verify_profile"), \
-                    patch.object(esp, "verify_usb_uart"), patch.object(esp, "share_files") as share:
+                    patch.object(esp.s3_chat, "chat_build") as chat, patch.object(esp.s3_chat, "remove_board") as remove, \
+                    patch.object(esp.subprocess, "run"), patch.object(esp, "share_files") as share:
                 self.assertTrue(pkg.package())
             root = Path(tmp, "tmp/sdk")
-            chat.assert_called_once_with(root / "opi/uart")
-            self.assertEqual(generic.call_count, 5)
-            self.assertEqual({call.args[0] for call in generic.call_args_list},
-                             {root / ram / mode for ram, mode in pkg.profiles} - {root / "opi/uart"})
-            self.assertCountEqual(share.call_args.args[1], pkg.profiles)
+            self.assertEqual(build.call_count, 4)
+            self.assertEqual([c.args[1] for c in chat.call_args_list], pkg.profiles)
+            self.assertEqual([Path(c.args[0]) for c in copy.call_args_list], [root / ram for ram in pkg.profiles])
+            self.assertEqual([c.args[1] for c in remove.call_args_list], [root / ram for ram in pkg.profiles])
+            share.assert_called_once_with(root, pkg.profiles)
 
-    def test_chat_build_failure_restores_generic_target_and_generated_files(self):
+    def test_chat_build_failure_restores_target_and_generated_files(self):
         from packager.sdk_targets import s3_chat
         with tempfile.TemporaryDirectory() as tmp:
-            info = SimpleNamespace(chip="esp32s3", name="sdk", output_path=tmp, build_app="switch_demo")
+            info = SimpleNamespace(chip="esp32s3", name="sdk", output_path=tmp, build_app=str(s3_chat.APP))
             pkg = PackagePlatformEsp32(info, tmp)
             original = pkg.build_app_path, pkg.staging_path
             root = Path(pkg.clone_path)
             app = root / s3_chat.APP
             (app / "config").mkdir(parents=True)
-            (app / "config/ESP32S3_BREAD_COMPACT_WIFI.config").write_text("pcm")
+            (Path(tmp) / "app_default.config").write_text("pcm")
+            pkg.profiles = ["opi"]
             defaults = app / "app_default.config"
             defaults.write_text("original")
             lang = root / "src/components/ai/assets/include/lang_config.h"
             lang.parent.mkdir(parents=True)
 
-            def fail():
+            def fail(prepare_only=False):
+                if prepare_only:
+                    return True
                 self.assertEqual(defaults.read_text(), "pcm")
                 lang.write_text("generated")
                 pkg.staging_path = "changed"
                 raise RuntimeError("interrupted")
 
-            with patch.object(s3_chat, "chat_build"), patch.object(pkg, "build_platform", side_effect=fail):
+            with patch.object(s3_chat, "chat_build"), patch.object(pkg, "build_platform", side_effect=fail), \
+                    patch("packager.package_platform_esp32.s3_config"):
                 with self.assertRaisesRegex(RuntimeError, "interrupted"):
-                    pkg.build_chat(root / "out")
+                    pkg.package_s3(root / "out")
             self.assertEqual((pkg.build_app_path, pkg.staging_path), original)
             self.assertEqual(defaults.read_text(), "original")
             self.assertFalse(lang.exists())

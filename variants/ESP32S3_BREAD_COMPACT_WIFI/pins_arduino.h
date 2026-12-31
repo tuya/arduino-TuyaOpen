@@ -14,6 +14,7 @@
 #define RGB_BUILTIN        LED_BUILTIN
 #define SDA                41
 #define SCL                42
+#define OLED_I2C_PORT      0
 #define OLED_I2C_ADDR      0x3C
 #define OLED_WIDTH         128
 #define OLED_HEIGHT        32

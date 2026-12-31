@@ -43,7 +43,12 @@ class BoardMatrixTest(unittest.TestCase):
             self.assertEqual(config["chip"], key)
             self.assertRegex(config["sourceCommit"], r"^[0-9a-f]{40}$")
             sdk_config = (CI / "config" / key / "app_default.config").read_text()
-            if key != "esp32":
+            if key == "esp32s3":
+                self.assertEqual(config["buildApp"], "apps/tuya.ai/your_chat_bot")
+                self.assertIn("CONFIG_BOARD_CHOICE_BREAD_COMPACT_WIFI=y", sdk_config)
+                self.assertNotIn("TUYA_PRODUCT_ID", sdk_config)
+                self.assertNotIn("PROJECT_VERSION", sdk_config)
+            elif key != "esp32":
                 self.assertIn("CONFIG_BOARD_CHOICE_ESP32_" + key[5:].upper() + "=y", sdk_config)
             for board in [key, *config["fixedBoards"]]:
                 with self.subTest(board=board):
@@ -121,8 +126,10 @@ class BoardMatrixTest(unittest.TestCase):
                 self.assertTrue(any(p.suffix in (".c", ".cpp") for p in folder.iterdir()))
                 features = self.rows[board + ".build.capabilities"].split(",")
                 self.assertEqual((folder / "TuyaBoardDisplay.h").is_file(), "display" in features)
-                if self.rows[board + ".build.chip"] == "T5":
-                    self.assertTrue((folder / "board_com_api.h").is_file())
+                self.assertTrue((folder / "board_com_api.h").is_file())
+                if self.rows[board + ".build.chip"] == "esp32s3":
+                    self.assertEqual(self.rows[board + ".vendor.path"], "{runtime.tools.vendor-esp32s3.path}/{build.psram}")
+                    self.assertIn("--console {build.console}", self.rows[board + ".build.image_args"])
 
     def test_index_contains_every_board_and_pinned_compilers(self):
         base = base_index()

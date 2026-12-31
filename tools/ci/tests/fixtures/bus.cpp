@@ -132,6 +132,49 @@ int tkl_uart_read(int, void *, int)
     return 0;
 }
 void tkl_uart_rx_irq_cb_reg(int, void (*)(int)) {}
+#ifdef TUYA_CONSOLE_usb
+using usb_serial_jtag_driver_config_t = int;
+#define USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT() 0
+#define pdMS_TO_TICKS(ms)                       (ms)
+static const int   ESP_OK = 0;
+static int         installs, flushes, vfs;
+static bool        installed;
+static std::string rx, tx;
+bool               usb_serial_jtag_is_driver_installed()
+{
+    return installed;
+}
+int usb_serial_jtag_driver_install(int *)
+{
+    assert(!installed);
+    ++installs;
+    installed = !initError;
+    return initError;
+}
+void usb_serial_jtag_vfs_use_driver()
+{
+    ++vfs;
+}
+int usb_serial_jtag_read_bytes(void *data, size_t size, int timeout)
+{
+    assert(installed && !timeout);
+    size = std::min(size, rx.size());
+    memcpy(data, rx.data(), size);
+    rx.erase(0, size);
+    return size;
+}
+int usb_serial_jtag_write_bytes(const void *data, size_t size, int timeout)
+{
+    assert(installed && size <= 64 && timeout > 0);
+    tx.append(static_cast<const char *>(data), size);
+    return size;
+}
+void usb_serial_jtag_wait_tx_done(int timeout)
+{
+    assert(timeout > 0);
+    ++flushes;
+}
+#endif
 #include "SerialUART.cpp"
 
 int main()
@@ -140,14 +183,27 @@ int main()
     SerialUART usb(defaultSerial), invalidUsb(1);
     invalidUsb.begin(9600);
     assert(!ports && !locks);
+    initError = 1;
+    usb.begin(115200);
+    assert(!locks && !installed && !usb.available());
+    initError = 0;
     usb.begin(115200);
     usb.begin(9600);
-    assert(starts == 1 && ports == 1 && locks == 1);
+    assert(installs == 2 && vfs == 1 && !ports && locks == 1);
+    rx = std::string(300, 'Z');
+    assert(usb.available() == 256 && usb.peek() == 'Z');
+    for (int i = 0; i < 300; ++i)
+        assert(usb.read() == 'Z');
+    assert(usb.read() == -1);
+    std::string payload(200, 'X');
+    assert(usb.write(payload.c_str()) == 200 && tx == payload);
+    usb.flush();
+    assert(flushes == 1);
     usb.end();
     usb.end();
-    assert(!ports && !locks);
+    assert(!ports && !locks && !usb.write(uint8_t(0)));
     usb.begin(115200);
-    assert(starts == 2 && ports == 1 && locks == 1);
+    assert(installs == 2 && !starts && locks == 1);
     usb.end();
     assert(!ports && !locks);
 #else

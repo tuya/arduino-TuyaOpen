@@ -2,7 +2,7 @@
 
 ## 选择开发板
 
-本分支提供 41 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.4 或本分支后续配套版本。
+本分支提供 41 个板卡入口。核心包、工具链和 SDK 包需要配套安装。旧版单独的 vendor-esp32 不能代替 C 系列或 S3 的 SDK。下表中的 ID 接在 `tuya_open:tuya_open:` 后。通用板的第一个容量是默认值，具体板型固定为上游配置的容量。S3 需要 vendor-esp32s3 0.0.5 或本分支后续配套版本。
 
 | 通用板 ID | Flash（MB） | 同一 SDK 下的具体板型 | 硬件条件 |
 | --- | --- | --- | --- |
@@ -31,9 +31,9 @@ X4 Pro 使用 16 MB Flash、8 MB OPI PSRAM 和 UART0。[板级头文件](../vari
 
 ## S3 的 PSRAM 和串口
 
-通用 esp32s3 有 3 种 Flash、3 种 PSRAM 和 2 种控制台，共 18 种组合。PSRAM 菜单提供 Octal (OPI)、Quad (QSPI)、Disabled。Console / Serial 提供 UART0 和 USB Serial/JTAG，控制 TuyaOpen 的串口实现及 IDF 控制台。默认 16 MB、OPI、UART0 与第一阶段一致。USB 选项使用芯片内建 USB Serial/JTAG，烧录时仍需选择正确的物理端口。
+通用 esp32s3 支持 18 种组合。Flash 可选 4、8、16 MB，PSRAM 可选 Octal (OPI)、Quad (QSPI)、Disabled，Serial 可选 UART0、USB Serial/JTAG。默认配置为 16 MB、OPI、UART0。请按照模组规格选择存储和接线方式。烧录时仍需选择正确的物理端口。
 
-USB 模式下，重复调用 `Serial.begin()` 会复用现有会话。调用 `Serial.end()` 会释放接收任务和缓冲区，保留共享的 USB 驱动，便于再次打开串口。
+Serial 菜单只选择草图的 `Serial` 收发端口，命令行参数仍为 `USBMode=uart` 或 `USBMode=usb`。SDK 主控制台固定使用 UART0，USB Serial/JTAG 为辅助输出。选择 USB 时，Arduino 直接使用芯片内置的 USB Serial/JTAG 驱动。重复调用 `Serial.begin()` 会复用会话，`Serial.end()` 清空 Arduino 接收缓冲区并释放互斥锁，共享驱动保留。切换端口后请重新编译。
 
 具体 S3 板型固定 OPI。星智和微雪使用 USB Serial/JTAG，其他具体 S3 板型使用 UART0。星智对应上游目录 XINGZHI_ESP32S3_CUDE_0.96_OLED_WIFI，微雪对应 WAVESHARE_ESP32S3_Touch_AMOLED_1.8。短 ID 便于在 Arduino 宏和 ESP 应用描述符中使用。
 
@@ -110,11 +110,11 @@ void loop() {}
 
 面包板和星智调用 `drawPage(page, pixels)`，每页是 128 个字节，对应垂直相邻的 8 个像素行。微雪调用 `drawRow(y, pixels)`，每行是 368 个 RGB565 像素，触摸用 `readTouch(x, y)`。上述函数都在 `TuyaBoardDisplay` 命名空间中。使用单个应用任务访问显示接口。
 
-板级能力来自 [variants/capabilities.json](../variants/capabilities.json) 和各 variant 的引脚。草图引入 `Arduino.h` 后，可用 `#if TUYA_BOARD_HAS_DISPLAY` 等条件选择外设代码。DISPLAY、TOUCH、AUDIO 对应 BoardCheck 可调用的 Arduino 板级接口，PCM_CHAT 对应面包板的对话 SDK。LED、BUTTON 取决于默认引脚。I2C、SPI_LOOPBACK 描述默认总线能否参与自检，回环还需要现场接线。
+板级能力来自 [variants/capabilities.json](../variants/capabilities.json) 和各 variant 的引脚。草图引入 `Arduino.h` 后，可用 `#if TUYA_BOARD_HAS_DISPLAY` 等条件选择外设代码。DISPLAY、TOUCH、AUDIO 对应 BoardCheck 可调用的 Arduino 板级接口，PCM_CHAT 表示板级音频和显示已经适配 Arduino 对话示例。LED、BUTTON 取决于默认引脚。I2C、SPI_LOOPBACK 描述默认总线能否参与自检，回环还需要现场接线。
 
 #### ESP32S3_BREAD_COMPACT_WIFI 面包板
 
-在开发板菜单选择 `ESP32S3_BREAD_COMPACT_WIFI`。该[独立 variant](../variants/ESP32S3_BREAD_COMPACT_WIFI) 沿用 TuyaOpen 同名板和 `your_chat_bot` 的 128×32 OLED 配置，固定使用 16 MB Flash、OPI PSRAM 和 UART0。引脚由板型提供，无需修改 vendor。
+在开发板菜单选择 `ESP32S3_BREAD_COMPACT_WIFI`。该[独立 variant](../variants/ESP32S3_BREAD_COMPACT_WIFI) 沿用 TuyaOpen 同名板和 `your_chat_bot` 的 128×32 OLED 配置，固定使用 16 MB Flash、OPI PSRAM 和 UART0。[板级注册](../variants/ESP32S3_BREAD_COMPACT_WIFI/board.c) 从本板引脚定义读取按键、RGB 和 OLED 参数。音频沿用 TuyaOpen TKL 固定的 I²S 接线，单独修改引脚宏无法改变 TKL 的接线。
 
 | 外设 | GPIO 与接线 | Arduino 调用 |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ void loop() {}
 | I²S 麦克风 | BCLK 5、WS 4、数据输入 6，左声道 | `TuyaBoardAudio::read(samples, count)` |
 | I²S 扬声器 | BCLK 15、WS 16、数据输出 7 | `TuyaBoardAudio::write(samples, count)` |
 
-打开 **AIcomponents → YourChatBot**，按示例配置产品和设备授权。选择此板型会使用 BOOT 控制录音。面包板和通用 S3 共用 OPI/UART SDK，其中已经包含 PCM 对话组件。面包板的硬件注册库和 OLED 配置只在此板型下启用。
+打开 **AIcomponents → YourChatBot**，按示例配置产品和设备授权。选择此板型会使用 BOOT 控制录音。面包板和通用 S3 共用含有 PCM 对话组件的 OPI SDK。面包板的硬件注册代码和 OLED 配置随该板型编译，普通 IoT 示例不会链接未使用的对话驱动。
 
 音频使用 `#include <TuyaBoardAudio.h>`。在单个任务中调用 `TuyaBoardAudio::begin()`，成功后可读写 16 kHz、单声道、有符号 16 位 PCM。缓冲区类型为 `int16_t[]`，长度和返回值均按采样点计。播放完成后给 DMA 留出约 60 ms，再调用 `TuyaBoardAudio::end()` 释放两路 I²S。
 
@@ -306,13 +306,14 @@ Arduino IDE 在“工具 → 开发板”中选择板型。例如选择 `LCKFB_T
 
 1. 在 [package-config.json](ci/package-config.json) 中登记板型 ID。T3 和 T5 在 `boardAliases` 列表追加 ID。ESP 在 `fixedBoards` 指定容量，S3 USB 板同时加入 `usbBoards`。
 2. 创建同名的 `variants/<板型 ID>/`，在 `pins_arduino.h` 配置引脚，并在该目录放置板级初始化和专用外设驱动。可参考同芯片的板型，复用 `t3_common`、`t5_common` 或 `esp_common` 中的公共实现。核对电源、PSRAM、串口和 Flash 容量。
-3. 按实际支持的功能更新 [capabilities.json](../variants/capabilities.json)。执行 `python3 script/make_boards.py` 生成 `boards.txt`，确认 `<板型 ID>.build.variant` 与目录名一致，连同板级文件一起提交。
+3. 提供 `board_com_api.h` 和 `board_register_hardware()`。需要向 TuyaOpen 注册驱动的板型可参考 [S3 面包板](../variants/ESP32S3_BREAD_COMPACT_WIFI/board.c)。由草图自行初始化外设的板型可引入 [默认实现](../variants/common/board.inc)，调用它会直接返回成功，不操作 GPIO。只在需要使用已注册设备的示例中调用注册函数。
+4. 按实际支持的功能更新 [capabilities.json](../variants/capabilities.json)。执行 `python3 script/make_boards.py` 生成 `boards.txt`，确认 `<板型 ID>.build.variant` 与目录名一致，连同板级文件一起提交。
 
 ## 打包与回归
 
 1. 在仓库根目录执行 `git submodule update --init --recursive`。修改 `tools/ci/package-config.json` 后执行 `python3 script/make_boards.py`，一并提交 `boards.txt`。新增芯片还需独立 config、工具链及 vendor 版本。
 2. 在 Linux 上运行 `tools/ci/pack.sh 1.3.0 release`，示例版本仅用于本地。release 输出核心、九个 vendor 包（T2、T3、T5、LN882H 与五个 ESP 目标）和合并清单。单独调试可把 release 改为 esp32c3 等目标。每次运行会重写 manifest.json，SDK 克隆目录只用于构建缓存，请勿存放开发改动。
-3. ESP 编译源固定到 TuyaOpen 9da4e634，ESP32 平台 2f959eac，ESP-IDF v5.4。两套工具链的文件名、大小和 SHA-256 来自该 IDF 的 tools/tools.json。每个平台从 Ninja 链接参数收集库和链接脚本，移除演示应用库，最后统一清理 tuya_kconfig.h 中的应用宏。所有 ESP 目标共享 vendor-esp32 中的 esptool 和 TyuTool。S3 先通过 prepare-only 下载平台，再构建六套 PSRAM 和串口组合。每次切换前让 ESP-IDF 重新生成配置头。逐份核对 IDF 和 TuyaOpen 配置，打包时只合并内容完全相同的头文件目录和静态库。
+3. ESP 编译源固定到 TuyaOpen 9da4e634，ESP32 平台 2f959eac，ESP-IDF v5.4。两套工具链的文件名、大小和 SHA-256 来自该 IDF 的 tools/tools.json。每个平台从 Ninja 链接参数收集库和链接脚本，移除演示应用库，最后统一清理 tuya_kconfig.h 中的应用宏。所有 ESP 目标共享 vendor-esp32 中的 esptool 和 TyuTool。S3 先通过 prepare-only 下载平台，使用同一份 ChatBot 配置，按三种 PSRAM 模式各构建一次。Flash 布局和 Serial 端口在 Arduino 编译时选择。每次切换前让 ESP-IDF 重新生成配置头。逐份核对 IDF 和 TuyaOpen 配置，打包时只合并内容完全相同的头文件目录和静态库。
 4. 本地执行 `python3 -m unittest discover -s tools/ci/tests -v` 和 `python3 tools/ci/compile_matrix.py`。发布流水线在同一标签打包，基于全局索引生成测试索引，检查历史条目、工具链及归档元数据。Windows 作业安装指定版本后编译通用板示例、额外容量、S3 的 18 种组合以及具体 ESP 板型的 IoT、SPI、Wire 示例。T5 系列检查所有示例，TUYA_T5AI_BOARD 额外复用同一构建目录编译微信和 Chatbot 两种双语双字体 YourChatBot，另编译 OLED 布局并检查各自的 ELF 注册函数。所有编译通过后才更新全局索引。仓库根目录的 package.json 与 package_cn.json 是历史文件。
 5. 上板验收还需独立验证启动日志、引脚、联网、授权、双槽 OTA 和断电恢复。构建通过不能替代这些结果。
 

@@ -1,6 +1,6 @@
 /**
  * @file board_com_api.h
- * @brief T5 board hardware registration.
+ * @brief TuyaOpen board hardware registration.
  * @copyright Copyright (c) 2021-2026 Tuya Inc. All Rights Reserved.
  */
 #pragma once

@@ -89,10 +89,10 @@ class DeliveryTest(unittest.TestCase):
     def test_s3_header_must_match_menu(self):
         (self.root / "sdkconfig.h").write_text(
             "#define CONFIG_IDF_TARGET_ESP32S3 1\n#define CONFIG_SPIRAM 1\n#define CONFIG_SPIRAM_MODE_OCT 1\n"
-            '#define CONFIG_ESP_CONSOLE_UART 1\n#define CONFIG_ESPTOOLPY_FLASHSIZE_16MB 1\n')
+            '#define CONFIG_ESP_CONSOLE_UART 1\n#define CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG 1\n#define CONFIG_ESPTOOLPY_FLASHSIZE_16MB 1\n')
         header = TOOLS.parent / "variants/esp_common/flash.h"
         for ram, console, ok in (("opi", "uart", True), ("qspi", "uart", False), ("none", "uart", False),
-                                 ("opi", "usb", False)):
+                                 ("opi", "usb", True), ("opi", "invalid", False)):
             result = subprocess.run(["gcc", "-E", "-dM", "-x", "c", "-I", str(self.root), "-DTUYA_FLASH_MB=8",
                                      "-DARDUINO_CHIP_esp32s3", "-DTUYA_PSRAM_" + ram, "-DTUYA_CONSOLE_" + console,
                                      str(header)], capture_output=True, text=True)

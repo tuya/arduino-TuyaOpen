@@ -63,7 +63,7 @@ class BoardProfileTest(unittest.TestCase):
                 for key in ("display", "audio", "touch", "pcm_chat"):
                     self.assertEqual(key in features, board in config[key])
                 self.assertNotIn("/pcm/", rows[board + ".vendor.path"])
-                self.assertEqual("-ltuya_bread_compact" in rows[board + ".compiler.flags.libs"], "pcm_chat" in features)
+                self.assertNotIn("-ltuya_bread_compact", rows[board + ".compiler.flags.libs"])
                 self.assertEqual("-DTUYA_AI_UI=BOT_UI_OLED" in rows[board + ".appBuild.flags"], "pcm_chat" in features)
                 if rows[board + ".build.chip"] == "esp32s3":
                     self.assertEqual(rows[board + ".vendor.path"], rows["esp32s3.vendor.path"])

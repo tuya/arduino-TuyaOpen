@@ -1,6 +1,6 @@
 #include "hw_port.inc"
 #include "tal_api.h"
-#include "board_com_api.h"
+#include "../common/board.inc"
 
 #ifdef TUYA_POWER_HOLD_PIN
 #include "tkl_gpio.h"
@@ -20,11 +20,6 @@ void initVariant(void)
     }
 }
 #endif
-
-OPERATE_RET board_register_hardware(void)
-{
-    return OPRT_OK;
-}
 
 volatile const char build_version[]                    = __DATE__ " " __TIME__;
 void               *__dso_handle __attribute__((weak)) = 0;

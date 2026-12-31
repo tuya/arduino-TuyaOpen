@@ -15,9 +15,11 @@ python3 tools/ci/compile_matrix.py
 
 ## ESP32-S3 面包板的 YourChatBot 回归
 
-S3 只构建六套 PSRAM 和串口组合。通用 S3 和面包板共用 `opi/uart`。此组合基于固定版本的 TuyaOpen 和 `ESP32S3_BREAD_COMPACT_WIFI.config`，包含 AI 与 PCM 组件。打包时将固定引脚的硬件注册对象从通用静态库拆出，只有面包板链接 `libtuya_bread_compact.a` 并配置 OLED。CI 检查最终 ELF，确认 IoT 示例未链接面包板驱动，YourChatBot 已链接音频和显示驱动。
+S3 使用固定版本的 TuyaOpen `your_chat_bot` 和本仓库的 [app_default.config](config/esp32s3/app_default.config)，为 `opi`、`qspi`、`none` 分别构建一份 SDK。相同的头文件目录和静态库归入 `shared`。三份 SDK 都包含 AI 和 PCM 组件。实际能运行哪些示例取决于板载外设和可用内存，无 PSRAM 档的编译通过不代表可以运行语音对话。
 
-每轮构建前使上一轮的 `sdkconfig.h` 失效，确保 TuyaOpen 和 IDF 编译阶段使用匹配的 PSRAM 和串口设置。构建过程在私有工作目录中临时应用录音、模式切换和 lwIP 配置，退出时恢复源码与网络配置。打包检查 PCM 编码、OPI、UART 和发送缓冲区，使用主机 C 编译器运行回归用例，然后按文件内容去重。
+构建前清除上一轮的 `sdkconfig.h`。每份 SDK 都校验 PSRAM、UART0 主控制台和 USB Serial/JTAG 辅助输出。Arduino 层选择 `Serial` 端口。构建在私有工作目录临时应用配置和录音、模式切换补丁，完成后恢复。仅启用 PSRAM 时扩大 lwIP 发送缓冲区。TyuTool 烧录会核对固件清单中的板型、Flash、PSRAM 和 Serial 选项。
+
+打包移除 TuyaOpen 面包板注册对象，保留通用驱动。Arduino 从 [variant](../../variants/ESP32S3_BREAD_COMPACT_WIFI/board.c) 编译板级注册。CI 逐板检查 BoardCheck 链接映射，确认注册函数由该板的 variant 提供。S3 还检查最终 ELF，确认普通 IoT 示例未链接面包板驱动，YourChatBot 已链接音频和显示驱动。
 
 在 Linux 上可单独复测。第一条命令需要将 `TUYAOPEN_SDK_ROOT` 指向已准备好 ESP32 平台的固定版本 SDK。未设置时，常规主机测试会跳过依赖 SDK 的用例。第二条命令使用已安装的配套核心和 Vendor。
 

@@ -31,14 +31,15 @@ recipe.c.combine.pattern="{compiler.cmd.ld}" "{compiler.flags.ld}" {object_files
 
 ## objcopy
 build.image_args=
+build.console=uart
 esp.tools={runtime.tools.vendor-esp32.path}/packager-tools
 recipe.objcopy.bin.1.pattern="{runtime.tools.env-python.path}/python3" -I "{runtime.platform.path}/tools/objcopy.py" --compiler-path "{compiler.path}" --chip "{build.chip}" --board "{build.board}" --vendor-path "{vendor.path}" --build-path "{build.path}" --sketch-name "{build.project_name}" {build.image_args}
 recipe.objcopy.bin.1.pattern.windows="{runtime.tools.env-python.path}/python.exe" -I "{runtime.platform.path}/tools/objcopy.py" --compiler-path "{compiler.path}" --chip "{build.chip}" --board "{build.board}" --vendor-path "{vendor.path}" --build-path "{build.path}" --sketch-name "{build.project_name}" {build.image_args}
 
 ## upload
 tools.tyutool_esp.upload.protocol=serial
-tools.tyutool_esp.upload.pattern="{runtime.tools.env-python.path}/python3" -I "{runtime.platform.path}/tools/upload_esp32.py" "{esp.tools}" "{build.chip}" "{upload.port.address}" "{upload.speed}" "{build.path}/{build.project_name}_QIO.bin" "{upload.mode}" "{vendor.path}/packager-tools" "{build.flash_mb}" "{build.board}"
-tools.tyutool_esp.upload.pattern.windows="{runtime.tools.env-python.path}/python.exe" -I "{runtime.platform.path}/tools/upload_esp32.py" "{esp.tools}" "{build.chip}" "{upload.port.address}" "{upload.speed}" "{build.path}/{build.project_name}_QIO.bin" "{upload.mode}" "{vendor.path}/packager-tools" "{build.flash_mb}" "{build.board}"
+tools.tyutool_esp.upload.pattern="{runtime.tools.env-python.path}/python3" -I "{runtime.platform.path}/tools/upload_esp32.py" "{esp.tools}" "{build.chip}" "{upload.port.address}" "{upload.speed}" "{build.path}/{build.project_name}_QIO.bin" "{upload.mode}" "{vendor.path}/packager-tools" "{build.flash_mb}" "{build.board}" "{build.console}"
+tools.tyutool_esp.upload.pattern.windows="{runtime.tools.env-python.path}/python.exe" -I "{runtime.platform.path}/tools/upload_esp32.py" "{esp.tools}" "{build.chip}" "{upload.port.address}" "{upload.speed}" "{build.path}/{build.project_name}_QIO.bin" "{upload.mode}" "{vendor.path}/packager-tools" "{build.flash_mb}" "{build.board}" "{build.console}"
 tools.tyutool.upload.protocol=serial
 tools.tyutool.upload.pattern="{runtime.tools.tyutool.path}/tyutool_cli" -n write -d {build.chip} -p {upload.port.address} -b {upload.speed} -s 0x000000 -f "{build.path}/{build.project_name}_QIO.bin" --tqdm
 tools.tyutool.upload.pattern.windows="{runtime.tools.tyutool.path}/tyutool_cli.exe" -n write -d {build.chip} -p {upload.port.address} -b {upload.speed} -s 0x000000 -f "{build.path}/{build.project_name}_QIO.bin" --tqdm

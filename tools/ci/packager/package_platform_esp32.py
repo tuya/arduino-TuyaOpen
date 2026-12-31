@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .package_platform import PackagePlatform
 from .sdk_targets import s3_chat
-from .s3_profiles import share_files, s3_config, verify_profile, verify_usb_uart
+from .s3_profiles import share_files, s3_config, verify_profile
 
 
 RELEASE_HOSTS = ("linux", "windows", "mac/arm64", "mac/x86_64")
@@ -378,50 +378,38 @@ class PackagePlatformEsp32(PackagePlatform):
         if output.exists():
             shutil.rmtree(output)
         output.mkdir(parents=True)
-        # Fetch the SDK's pinned platform before editing its IDF defaults.
+        if self.package_info.chip == "esp32s3":
+            return self.package_s3(output)
+
         ini = os.path.join(self.config_path, "app_default.config")
         if not self.set_platform_ini(ini) or not self.build_platform(prepare_only=True):
             return False
-        if self.package_info.chip != "esp32s3":
-            defaults = Path(self.vendor_path, "tuya_open_sdk", f"sdkconfig_{self.package_info.chip}")
-            with vfs_config(defaults):
-                return self.build_and_copy(output)
+        defaults = Path(self.vendor_path, "tuya_open_sdk", f"sdkconfig_{self.package_info.chip}")
+        with vfs_config(defaults):
+            return self.build_and_copy(output)
 
-        # Use a generic profile as the baseline for shared headers. The OPI
-        # UART profile also includes AI and is compiled exactly once.
-        profiles = sorted(self.profiles, key=lambda pair: pair == ("opi", "uart"))
-        for ram, console in profiles:
-            logging.info("Building S3 with %s PSRAM and %s console", ram, console)
-            destination = output / ram / console
-            destination.mkdir(parents=True)
-            with s3_config(self.clone_path, ram, console):
-                if (ram, console) == ("opi", "uart"):
-                    if not self.build_chat(destination):
-                        return False
-                elif not self.build_and_copy(destination, archive=False):
-                    return False
-                verify_profile(destination, ram, console)
-                if console == "usb":
-                    verify_usb_uart(destination / "libs/libtuyaos_adapter.a")
-        share_files(output, profiles)
-        return self.archive_vendor(str(output))
-
-    def build_chat(self, output):
-        original = self.build_app_path, self.staging_path
+    def package_s3(self, output):
         app = Path(self.clone_path) / s3_chat.APP
-        # The SDK also regenerates a tracked language header during AI builds.
+        if Path(self.build_app_path) != app:
+            raise ValueError("S3 requires the Arduino ChatBot target")
         files = (app / "app_default.config", Path(self.clone_path) / "src/components/ai/assets/include/lang_config.h")
+        staging = self.staging_path
         previous = {f: f.read_bytes() if f.exists() else None for f in files}
-        self.build_app_path = str(app)
         try:
-            config = app / "config/ESP32S3_BREAD_COMPACT_WIFI.config"
-            if not self.set_platform_ini(config):
+            config = Path(self.config_path) / "app_default.config"
+            if not self.set_platform_ini(config) or not self.build_platform(prepare_only=True):
                 return False
-            with s3_chat.chat_build(self.clone_path):
-                if not self.build_platform() or not self.copy_assets(str(output), archive=False):
+            for ram in self.profiles:
+                logging.info("Building S3 ChatBot SDK with %s PSRAM", ram)
+                destination = output / ram
+                destination.mkdir(parents=True)
+                if not self.set_platform_ini(config):
                     return False
-            verify_profile(output, "opi", "uart")
-            s3_chat.isolate_board(self.clone_path, output)
+                with s3_config(self.clone_path, ram), s3_chat.chat_build(self.clone_path, ram):
+                    if not self.build_platform() or not self.copy_assets(str(destination), archive=False):
+                        return False
+                verify_profile(destination, ram)
+                s3_chat.remove_board(self.clone_path, destination)
             # Run against the pinned sources after the temporary patches are restored.
             if not shutil.which("cc"):
                 raise RuntimeError("S3 PCM regression tests require a host C compiler")
@@ -429,9 +417,10 @@ class PackagePlatformEsp32(PackagePlatform):
             subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(tests),
                             "-p", "test_s3_chat.py", "-v"], check=True,
                            env=dict(os.environ, TUYAOPEN_SDK_ROOT=str(Path(self.clone_path).resolve())))
-            return True
+            share_files(output, self.profiles)
+            return self.archive_vendor(str(output))
         finally:
-            self.build_app_path, self.staging_path = original
+            self.staging_path = staging
             for path, data in previous.items():
                 if data is None:
                     path.unlink(missing_ok=True)

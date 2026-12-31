@@ -1,8 +1,4 @@
-"""Build-time fixes for the AI-capable ESP32-S3 OPI/UART SDK.
-
-Run only in the private, pinned TuyaOpen checkout. The generic switch_demo
-profiles and the released T5 SDK have different audio and memory layouts.
-"""
+"""Build the Arduino S3 component set from the pinned ChatBot target."""
 from contextlib import contextmanager
 import json
 from pathlib import Path
@@ -96,7 +92,7 @@ def pcm_profile(checkout):
 
 
 @contextmanager
-def chat_build(checkout):
+def chat_build(checkout, ram="opi"):
     """Apply the TCP setting before the clean IDF build, not to an existing binary."""
     root = Path(checkout)
     # build_setup.py uses the base defaults for TuyaOpen, then build_example.py
@@ -105,8 +101,9 @@ def chat_build(checkout):
     original = {sdk / name: (sdk / name).read_bytes() for name in ("sdkconfig_esp32s3", "sdkconfig_esp32s3_uart")}
     with pcm_profile(root):
         try:
-            for path, data in original.items():
-                path.write_text(tcp_config(data.decode()))
+            if ram != "none":
+                for path, data in original.items():
+                    path.write_text(tcp_config(data.decode()))
             yield
         finally:
             for path, data in original.items():
@@ -123,7 +120,8 @@ def add_chat_headers(checkout, staging):
             "#define ENABLE_COMP_AI_AUDIO_CODEC_OPUS 1" in config):
         raise ValueError("Expected the ESP32-S3 breadboard PCM SDK")
     idf = Path(checkout) / "platform/ESP32/tuya_open_sdk/build/config/sdkconfig.h"
-    if "#define CONFIG_LWIP_TCP_SND_BUF_DEFAULT 23040" not in idf.read_text().splitlines():
+    if ("#define ENABLE_EXT_RAM 1" in config and
+            "#define CONFIG_LWIP_TCP_SND_BUF_DEFAULT 23040" not in idf.read_text().splitlines()):
         raise ValueError("IDF did not apply the PCM send buffer")
     commands = json.loads((build / "compile_commands.json").read_text())
     args = shlex.split(commands[0]["command"])
@@ -141,11 +139,12 @@ def add_chat_headers(checkout, staging):
     if not any(item.startswith("src/components/ai/") for item in includes):
         raise ValueError("Missing S3 AI headers")
     includes.extend(headers.read_text().splitlines())
+    includes = [item for item in includes if "boards/ESP32/ESP32S3_BREAD_COMPACT_WIFI" not in item]
     headers.write_text("\n".join(dict.fromkeys(includes)) + "\n")
 
 
-def isolate_board(checkout, output):
-    """Only the Bread Compact variant links the fixed-pin hardware driver."""
+def remove_board(checkout, output):
+    """Hardware registration is compiled by Arduino from the selected variant."""
     cache = Path(checkout) / "platform/ESP32/tuya_open_sdk/build/CMakeCache.txt"
     ar, = [line.split("=", 1)[1] for line in cache.read_text().splitlines()
            if line.startswith("CMAKE_AR:FILEPATH=")]
@@ -154,10 +153,7 @@ def isolate_board(checkout, output):
     member = "esp32s3_bread_compact_wifi.c.o"
     if subprocess.check_output([ar, "t", sdk], text=True).splitlines().count(member) != 1:
         raise ValueError(f"Expected a single {member} in {sdk}")
-    with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([ar, "x", sdk, member], cwd=tmp, check=True)
-        subprocess.run([ar, "rcs", libs / "libtuya_bread_compact.a", member], cwd=tmp, check=True)
-        subprocess.run([ar, "d", sdk, member], check=True)
+    subprocess.run([ar, "d", sdk, member], check=True)
 
     # Keep the actual SDK features, but expose the selected board identity
     # when these headers are included by an Arduino sketch.

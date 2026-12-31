@@ -68,7 +68,7 @@ def targets(job, installed):
 
 
 def check_s3_link(installed, elf, chat):
-    """Check the installed OPI/UART SDK at link time, including dead code elimination."""
+    """Check that the installed SDK links board drivers only when requested."""
     config = json.loads((CI / "package-config.json").read_text(encoding="utf-8"))
     tool = next(t for t in config["toolchains"] if t["name"] == "xtensa-esp-elf")
     nm = installed.parents[2] / "tools" / tool["name"] / tool["version"] / "bin/xtensa-esp32s3-elf-nm"
@@ -79,6 +79,16 @@ def check_s3_link(installed, elf, chat):
     unexpected = drivers - symbols if chat else drivers & symbols
     if unexpected:
         raise ValueError(f"S3 linkage mismatch in {elf.name}: {sorted(unexpected)}")
+
+
+def check_variant_link(installed, board, elf):
+    """The linker's cross reference table names the defining object first."""
+    with elf.with_suffix(".map").open(encoding="utf-8", errors="replace") as link_map:
+        owner = next((line.strip() for line in link_map if line.startswith("board_register_hardware ")), "")
+    objects = [p.name + ".o" for p in (installed / "variants" / board).iterdir() if p.suffix in (".c", ".cpp")]
+    owner = owner.replace("\\", "/")
+    if not any(owner.endswith((f"/core/{obj}", f"core.a({obj})")) for obj in objects):
+        raise ValueError(f"Expected {board} variant to register hardware, got {owner!r}")
 
 
 def compile_board(board, installed, logs):
@@ -98,10 +108,14 @@ def compile_board(board, installed, logs):
             binary = Path(build) / (source.name + "_QIO.bin")
             size = binary.stat().st_size if binary.is_file() else 0
             passed = proc.returncode == 0 and size > 0
-            if (passed and board in ("esp32s3", "ESP32S3_BREAD_COMPACT_WIFI")
-                    and source.name in ("00_IoT_SimpleExample.ino", "YourChatBot.ino")):
+            if passed:
+                elf = Path(build) / (source.name + ".elf")
                 try:
-                    check_s3_link(installed, Path(build) / (source.name + ".elf"), source.name == "YourChatBot.ino")
+                    if source.name == "BoardCheck.ino":
+                        check_variant_link(installed, board, elf)
+                    if (board in ("esp32s3", "ESP32S3_BREAD_COMPACT_WIFI")
+                            and source.name in ("00_IoT_SimpleExample.ino", "YourChatBot.ino")):
+                        check_s3_link(installed, elf, source.name == "YourChatBot.ino")
                 except (OSError, subprocess.CalledProcessError, ValueError) as exc:
                     with log.open("a", encoding="utf-8") as stream:
                         print(exc, file=stream)
