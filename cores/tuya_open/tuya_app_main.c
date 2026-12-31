@@ -20,6 +20,12 @@
 #include "lwip_init.h"
 #endif
 
+#if defined(ARDUINO_CHIP_T5)
+// Legacy C MCP device information follows the same identity as Arduino sketches.
+const char tuya_arduino_board_name[] = BOARD_NAME;
+const char tuya_arduino_version[]    = PROJECT_VERSION;
+#endif
+
 // Provide _init and _fini functions for C++ constructor/destructor initialization
 void _init(void) __attribute__((weak));
 void _fini(void) __attribute__((weak));
@@ -96,20 +102,6 @@ void app_open_sdk_init(void)
 
 static void ArduinoThread(void *arg)
 {
-
-#if defined(ARDUINO_CHIP_T2)
-    extern char get_rx2_flag(void);
-    while (get_rx2_flag() == 0) {
-        tal_system_sleep(1);
-    }
-#endif // defined(ARDUINO_CHIP_T2)
-
-#if defined(ARDUINO_CHIP_LN882H) && defined(ARDUINO_CHIP_esp32)
-    tkl_uart_deinit(TUYA_UART_NUM_0);
-#elif defined(ARDUINO_CHIP_T3) && defined(ARDUINO_CHIP_T5)
-    tkl_uart_deinit(TUYA_UART_NUM_1); // TODO: close vendor log
-#endif
-
     app_open_sdk_init();
 
     ArduinoMain();

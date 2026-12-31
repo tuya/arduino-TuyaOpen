@@ -70,8 +70,7 @@ def generate_index(base_index, manifest, config, version, owner, repo):
 
     existing_versions = {p["version"] for p in platforms}
     if version in existing_versions:
-        logging.info(f"Platform version {version} already exists, replacing")
-        platforms[:] = [p for p in platforms if p["version"] != version]
+        raise ValueError(f"Core {version} already published. Choose a new version.")
 
     new_platform = copy.deepcopy(latest_platform)
     new_platform["version"] = version
@@ -89,10 +88,11 @@ def generate_index(base_index, manifest, config, version, owner, repo):
 
     existing_boards = {b["name"] for b in new_platform.get("boards", [])}
     for _, plat_config in config["platforms"].items():
-        board_name = plat_config["boardName"]
-        if board_name not in existing_boards:
-            new_platform["boards"].append({"name": board_name})
-            logging.info(f"Added board: {board_name}")
+        for board_name in [plat_config["boardName"], *plat_config.get("boardAliases", []),
+                           *plat_config.get("fixedBoards", {})]:
+            if board_name not in existing_boards:
+                new_platform["boards"].append({"name": board_name})
+                existing_boards.add(board_name)
 
     tools_deps = new_platform.get("toolsDependencies", [])
     for plat_key, plat_config in config["platforms"].items():
@@ -124,6 +124,16 @@ def generate_index(base_index, manifest, config, version, owner, repo):
             tools_deps.insert(insert_idx, new_dep)
             logging.info(f"Added toolsDependency: {tool_name} {new_version}")
 
+    for tool in config.get("toolchains", []):
+        name = tool["name"]
+        dep = next((d for d in tools_deps if d["name"] == name), None)
+        if dep is None:
+            dep = {"packager": "tuya_open", "name": name}
+            tools_deps.append(dep)
+        dep["version"] = tool["version"]
+        if not any(t["name"] == name and t["version"] == tool["version"] for t in tools):
+            tools.append(copy.deepcopy(tool))
+
     new_platform["toolsDependencies"] = tools_deps
     platforms.insert(0, new_platform)
 
@@ -144,6 +154,10 @@ def generate_index(base_index, manifest, config, version, owner, repo):
         tool_key = (tool_name.lower(), tool_version)
 
         vendor_artifact = find_artifact(manifest, archive_filename)
+        if tool_key in existing_tools:
+            if vendor_artifact:
+                raise ValueError(f"Published vendor {archive_filename} is immutable. Bump its version.")
+            continue
         if not vendor_artifact:
             logging.error(
                 f"Enabled vendor artifact {archive_filename} not found in manifest. "
@@ -154,16 +168,6 @@ def generate_index(base_index, manifest, config, version, owner, repo):
         size = vendor_artifact["size"]
         checksum = vendor_artifact["checksum"]
         download_url = make_download_url(owner, repo, version, archive_filename)
-
-        if tool_key in existing_tools:
-            existing = existing_tools[tool_key]
-            for sys_entry in existing.get("systems", []):
-                sys_entry["size"] = size
-                sys_entry["checksum"] = checksum
-                sys_entry["url"] = download_url
-                sys_entry["archiveFileName"] = archive_filename
-            logging.info(f"Updated existing tool {tool_name} {tool_version} with new artifact")
-            continue
 
         tool_entry = generate_vendor_tool_entry(
             tool_name, tool_version, download_url, archive_filename, size, checksum

@@ -1,5 +1,5 @@
 /**
- * @file IoT_SimpleExample.ino
+ * @file 00_IoT_SimpleExample.ino
  * @brief A simple example demonstrating Tuya IoT switch functionality
  *
  * This source file provides a basic implementation of a switch device using the Tuya IoT platform.
@@ -17,9 +17,14 @@
 ***********************************************************/
 #define TUYA_DEVICE_UUID    "uuidxxxxxxxxxxxxxxxx"
 #define TUYA_DEVICE_AUTHKEY "keyxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-#define TUYA_PRODUCT_ID     "qhivvyqawogv04e4"
+#ifndef TUYA_PRODUCT_ID
+#define TUYA_PRODUCT_ID "qhivvyqawogv04e4"
+#endif
 
-#define APP_LED_PIN 2
+#define APP_LED_PIN LED_BUILTIN
+#ifndef LED_BUILTIN_ACTIVE
+#define LED_BUILTIN_ACTIVE LOW
+#endif
 /***********************************************************
 ***********************function define**********************
 ***********************************************************/
@@ -45,12 +50,6 @@ void setup(void)
         license.authkey = (char *)TUYA_DEVICE_AUTHKEY;
         Serial.println("Replace the TUYA_DEVICE_UUID and TUYA_DEVICE_AUTHKEY contents, otherwise the demo cannot work");
     }
-    Serial.print("uuid: ");
-    Serial.println(license.uuid);
-    Serial.print("authkey: ");
-    Serial.println(license.authkey);
-    license.uuid    = (char *)TUYA_DEVICE_UUID;
-    license.authkey = (char *)TUYA_DEVICE_AUTHKEY;
     TuyaIoT.setLicense(license.uuid, license.authkey);
 
     // The "PROJECT_VERSION" comes from the "PROJECT_VERSION" field in "appConfig.json"
@@ -116,9 +115,9 @@ void tuyaIoTEventCallback(tuya_event_msg_t *event)
             case PROP_BOOL: {
                 PR_DEBUG("bool value:%d", dp->value.dp_bool);
                 if (dp->value.dp_bool == true) {
-                    digitalWrite(APP_LED_PIN, LOW);
+                    digitalWrite(APP_LED_PIN, LED_BUILTIN_ACTIVE);
                 } else {
-                    digitalWrite(APP_LED_PIN, HIGH);
+                    digitalWrite(APP_LED_PIN, LED_BUILTIN_ACTIVE == HIGH ? LOW : HIGH);
                 }
                 break;
             }

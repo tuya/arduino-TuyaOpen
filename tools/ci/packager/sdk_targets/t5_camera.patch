@@ -1,0 +1,220 @@
+diff --git a/tdd_camera_dvp.c b/tdd_camera_dvp.c
+index 2df105f..1c41bf3 100644
+--- a/tdd_camera_dvp.c
++++ b/tdd_camera_dvp.c
+@@ -31,4 +31,6 @@ typedef struct {
+     TDD_DVP_SR_INTFS_T        intfs;
+     TUYA_DVP_CFG_T            dvp_cfg;
++    bool                      started;
++    bool                      powered;
+ }CAMERA_DVP_DEV_T;
+
+@@ -143,4 +145,5 @@ static OPERATE_RET __tdd_camera_dvp_init(CAMERA_DVP_DEV_T *dev, TDD_CAMERA_OPEN_
+     memcpy(&dev->dvp_cfg.encoded_quality, &cfg->encoded_quality, sizeof(TUYA_DVP_ENCODED_QUALITY));
+
++    dev->started = true;
+     TUYA_CALL_ERR_RETURN(tkl_dvp_init(&dev->dvp_cfg, dev->sensor.usr_cfg.clk));
+
+@@ -177,5 +180,6 @@ static OPERATE_RET __tdd_camera_dvp_open(TDD_CAMERA_DEV_HANDLE_T device, TDD_CAM
+ 	if (p_usr_cfg->pwr.pin < TUYA_GPIO_NUM_MAX) {
+ 		gpio_cfg.level = p_usr_cfg->pwr.active_level;
+-		tkl_gpio_init(p_usr_cfg->pwr.pin, &gpio_cfg);
++		TUYA_CALL_ERR_RETURN(tkl_gpio_init(p_usr_cfg->pwr.pin, &gpio_cfg));
++        dvp_dev->powered = true;
+         PR_NOTICE("dvp pwr on:%d", p_usr_cfg->pwr.pin);
+ 	}
+@@ -202,9 +206,23 @@ static OPERATE_RET __tdd_camera_dvp_open(TDD_CAMERA_DEV_HANDLE_T device, TDD_CAM
+  * @brief Close DVP camera device
+  * @param device DVP camera device handle
+- * @return OPRT_NOT_SUPPORTED (function not implemented)
++ * @return OPRT_OK once DMA and the sensor clock are stopped.
+  */
+ static OPERATE_RET __tdd_camera_dvp_close(TDD_CAMERA_DEV_HANDLE_T device)
+ {
+-    return OPRT_NOT_SUPPORTED;
++    CAMERA_DVP_DEV_T *dev = (CAMERA_DVP_DEV_T *)device;
++    if (!dev || dev != sg_dvp_dev) return OPRT_INVALID_PARM;
++    if (dev->started) {
++        OPERATE_RET rt = tkl_dvp_deinit();
++        if (rt != OPRT_OK) return rt;
++        dev->started = false;
++    }
++    if (dev->powered) {
++        TUYA_CAMERA_IO_CTRL_T *pwr = &dev->sensor.usr_cfg.pwr;
++        OPERATE_RET rt = tkl_gpio_write(pwr->pin, !pwr->active_level);
++        if (rt != OPRT_OK) return rt;
++        dev->powered = false;
++    }
++    sg_dvp_dev = NULL;
++    return OPRT_OK;
+ }
+
+diff --git a/tdl_camera_manage.c b/tdl_camera_manage.c
+index 39149a1..b7b78d2 100644
+--- a/tdl_camera_manage.c
++++ b/tdl_camera_manage.c
+@@ -48,4 +48,9 @@ typedef struct {
+     struct tuya_list_head       node;
+     bool                        is_open;
++    bool                        driver_active;
++    uint32_t                    pending;
++    // Idle lists exclude buffers held by DMA, queued frames and dropped posts.
++    TDD_CAMERA_FRAME_T         *pool[CAMERA_RAW_FRAME_BUFF_CNT + CAMERA_ENCODE_FRAME_BUFF_CNT];
++    uint32_t                    pool_count;
+     char                        name[CAMERA_DEV_NAME_MAX_LEN + 1];
+     MUTEX_HANDLE                mutex;
+@@ -175,5 +180,5 @@ static bool __is_camera_frame_encoded(TUYA_FRAME_FMT_E fmt)
+  *         OPRT_MALLOC_FAILED on memory allocation failure
+  */
+-static OPERATE_RET __camera_frame_node_init(struct tuya_list_head *phead, uint32_t node_num,\
++static OPERATE_RET __camera_frame_node_init(CAMERA_DEVICE_T *dev, struct tuya_list_head *phead, uint32_t node_num,\
+                                             uint32_t buf_len)
+ {
+@@ -202,4 +207,5 @@ static OPERATE_RET __camera_frame_node_init(struct tuya_list_head *phead, uint32
+         frame_node->tdd_frame.sys_param = (void *)frame_node;
+
++        dev->pool[dev->pool_count++] = &frame_node->tdd_frame;
+         tuya_list_add(&frame_node->node, phead);
+     }
+@@ -225,9 +231,10 @@ static void __raw_flow_task(void *args)
+         }
+
+-		if((true == msg.dev->is_open) && msg.dev->get_raw_frame_cb) {
++		if((__atomic_load_n(&msg.dev->is_open, __ATOMIC_ACQUIRE)) && msg.dev->get_raw_frame_cb) {
+             msg.dev->get_raw_frame_cb((TDL_CAMERA_HANDLE_T)msg.dev, &msg.tdd_frame->frame);
+         }
+
+ 		tdl_camera_release_tdd_frame(msg.dev->tdd_hdl, msg.tdd_frame);
++        __atomic_sub_fetch(&msg.dev->pending, 1, __ATOMIC_RELEASE);
+ 	}
+ }
+@@ -249,9 +256,10 @@ static void __encoded_flow_task(void *args)
+         }
+
+-		if ((true == msg.dev->is_open) && msg.dev->get_encoded_frame_cb) {
++		if ((__atomic_load_n(&msg.dev->is_open, __ATOMIC_ACQUIRE)) && msg.dev->get_encoded_frame_cb) {
+             msg.dev->get_encoded_frame_cb((TDL_CAMERA_HANDLE_T)msg.dev, &msg.tdd_frame->frame);
+         }
+
+ 		tdl_camera_release_tdd_frame(msg.dev->tdd_hdl, msg.tdd_frame);
++        __atomic_sub_fetch(&msg.dev->pending, 1, __ATOMIC_RELEASE);
+ 	}
+ }
+@@ -333,6 +341,8 @@ OPERATE_RET tdl_camera_dev_get_info(TDL_CAMERA_HANDLE_T camera_hdl, TDL_CAMERA_D
+  *         or other error codes on initialization failure
+  */
+-OPERATE_RET tdl_camera_dev_open(TDL_CAMERA_HANDLE_T camera_hdl,  TDL_CAMERA_CFG_T *cfg)
++OPERATE_RET tuya_arduino_camera_open(TDL_CAMERA_HANDLE_T camera_hdl, TDL_CAMERA_CFG_T *cfg,
++                                     TDL_CAMERA_HANDLE_T *retry)
+ {
++    if (retry) *retry = NULL;
+     OPERATE_RET rt = OPRT_OK;
+     CAMERA_DEVICE_T *camera_dev = NULL;
+@@ -345,4 +355,10 @@ OPERATE_RET tdl_camera_dev_open(TDL_CAMERA_HANDLE_T camera_hdl,  TDL_CAMERA_CFG_
+     camera_dev = (CAMERA_DEVICE_T *)camera_hdl;
+
++    if (__atomic_load_n(&camera_dev->is_open, __ATOMIC_ACQUIRE) || !camera_dev->intfs.open)
++        return OPRT_COM_ERROR;
++    // A previous stop may have timed out. Never append to a live pool.
++    if (camera_dev->pool_count || camera_dev->driver_active) {
++        TUYA_CALL_ERR_RETURN(tdl_camera_dev_close(camera_hdl));
++    }
+     TUYA_CALL_ERR_RETURN(__camera_manage_init(cfg->out_fmt));
+
+@@ -350,6 +366,7 @@ OPERATE_RET tdl_camera_dev_open(TDL_CAMERA_HANDLE_T camera_hdl,  TDL_CAMERA_CFG_
+
+     if(cfg->out_fmt & TDL_IMG_FMT_RAW_MASK) {
+-        TUYA_CALL_ERR_RETURN(__camera_frame_node_init(&camera_dev->raw_frame_node_list, \
+-                                                      CAMERA_RAW_FRAME_BUFF_CNT, raw_buf_len));
++        rt = __camera_frame_node_init(camera_dev, &camera_dev->raw_frame_node_list, \
++                                                      CAMERA_RAW_FRAME_BUFF_CNT, raw_buf_len);
++        if (rt != OPRT_OK) goto failed;
+         camera_dev->get_raw_frame_cb = cfg->get_frame_cb;
+     }
+@@ -357,6 +374,7 @@ OPERATE_RET tdl_camera_dev_open(TDL_CAMERA_HANDLE_T camera_hdl,  TDL_CAMERA_CFG_
+     if(cfg->out_fmt & TDL_IMG_FMT_ENCODED_MASK) {
+         uint32_t encoded_buf_len = (raw_buf_len * CAMERA_ENCODE_MIN_COMP_PCT + 99) / 100;
+-        TUYA_CALL_ERR_RETURN(__camera_frame_node_init(&camera_dev->encoded_frame_node_list, \
+-                                                      CAMERA_ENCODE_FRAME_BUFF_CNT, encoded_buf_len));
++        rt = __camera_frame_node_init(camera_dev, &camera_dev->encoded_frame_node_list, \
++                                                      CAMERA_ENCODE_FRAME_BUFF_CNT, encoded_buf_len);
++        if (rt != OPRT_OK) goto failed;
+         camera_dev->get_encoded_frame_cb = cfg->get_encoded_frame_cb;
+     }  
+@@ -377,10 +395,21 @@ OPERATE_RET tdl_camera_dev_open(TDL_CAMERA_HANDLE_T camera_hdl,  TDL_CAMERA_CFG_
+         memcpy(&open_cfg.encoded_quality, &cfg->encoded_quality, sizeof(TUYA_DVP_ENCODED_QUALITY));
+
+-        TUYA_CALL_ERR_RETURN(camera_dev->intfs.open(camera_dev->tdd_hdl, &open_cfg));
+-
+-        camera_dev->is_open = true;
++        camera_dev->driver_active = true;
++        rt = camera_dev->intfs.open(camera_dev->tdd_hdl, &open_cfg);
++        if (rt != OPRT_OK) goto failed;
++        __atomic_store_n(&camera_dev->is_open, true, __ATOMIC_RELEASE);
+     }
+
+     return OPRT_OK;
++failed:
++    // Only this attempt owns the rollback. A busy device returns above.
++    if (tdl_camera_dev_close(camera_hdl) != OPRT_OK && retry)
++        *retry = camera_hdl;
++    return rt;
++}
++
++OPERATE_RET tdl_camera_dev_open(TDL_CAMERA_HANDLE_T camera_hdl, TDL_CAMERA_CFG_T *cfg)
++{
++    return tuya_arduino_camera_open(camera_hdl, cfg, NULL);
+ }
+
+@@ -388,9 +417,35 @@ OPERATE_RET tdl_camera_dev_open(TDL_CAMERA_HANDLE_T camera_hdl,  TDL_CAMERA_CFG_
+  * @brief Close camera device
+  * @param camera_hdl Camera handle
+- * @return OPRT_NOT_SUPPORTED (function not implemented)
++ * @return Stop or drain error. On failure keep the pool intact for a retry.
+  */
+ OPERATE_RET tdl_camera_dev_close(TDL_CAMERA_HANDLE_T camera_hdl)
+ {
+-    return OPRT_NOT_SUPPORTED;
++    CAMERA_DEVICE_T *dev = (CAMERA_DEVICE_T *)camera_hdl;
++    if (!dev) return OPRT_INVALID_PARM;
++    __atomic_store_n(&dev->is_open, false, __ATOMIC_RELEASE);
++    if (dev->driver_active) {
++        if (!dev->intfs.close) return OPRT_NOT_SUPPORTED;
++        OPERATE_RET rt = dev->intfs.close(dev->tdd_hdl);
++        if (rt != OPRT_OK) return rt;
++        dev->driver_active = false;
++    }
++
++    // The producer has stopped. Both workers must return queued and in-flight
++    // frames before releasing the pool, including nodes held by DMA at stop.
++    uint32_t start = tal_system_get_millisecond();
++    while (__atomic_load_n(&dev->pending, __ATOMIC_ACQUIRE)) {
++        if ((uint32_t)(tal_system_get_millisecond() - start) >= 1000) return OPRT_TIMEOUT;
++        tal_system_sleep(10);
++    }
++    dev->get_raw_frame_cb = NULL;
++    dev->get_encoded_frame_cb = NULL;
++    INIT_LIST_HEAD(&dev->raw_frame_node_list);
++    INIT_LIST_HEAD(&dev->encoded_frame_node_list);
++    while (dev->pool_count) {
++        TDD_CAMERA_FRAME_T *frame = dev->pool[--dev->pool_count];
++        TDL_CAMERA_FRAME_FREE(frame->frame.data);
++        FreeNode(frame->sys_param);
++    }
++    return OPRT_OK;
+ }
+
+@@ -566,4 +621,11 @@ OPERATE_RET tdl_camera_post_tdd_frame(TDD_CAMERA_DEV_HANDLE_T tdd_hdl, TDD_CAMER
+     msg.dev       = camera_dev;
+
+-    return tal_queue_post(queue, &msg, 0);
++    // Called from the DVP ISR. Count before publishing to the worker.
++    __atomic_add_fetch(&camera_dev->pending, 1, __ATOMIC_RELAXED);
++    OPERATE_RET rt = tal_queue_post(queue, &msg, 0);
++    if (rt != OPRT_OK) {
++        tdl_camera_release_tdd_frame(tdd_hdl, frame);
++        __atomic_sub_fetch(&camera_dev->pending, 1, __ATOMIC_RELEASE);
++    }
++    return rt;
+ }
+\ No newline at end of file

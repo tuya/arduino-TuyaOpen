@@ -1,11 +1,73 @@
 # -*- coding: utf-8 -*-
 
+from contextlib import contextmanager
 import logging
+import re
 import os
 import shutil
 import json
+import shlex
+import subprocess
+import sys
+from pathlib import Path
 
 from .package_platform import PackagePlatform
+from .sdk_targets import s3_chat
+from .s3_profiles import share_files, s3_config, verify_profile
+
+
+RELEASE_HOSTS = ("linux", "windows", "mac/arm64", "mac/x86_64")
+COMPILE_HOSTS = ("linux", "windows")
+
+
+@contextmanager
+def vfs_config(defaults):
+    """Enable VFS in the private platform checkout before ESP-IDF builds its archives."""
+    original = defaults.read_bytes()
+    config = original.decode("utf-8")
+    disabled = "# CONFIG_VFS_SUPPORT_IO is not set"
+    if config.splitlines().count(disabled) != 1 or "CONFIG_VFS_SUPPORT_DIR" in config:
+        raise ValueError(f"Unexpected VFS defaults in {defaults}")
+    try:
+        defaults.write_text(config.replace(disabled, "CONFIG_VFS_SUPPORT_IO=y\nCONFIG_VFS_SUPPORT_DIR=y"))
+        yield
+    finally:
+        defaults.write_bytes(original)
+
+
+def verify_vfs(header, library):
+    config = header.read_text()
+    for key in ("CONFIG_VFS_SUPPORT_IO", "CONFIG_VFS_SUPPORT_DIR"):
+        if not re.search(rf"^#define\s+{key}\s+1\b", config, re.M):
+            raise ValueError(f"Missing {key} in {header}")
+    # The TKL calls POSIX names. Check that libvfs provides them directly,
+    # so the linker cannot silently fall back to newlib's ENOSYS stubs.
+    symbols = subprocess.check_output(["nm", "-g", "--defined-only", library], text=True)
+    defined = set(re.findall(r"^\S+ T (\w+)$", symbols, re.M))
+    missing = {"mkdir", "opendir", "readdir", "closedir"} - defined
+    if missing:
+        raise ValueError(f"Missing VFS functions in {library}: {sorted(missing)}")
+
+
+def install_tyutool(source, tools, *, hosts=RELEASE_HOSTS):
+    for host in hosts:
+        folder = source / host
+        binary = "tyutool_cli.exe" if host == "windows" else "tyutool_cli"
+        for name in (binary, "tyutool-LICENSE.txt", "tyutool-NOTICE.txt"):
+            if not (folder / name).stat().st_size:
+                raise ValueError(f"Empty TyuTool artifact: {host}/{name}")
+            shutil.copy2(folder / name, tools / host / name)
+        # GitHub artifact downloads do not preserve executable bits.
+        (tools / host / binary).chmod(0o755)
+
+
+def install_esp_tools(source, bundle, tools, *, hosts=RELEASE_HOSTS):
+    shutil.copytree(source, tools,
+                    ignore=shutil.ignore_patterns("espefuse*", "espsecure*", "esp_rfc2217_server*"))
+    for host in RELEASE_HOSTS:
+        binary = tools / host / ("esptool.exe" if host == "windows" else "esptool")
+        binary.chmod(0o755)
+    install_tyutool(bundle, tools, hosts=hosts)
 
 
 class PackagePlatformEsp32(PackagePlatform):
@@ -35,31 +97,31 @@ class PackagePlatformEsp32(PackagePlatform):
                     output_lib_name = new_name
                     break
             if output_lib_name in output_libs:
-                logging.error(f"Lib name '{output_lib_name}' duplicated")
-                continue
+                raise ValueError(f"Duplicate ESP-IDF library {output_lib_name}")
             output_libs[output_lib_name] = full_lib_path
 
         for out_name, src_path in output_libs.items():
             if not os.path.exists(src_path):
-                logging.warning(f"Source library not found, skipping: {src_path}")
-                continue
+                raise FileNotFoundError(src_path)
             shutil.copy2(src_path, os.path.join(output_lib_path, out_name))
         return True
 
     def copy_from_link_path(self, input_str, output_path):
-        tmp_list = [x for x in input_str.split() if x]
-        lib_list = []
-        for lib in tmp_list:
-            if lib.startswith("-L"):
-                path = lib[2:]
-                if path not in lib_list:
-                    lib_list.append(path)
-
-        for lib in lib_list:
-            output_lib = os.path.join(output_path, lib[len(self.vendor_path) + 1:])
-            os.makedirs(os.path.dirname(output_lib), exist_ok=True)
-            shutil.copytree(lib, output_lib)
-        return True
+        # Resolve the target-specific BT, ROM and RISC-V directories at
+        # package time. Only ship linker inputs, never absolute build paths.
+        for flag in shlex.split(input_str):
+            if not flag.startswith("-L"):
+                continue
+            folder = Path(flag[2:])
+            if not folder.is_dir():
+                raise FileNotFoundError(folder)
+            for src in folder.iterdir():
+                if src.suffix in (".a", ".ld") and src.is_file():
+                    dst = Path(output_path, src.name)
+                    if dst.exists() and dst.read_bytes() != src.read_bytes():
+                        raise ValueError(f"Conflicting linker inputs: {src.name}")
+                    if not dst.exists():
+                        shutil.copy2(src, dst)
 
     def get_libs_flags(self, input_str, output_file):
         link_txt_lists = [x for x in input_str.split() if x]
@@ -68,7 +130,15 @@ class PackagePlatformEsp32(PackagePlatform):
         for remove_lib in remove_lib_list:
             link_txt_lists = [x for x in link_txt_lists if remove_lib not in x]
 
-        lib_list = link_txt_lists[2:]
+        # IDF also emits -L "absolute/path" for managed components.
+        # Their archives have already been copied from LINK_LIBRARIES.
+        tokens = iter(link_txt_lists[2:])
+        lib_list = []
+        for flag in tokens:
+            if flag == "-L":
+                next(tokens)
+            elif not flag.startswith("-L"):
+                lib_list.append(flag)
 
         rename_lib_dict = {
             "esp-idf/mbedtls/mbedtls/library/libmbedtls.a": "libmbedtls_library.a"
@@ -106,7 +176,8 @@ class PackagePlatformEsp32(PackagePlatform):
 
         ld_flags_list = ld_flags_list[2:]
         ld_flags_list.insert(0, "-Wno-frame-address")
-        ld_flags_list.insert(0, "-mlongcalls")
+        if self.package_info.chip in ("esp32", "esp32s3"):
+            ld_flags_list.insert(0, "-mlongcalls")
         ld_flags_list = [x for x in ld_flags_list if "-Wl,--Map=" not in x]
 
         one_line = False
@@ -177,7 +248,7 @@ class PackagePlatformEsp32(PackagePlatform):
             f.write("\n".join(vendor_include_list) + "\n")
         return True
 
-    def copy_assets(self, output_tmp_path):
+    def copy_assets(self, output_tmp_path, *, archive=True):
         build_ninja_path = os.path.join(
             self.clone_path, "platform", "ESP32", "tuya_open_sdk", "build", "build.ninja"
         )
@@ -200,6 +271,7 @@ class PackagePlatformEsp32(PackagePlatform):
             shutil.rmtree(output_lib_path)
         os.makedirs(output_lib_path)
         self.copy_from_string(link_info, output_lib_path)
+        verify_vfs(Path(build_ninja_path).parent / "config/sdkconfig.h", Path(output_lib_path, "libvfs.a"))
 
         link_path = ""
         with open(build_ninja_path, "r") as f:
@@ -208,11 +280,11 @@ class PackagePlatformEsp32(PackagePlatform):
                     link_path = line.strip()
                     break
         if link_path:
-            self.copy_from_link_path(link_path, os.path.join(output_tmp_path, "link_path"))
+            self.copy_from_link_path(link_path, output_lib_path)
 
-        self.staging_path = os.path.join(output_tmp_path, "_staging")
+        self.staging_path = os.path.join(self.build_app_path, ".build", "arduino")
         os.makedirs(self.staging_path, exist_ok=True)
-        shutil.copytree(
+        self.copy_after_delete(
             os.path.join(self.data_path, "flags"),
             os.path.join(self.staging_path, "flags"),
         )
@@ -234,71 +306,128 @@ class PackagePlatformEsp32(PackagePlatform):
         os.makedirs(staging_includes, exist_ok=True)
         self.get_include_flags(compile_commands_file, staging_includes)
 
-        self.copy_after_delete(
-            os.path.join(self.data_path, "packager-tools"),
-            os.path.join(output_tmp_path, "packager-tools"),
-        )
+        include_ignore = None
+        if Path(self.build_app_path) == Path(self.clone_path) / s3_chat.APP:
+            s3_chat.add_chat_headers(self.clone_path, self.staging_path)
+            # LVGL and the AI fonts are compiled into the SDK already.
+            include_ignore = shutil.ignore_patterns(".git", "tests", "demos", "examples", "docs",
+                                                    "*.c", "*.cpp", "*.py", "*.png", "*.jpg", "*.ttf")
+        chip = self.package_info.chip
+        flags = Path(self.staging_path, "flags")
+        if chip.startswith("esp32c"):
+            march = next(x for x in Path(ld_flags_file).read_text().split() if x.startswith("-march="))
+            for lang in ("c", "cpp", "S"):
+                path = flags / f"{lang}_flags.txt"
+                path.write_text(path.read_text().replace("-mlongcalls", march))
+        # One copy of esptool for the entire platform, supplied by vendor-esp32.
+        tools = Path(output_tmp_path, "packager-tools")
+        if chip == "esp32":
+            install_esp_tools(Path(self.data_path, "packager-tools"), self.tyutool_dir, tools,
+                              hosts=self.uploader_hosts)
+        tools.mkdir(exist_ok=True)
+        self.prepare_images(tools)
+        return self.copy_tuya_open(output_tmp_path, archive=archive, include_ignore=include_ignore)
 
-        app_bin_path = os.path.join(
-            self.clone_path, "apps", "tuya_cloud", "switch_demo", ".build", "bin"
-        )
-        if not os.path.exists(app_bin_path):
-            logging.error(f"Can't find {app_bin_path}")
-            return False
+    def prepare_images(self, tools):
+        sdk = Path(self.vendor_path, "tuya_open_sdk")
+        build = sdk / "build"
+        flash = json.loads((build / "flasher_args.json").read_text())
+        chip = flash["extra_esptool_args"]["chip"]
+        if chip != self.package_info.chip:
+            raise ValueError(f"Built {chip}, expected {self.package_info.chip}")
+        for key in ("bootloader", "otadata"):
+            src = build / flash[key]["file"]
+            shutil.copy2(src, tools / src.name)
+        # Preserve revision limits and flash frequency from the actual IDF build.
+        with (build / "build.ninja").open() as f:
+            recipe = next(line for line in f if f"--chip {chip} elf2image " in line)
+        args = shlex.split(recipe.split(" elf2image ", 1)[1].split(" -o ", 1)[0])
+        offsets = {k: int(flash[k]["offset"], 0) for k in ("bootloader", "partition-table", "app", "otadata")}
+        generator = Path(self.vendor_path, "esp-idf/components/partition_table/gen_esp32part.py")
+        for size in self.flash_sizes:
+            table = tools / f"partitions_{size}M.bin"
+            subprocess.run([sys.executable, str(generator), "--flash-size", f"{size}MB",
+                            "--offset", str(offsets["partition-table"]),
+                            str(sdk / f"partitions_{size}M.csv"), str(table)], check=True)
+            if flash["flash_settings"]["flash_size"] == f"{size}MB":
+                if table.read_bytes() != (build / flash["partition-table"]["file"]).read_bytes():
+                    raise ValueError("Default partition table does not match the SDK build")
+        metadata = dict(chip=chip, offsets=offsets, elf2image=args, sizes=self.flash_sizes)
+        (tools / "flash.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
-        for name in ["bootloader.bin", "ota_data_initial.bin", "partition-table.bin"]:
-            src = os.path.join(app_bin_path, name)
-            if not os.path.exists(src):
-                logging.error(f"Can't find {src}")
-                return False
-            shutil.copy2(src, os.path.join(output_tmp_path, "packager-tools", name))
-
-        tuya_kconfig_src = os.path.join(
-            self.clone_path, "apps", "tuya_cloud", "switch_demo", ".build", "include", "tuya_kconfig.h"
-        )
-        tuya_kconfig_dst_dir = os.path.join(
-            output_tmp_path, "platform", "ESP32", "tuya_open_sdk", "tuyaos_adapter", "include"
-        )
-        tuya_kconfig_dst = os.path.join(tuya_kconfig_dst_dir, "tuya_kconfig.h")
-
-        if os.path.exists(tuya_kconfig_src):
-            os.makedirs(tuya_kconfig_dst_dir, exist_ok=True)
-            with open(tuya_kconfig_src, "r") as f:
-                content = f.read()
-            if "#ifndef PROJECT_VERSION" not in content:
-                lines = content.split("\n")
-                new_lines = []
-                for line in lines:
-                    if line.strip().startswith("#define PROJECT_VERSION"):
-                        new_lines.append("#ifndef PROJECT_VERSION")
-                        new_lines.append(line)
-                        new_lines.append("#endif")
-                    else:
-                        new_lines.append(line)
-                content = "\n".join(new_lines)
-            with open(tuya_kconfig_dst, "w") as f:
-                f.write(content)
-
-        if not self.copy_tuya_open(output_tmp_path):
-            return False
-        return True
-
-    def package(self):
+    def package(self, *, compile_only=False):
         self.vendor_path = os.path.join(self.clone_path, "platform", "ESP32")
+        if self.package_info.chip == "esp32":
+            bundle = os.getenv("TYUTOOL_BUNDLE")
+            if bundle:
+                self.uploader_hosts = COMPILE_HOSTS if compile_only else RELEASE_HOSTS
+                self.tyutool_dir = Path(bundle)
+            else:
+                self.uploader_hosts = ("linux",)
+                if compile_only or os.getenv("GITHUB_ACTIONS") == "true":
+                    raise ValueError("CI requires a TYUTOOL_BUNDLE")
+                logging.warning("Local Linux-only TyuTool build. Set TYUTOOL_BUNDLE for distribution.")
+                self.tyutool_dir = Path(self.package_info.output_path, "tyutool")
+                builder = Path(__file__).resolve().parents[1] / "tyutool" / "build.py"
+                subprocess.run([sys.executable, builder, self.tyutool_dir], check=True)
 
         if not self.git_clone():
             return False
 
-        ini_file = os.path.join(self.config_path, "app_default.config")
-        if not self.set_platform_ini(ini_file):
+        output = Path(self.package_info.output_path, "tmp", self.package_info.name)
+        if output.exists():
+            shutil.rmtree(output)
+        output.mkdir(parents=True)
+        if self.package_info.chip == "esp32s3":
+            return self.package_s3(output)
+
+        ini = os.path.join(self.config_path, "app_default.config")
+        if not self.set_platform_ini(ini) or not self.build_platform(prepare_only=True):
             return False
+        defaults = Path(self.vendor_path, "tuya_open_sdk", f"sdkconfig_{self.package_info.chip}")
+        with vfs_config(defaults):
+            return self.build_and_copy(output)
 
-        if not self.build_platform():
-            return False
+    def package_s3(self, output):
+        app = Path(self.clone_path) / s3_chat.APP
+        if Path(self.build_app_path) != app:
+            raise ValueError("S3 requires the Arduino ChatBot target")
+        files = (app / "app_default.config", Path(self.clone_path) / "src/components/ai/assets/include/lang_config.h")
+        staging = self.staging_path
+        previous = {f: f.read_bytes() if f.exists() else None for f in files}
+        try:
+            config = Path(self.config_path) / "app_default.config"
+            if not self.set_platform_ini(config) or not self.build_platform(prepare_only=True):
+                return False
+            for ram in self.profiles:
+                logging.info("Building S3 ChatBot SDK with %s PSRAM", ram)
+                destination = output / ram
+                destination.mkdir(parents=True)
+                if not self.set_platform_ini(config):
+                    return False
+                with s3_config(self.clone_path, ram), s3_chat.chat_build(self.clone_path, ram):
+                    if not self.build_platform() or not self.copy_assets(str(destination), archive=False):
+                        return False
+                verify_profile(destination, ram)
+                s3_chat.remove_board(self.clone_path, destination)
+            # Run against the pinned sources after the temporary patches are restored.
+            if not shutil.which("cc"):
+                raise RuntimeError("S3 PCM regression tests require a host C compiler")
+            tests = Path(__file__).resolve().parents[1] / "tests"
+            subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(tests),
+                            "-p", "test_s3_chat.py", "-v"], check=True,
+                           env=dict(os.environ, TUYAOPEN_SDK_ROOT=str(Path(self.clone_path).resolve())))
+            share_files(output, self.profiles)
+            return self.archive_vendor(str(output))
+        finally:
+            self.staging_path = staging
+            for path, data in previous.items():
+                if data is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    path.write_bytes(data)
 
-        output_tmp_path = os.path.join(self.package_info.output_path, "tmp", self.package_info.name)
-        if os.path.exists(output_tmp_path):
-            shutil.rmtree(output_tmp_path)
-        os.makedirs(output_tmp_path)
-
-        return self.copy_assets(output_tmp_path)
+    def build_and_copy(self, output, *, archive=True):
+        ini = os.path.join(self.config_path, "app_default.config")
+        return (self.set_platform_ini(ini) and self.build_platform()
+                and self.copy_assets(str(output), archive=archive))

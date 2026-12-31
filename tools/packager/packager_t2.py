@@ -7,7 +7,26 @@ import subprocess
 import json
 import platform
 
-from .chip_info import *
+from pathlib import Path
+import shutil
+import tempfile
+
+
+APP_OFFSET = 0x11000
+APP_SIZE = 1150832
+
+
+def _has_application(image, app):
+    # Each 32-byte payload block is followed by a two-byte CRC.
+    if not app or len(image) != APP_OFFSET + APP_SIZE:
+        return False
+    for index in range(0, len(app), 32):
+        offset = APP_OFFSET + (index // 32) * 34
+        block = app[index:index + 32]
+        if image[offset:offset + len(block)] != block:
+            return False
+    return True
+
 
 def t2_combine_qio_ate(outfile, size, files):
         if len(files) < 2 or len(files) % 2 != 0:
@@ -85,73 +104,50 @@ def get_qio_binary_t2(chip_info):
         logging.error("t2_bootloader or t2_ate not found")
         return False
 
-    os.chdir(chip_info.output_path)
+    # Beken passes filenames through an unquoted shell command internally.
+    # Keep even sketch names and absolute Windows paths out of that command.
+    chip_info.bin_file_QIO = None
+    with tempfile.TemporaryDirectory(prefix="t2-", dir=chip_info.output_path) as tmp:
+        work = Path(tmp)
+        shutil.copyfile(chip_info.bin_file, work / "app.bin")
+        shutil.copyfile(t2_bootloader, work / "boot_enc.bin")
+        encrypt_command = [
+            encrypt_tool, "app.bin", '510fb093', 'a3cbeadc', '5993a17e', 'c7adeb03', '10000'
+        ]
+        encrypted = work / "app_enc.bin"
+        if (subprocess.run(encrypt_command, cwd=tmp).returncode != 0 or
+                not encrypted.is_file() or not encrypted.stat().st_size):
+            logging.error("T2 encryption failed")
+            return False
 
-    # get _enc.bin
-    encrypt_command = [
-        encrypt_tool,
-        chip_info.bin_file,
-        '510fb093',
-        'a3cbeadc',
-        '5993a17e',
-        'c7adeb03',
-        '10000'
-    ]
-    logging.debug("Objcopy command: " + ' '.join(encrypt_command))
-    subprocess.run(encrypt_command)
+        config = {
+            "count": 4,
+            "magic": "RT-Thread",
+            "section": [
+                {"firmware": "boot_enc.bin", "partition": "bootloader", "size": "68K",
+                 "start_addr": "0x00000000", "version": "1.00"},
+                {"firmware": "app_enc.bin", "partition": "app", "size": str(APP_SIZE),
+                 "start_addr": f"0x{APP_OFFSET:08x}", "version": "1.00"},
+            ],
+            "version": "0.1",
+        }
+        (work / "config.json").write_text(json.dumps(config), encoding="ascii")
+        result = subprocess.run([t2_packager_tool, "config.json"], cwd=tmp, stdin=subprocess.DEVNULL)
+        image = work / "all_1.00.bin"
+        if result.returncode != 0 or not image.is_file():
+            logging.error("T2 firmware packaging failed")
+            return False
 
-    t2_enc_binary_file = os.path.join(chip_info.output_path, f"{chip_info.sketch_name}_enc.bin")
-    if not os.path.exists(t2_enc_binary_file):
-        logging.error("t2_enc_binary_file not found")
-        return False
+        # The packer can leave a fully sized, blank app partition on failure.
+        if not _has_application(image.read_bytes(), encrypted.read_bytes()):
+            logging.error("T2 application partition is missing or incomplete")
+            return False
 
-    config_str = '''
-    {
-        "count": 4,
-        "magic": "RT-Thread",
-        "section": [
-            {
-                "firmware": "t2_bootloader_enc.bin",
-                "partition": "bootloader",
-                "size": "68K",
-                "start_addr": "0x00000000",
-                "version": "1.00"
-            },
-            {
-                "firmware": "t2_common_1.0.1_enc.bin",
-                "partition": "app",
-                "size": "1150832",
-                "start_addr": "0x00011000",
-                "version": "1.00"
-            }
-        ],
-        "version": "0.1"
-    }
-    '''
-    config_json = json.loads(config_str)
-    config_json["section"][0]["firmware"] = t2_bootloader
-    config_json["section"][1]["firmware"] = t2_enc_binary_file
+        target = os.path.join(chip_info.output_path, f"{chip_info.sketch_name}_QIO_{chip_info.sketch_version}.bin")
+        if not t2_combine_qio_ate(target, 2097152, [str(image), "0", t2_ate_file, "1253376"]):
+            return False
+        chip_info.bin_file_QIO = target
 
-    logging.debug("config_json: " + json.dumps(config_json, indent=4))
-    config_file = os.path.join(chip_info.output_path, "config.json")
-    with open(config_file, 'w') as f:
-        json.dump(config_json, f, indent=4)
-
-    t2_package_command = [
-        t2_packager_tool,
-        config_file
-    ]
-    logging.debug("t2_package_command: " + ' '.join(t2_package_command))
-    subprocess.run(t2_package_command)
-    all_bin_file = os.path.join(chip_info.output_path, "all_1.00.bin")
-
-    chip_info.bin_file_QIO = os.path.join(chip_info.output_path, f"{chip_info.sketch_name}_QIO_{chip_info.sketch_version}.bin")
-
-    if not t2_combine_qio_ate(chip_info.bin_file_QIO, 2097152, [all_bin_file, "0", t2_ate_file, "1253376"]):
-        logging.error("t2_combine_qio_ate failed")
-        chip_info.bin_file_QIO = None
-        return False
-    
     # Print build success information
     qio_bin_name = os.path.basename(chip_info.bin_file_QIO)
     

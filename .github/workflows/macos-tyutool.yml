@@ -1,0 +1,40 @@
+name: macOS ESP tools acceptance
+
+on:
+  push:
+    branches: ['ci/phase3-acceptance', 'ci/phase3-macos']
+    paths:
+      - .github/workflows/macos-tyutool.yml
+      - .github/workflows/release-ci-cd.yml
+      - tools/ci/tyutool/**
+      - tools/ci/data/esp32/packager-tools/mac/**
+      - tools/ci/packager/package_platform_esp32.py
+      - tools/packager/packager_esp32.py
+      - tools/upload_esp32.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep ARM available on manual runs and the dedicated macOS branch.
+        os: ${{ fromJSON(github.event_name == 'push' && github.ref_name == 'ci/phase3-acceptance' && '["macos-26-intel"]' || '["macos-15","macos-26-intel"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python tools/ci/tyutool/build.py uploaders
+      - run: python -m tools.ci.tyutool.verify_macos uploaders "${{ matrix.os }}"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tyutool-${{ matrix.os }}
+          path: uploaders/
+          if-no-files-found: error
+          retention-days: 3

@@ -1,8 +1,11 @@
-/*
- *  This sketch demonstrates how to scan WiFi networks.
- *  The API is based on the Arduino WiFi Shield library, but has significant changes as newer WiFi functions are supported.
- *  E.g. the return value of `encryptionType()` different because more modern encryption is supported.
+/**
+ * @file WiFiScan.ino
+ * @brief Scan for available Wi-Fi networks.
+ *  The API is based on the Arduino WiFi Shield library, but has significant changes as newer WiFi functions are
+ * supported. E.g. the return value of `encryptionType()` different because more modern encryption is supported.
+ * @copyright Copyright (c) 2026 Tuya Inc. All Rights Reserved.
  */
+
 #include "WiFi.h"
 void setup()
 {
@@ -14,7 +17,6 @@ void setup()
     delay(100);
 
     Serial.println("Setup done");
-
 }
 
 void loop()
@@ -24,8 +26,10 @@ void loop()
     // WiFi.scanNetworks will return the number of networks found.
     int n = WiFi.scanNetworks();
 
-   Serial.println("Scan done");
-    if (n == 0) {
+    Serial.println("Scan done");
+    if (n < 0) {
+        Serial.println("Scan failed");
+    } else if (n == 0) {
         Serial.println("no networks found");
     } else {
         Serial.print(n);
@@ -37,12 +41,11 @@ void loop()
             Serial.print(" | \t\t");
             Serial.print(WiFi.SSID(i));
             Serial.print("\t\t | \t");
-            Serial.print( WiFi.RSSI(i));
+            Serial.print(WiFi.RSSI(i));
             Serial.print("\t\t | \t");
-            Serial.print( WiFi.channel(i));
+            Serial.print(WiFi.channel(i));
             Serial.print("\t\t | \t");
-            switch (WiFi.encryptionType(i))
-            {
+            switch (WiFi.encryptionType(i)) {
             case WAAM_OPEN:
                 Serial.print("open");
                 break;

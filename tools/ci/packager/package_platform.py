@@ -3,7 +3,11 @@
 import os
 import shutil
 import logging
+import re
+from pathlib import Path
 import subprocess
+import tarfile
+import tempfile
 
 from .package_handler import PackageHandler
 
@@ -61,7 +65,7 @@ class PackagePlatform:
         logging.info(f"Copy {ini_file} to {app_ini_file}")
         return True
 
-    def build_platform(self):
+    def build_platform(self, *, prepare_only=False):
         tos = os.path.join(self.clone_path, "tos.py")
         if not os.path.exists(tos):
             logging.error(f"tos.py not found: {tos}")
@@ -85,9 +89,10 @@ class PackagePlatform:
                     "-c",
                     'source "$1/export.sh" || exit $?; '
                     '"$OPEN_SDK_PYTHON" "$1/tos.py" clean -f || true; '
-                    'exec "$OPEN_SDK_PYTHON" "$1/tos.py" build',
+                    'exec "$OPEN_SDK_PYTHON" "$1/tos.py" build "${@:2}"',
                     "package-platform-build",
                     self.clone_path,
+                    *(["--prepare-only"] if prepare_only else []),
                 ],
                 cwd=work_dir,
                 stdout=subprocess.PIPE,
@@ -147,7 +152,7 @@ class PackagePlatform:
             shutil.copy2(src, dst)
         return True
 
-    def copy_include_dir_from_file(self, src_file, dst):
+    def copy_include_dir_from_file(self, src_file, dst, *, ignore=None):
         if not os.path.exists(src_file):
             logging.error(f"Src file not exists: {src_file}")
             return False
@@ -178,7 +183,7 @@ class PackagePlatform:
 
             dst_dir = os.path.join(dst, original_include_dir)
             try:
-                shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True)
+                shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True, ignore=ignore)
                 logging.debug(f"Copy {src_dir} to {dst_dir}")
             except Exception as e:
                 logging.error(f"Copy {src_dir} to {dst_dir} failed: {e}")
@@ -209,7 +214,7 @@ class PackagePlatform:
         tuya_kconfig = os.path.join(
             self.build_app_path, ".build", "include", "tuya_kconfig.h"
         )
-        if chip == "esp32":
+        if chip.startswith("esp32"):
             tuya_kconfig_output = os.path.join(
                 output_path, "platform", "ESP32", "tuya_open_sdk", "tuyaos_adapter", "include", "tuya_kconfig.h"
             )
@@ -222,6 +227,8 @@ class PackagePlatform:
 
         if os.path.exists(tuya_kconfig):
             self.copy_after_delete(tuya_kconfig, tuya_kconfig_output)
+        elif chip == "T5AI" or chip.startswith("esp32"):
+            raise FileNotFoundError(tuya_kconfig)
         else:
             sdkconfig_path = os.path.join(
                 self.clone_path, "platform", chip, "t3_os", "tuya_build", "bk7236",
@@ -233,7 +240,45 @@ class PackagePlatform:
             else:
                 logging.warning(f"tuya_kconfig.h not found")
 
-    def copy_tuya_open(self, output_path):
+    @staticmethod
+    def strip_app_defines(output_path):
+        # Run after all include copies, including platform-specific overrides.
+        pattern = re.compile(
+            r"^[ \t]*#[ \t]*define[ \t]+(?:PROJECT_NAME|PROJECT_VERSION|TUYA_PRODUCT_ID|TUYA_PID|PID)"
+            r"(?=[ \t]|$).*?(?<!\\)$", re.MULTILINE | re.DOTALL
+        )
+        guards = re.compile(
+            r"^[ \t]*#[ \t]*ifndef[ \t]+(?:PROJECT_NAME|PROJECT_VERSION|TUYA_PRODUCT_ID|TUYA_PID|PID)"
+            r"[ \t]*\n\s*#[ \t]*endif[ \t]*$", re.MULTILINE
+        )
+        products = set()
+        for header in Path(output_path).rglob("tuya_kconfig.h"):
+            content = header.read_text(encoding="utf-8")
+            products.update(re.findall(r'^\s*#\s*define\s+(?:TUYA_PRODUCT_ID|TUYA_PID)\s+"([^"]+)"', content, re.M))
+            header.write_text(guards.sub("", pattern.sub("", content)), encoding="utf-8")
+        return products
+
+    @staticmethod
+    def verify_vendor_archive(filename, products):
+        """Check what the installer receives, including prebuilt SDK targets."""
+        forbidden = re.compile(rb"(?:^[ \t]*#[ \t]*define[ \t]+|(?:^|\s)-D[ \t]*)"
+                               rb"(TUYA_PRODUCT_ID|PROJECT_VERSION)\b", re.M)
+        literals = [p.encode() + b"\0" for p in products]
+        with tarfile.open(filename, "r:bz2") as archive:
+            for member in archive:
+                if not member.isfile():
+                    continue
+                suffix = Path(member.name).suffix.lower()
+                if suffix in {".h", ".hpp", ".inc", ".txt", ".rsp", ".flags"}:
+                    hit = forbidden.search(archive.extractfile(member).read())
+                    if hit:
+                        raise ValueError(f"Vendor defines {hit[1].decode()} in {member.name}")
+                elif literals and suffix in {".a", ".o"}:
+                    data = archive.extractfile(member).read()
+                    if any(pid in data for pid in literals):
+                        raise ValueError(f"SDK contains an application PID in {member.name}")
+
+    def copy_tuya_open(self, output_path, *, archive=True, include_ignore=None):
         """Copy TuyaOpen SDK includes, flags, and package as tar.bz2."""
         staging = self.staging_path
 
@@ -241,7 +286,7 @@ class PackagePlatform:
         include_tkl_file = os.path.join(staging, "includes", "include_tkl.txt")
         include_vendor_file = os.path.join(staging, "includes", "include_vendor.txt")
 
-        if not self.copy_include_dir_from_file(include_tuya_open_file, output_path):
+        if not self.copy_include_dir_from_file(include_tuya_open_file, output_path, ignore=include_ignore):
             return False
         logging.info("Copy open sdk include success")
 
@@ -254,8 +299,6 @@ class PackagePlatform:
         if os.path.exists(tools_adapter_src):
             self.copy_after_delete(tools_adapter_src, tools_adapter_dst)
             logging.info("Copy tools/porting/adapter success")
-
-        self.copy_tuya_kconfig(output_path)
 
         if not self.copy_include_dir_from_file(include_vendor_file, output_path):
             return False
@@ -280,11 +323,69 @@ class PackagePlatform:
             if os.path.exists(src):
                 self.copy_after_delete(src, os.path.join(flags_path, flag_file))
 
+        self.copy_tuya_kconfig(output_path)
+        return self.archive_vendor(output_path) if archive else True
+
+    @staticmethod
+    def isolate_driver_headers(root):
+        """Keep private SDK headers out of Arduino's case-insensitive library discovery."""
+        flags = root / "flags/include_vendor.txt"
+        entries = flags.read_text(encoding="utf-8").splitlines()
+        # Arduino discovers libraries by probing for missing headers. Reordering
+        # -I flags alone cannot help when the driver already satisfies that probe.
+        reserved = {"spi.h", "wifi.h", "crc32.h"}
+        for index, entry in enumerate(entries):
+            if not entry.startswith("-iwithprefixbefore "):
+                continue
+            directory = root / entry.split(maxsplit=1)[1]
+            headers = list(directory.glob("*.h"))
+            if not any(h.name.casefold() in reserved for h in headers):
+                continue
+            # Keep qualified SDK paths intact, e.g. modules/wifi.h and utils/crc32.h.
+            # Preserve bare includes of unrelated siblings such as cJSON.h.
+            public = root / "flags" / "drivers" / str(index)
+            public.mkdir(parents=True)
+            for header in headers:
+                if header.name.casefold() not in reserved:
+                    target = Path(os.path.relpath(header, public)).as_posix()
+                    (public / header.name).write_text(f'#include "{target}"\n', encoding="utf-8")
+            entries[index] = "-iwithprefixbefore " + public.relative_to(root).as_posix()
+            # Two LN882H SDK headers reference the private Wi-Fi API by basename.
+            if directory.name == "wifi_lib_export":
+                components = directory.parent.parent
+                for name in ("utils/system_parameter.h", "wifi/wifi_manager/wifi_manager.h"):
+                    path = components / name
+                    if path.is_file():
+                        path.write_bytes(path.read_bytes().replace(
+                            b'#include "wifi.h"', b'#include "wifi/wifi_lib_export/wifi.h"'))
+        flags.write_text("\n".join(entries) + "\n", encoding="utf-8")
+
+    def repackage_binary(self, base):
+        """Retain the public SDK ABI and remove application defaults from old headers."""
+        from .t5_resources import checked_input
+
+        cache = os.environ.get("TUYA_VENDOR_CACHE")
+        local = Path(cache) / Path(base["url"]).name if cache else None
+        with tempfile.TemporaryDirectory(dir=self.package_info.output_path) as tmp:
+            archive = Path(tmp) / "base.tar.bz2"
+            archive.write_bytes(checked_input(base["url"], local, base["sha256"]))
+            with tarfile.open(archive, "r:bz2") as src:
+                src.extractall(tmp, filter="data")
+            root = Path(tmp) / self.package_info.name
+            if not (root / "flags").is_dir() or not any(root.rglob("tuya_kconfig.h")):
+                raise ValueError(f"Invalid binary SDK layout: {self.package_info.name}")
+            self.isolate_driver_headers(root)
+            self.archive_vendor(str(root))
+
+    def archive_vendor(self, output_path):
+        # All targets reach this point, including T5's binary base and the combined S3 package.
+        products = self.strip_app_defines(output_path)
         vendor_package = os.path.normpath(
             os.path.join(self.clone_path, "..", self.package_info.package_name)
         )
         self.handler.compress_package(output_path, vendor_package, "tar.bz2")
 
+        self.verify_vendor_archive(vendor_package, products)
         self.package_info.compute_file_info(vendor_package)
 
         return True

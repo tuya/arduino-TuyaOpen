@@ -14,8 +14,17 @@ arduino-tuyaopen 基于 [TuyaOpen](https://github.com/tuya/TuyaOpen) 开发，Tu
 
 同时 TuyaOpen 将不断拓展，提供更多云平台接入功能，及语音、视频、人脸识别等功能，arduino-tuyaopen 也会同步更新支持更多功能。
 
+## 选择开发板与应用配置
+
+- 通用 ESP32 在 **工具 → Flash Size / TuyaOpen OTA Layout** 选择实际容量。通用 S3 还要选 PSRAM 总线和控制台。具体板型按板载规格配置。
+- 打开 BoardCheck、T5AI_Expansion 或 YourChatBot 示例时，安装包里的 `TuyaOptions.h` 标签页列出相关选项。通过 **草图 → 显示草图文件夹** 找到或创建 `appConfig.json`，修改后重新编译。
+- 详见[用户配置说明](tools/README.md)和[编辑器补全文件](tools/appConfig.schema.json)。无需修改 vendor。
+
 ## 支持的芯片
-目前该项目已支持 T2，T3 和 T5 芯片。
+本分支覆盖 T2、T3、T5、LN882H、ESP32、ESP32-C2、ESP32-C3、ESP32-C6 和 ESP32-S3。
+
+[查看板卡清单、Flash 分区、PID 与版本配置](tools/README.md)。41 个板卡入口需配套安装核心和 SDK 包。通用 S3 可选 PSRAM 和控制台。ESP 由随包的 TyuTool 写入，默认仅更新应用，空白设备首次请选择完整镜像，随后切回仅应用。完整镜像将覆盖 NVS 和 OTA 状态。
+
 | 芯片 |                          Datasheet                           |
 | :--: | :----------------------------------------------------------: |
 |  T2  | [T2](https://developer.tuya.com/cn/docs/iot/T2-U-module-datasheet?id=Kce1tncb80ldq) |
@@ -23,6 +32,8 @@ arduino-tuyaopen 基于 [TuyaOpen](https://github.com/tuya/TuyaOpen) 开发，Tu
 |  TUYA_T5AI  | [TUYA_T5AI](https://developer.tuya.com/cn/docs/iot/T5-E1-Module-Datasheet?id=Kdar6hf0kzmfi) |
 |  LN882H  | LN882H|
 |  ESP32  | [ESP32](https://www.espressif.com/en/products/socs/esp32/resources) |
+
+所有板型均提供 Tuya IoT。接线、第三方库和示例请参阅 [Arduino 文档](https://github.com/Tuya-Community/TuyaOpen.io/tree/master/i18n/zh/docusaurus-plugin-content-docs/current/hardware/tuya-t5/develop-with-Arduino)。
 
 ## 支持的操作系统
 

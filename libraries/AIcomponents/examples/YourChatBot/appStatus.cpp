@@ -11,7 +11,7 @@
  * - BOT_UI_USER: calls appDisplay functions
  * - Other types: calls TuyaAI.UI.displayMessage
  *
- * @copyright Copyright (c) 2021-2025 Tuya Inc. All Rights Reserved.
+ * @copyright Copyright (c) 2021-2026 Tuya Inc. All Rights Reserved.
  */
 
 #include "appStatus.h"
@@ -23,24 +23,24 @@
 /***********************************************************
 ************************macro define************************
 ***********************************************************/
-#define PRINTF_FREE_HEAP_TIME       (5 * 1000)     // 5 seconds
-#define DISP_NET_STATUS_TIME        (1 * 1000)      // 1 second
+#define PRINTF_FREE_HEAP_TIME (5 * 1000) // 5 seconds
+#define DISP_NET_STATUS_TIME  (1 * 1000) // 1 second
 
 /***********************************************************
 ***********************variable define**********************
 ***********************************************************/
-static bool gStatusReady = false;
-static TIMER_ID gPrintHeapTimer = NULL;
-static TIMER_ID gDispStatusTimer = NULL;
-static AI_UI_WIFI_STATUS_E gLastWifiStatus = AI_UI_WIFI_STATUS_DISCONNECTED;
+static bool                gStatusReady     = false;
+static TIMER_ID            gPrintHeapTimer  = NULL;
+static TIMER_ID            gDispStatusTimer = NULL;
+static AI_UI_WIFI_STATUS_E gLastWifiStatus  = AI_UI_WIFI_STATUS_DISCONNECTED;
 
 /***********************************************************
 ***********************static declarations******************
 ***********************************************************/
-static void printHeapTimerCallback(TIMER_ID timer_id, void *arg);
-static void dispStatusTimerCallback(TIMER_ID timer_id, void *arg);
-static void updateWifiDisplay(AI_UI_WIFI_STATUS_E status);
-static void updateStatusDisplay(const char *status);
+static void                printHeapTimerCallback(TIMER_ID timer_id, void *arg);
+static void                dispStatusTimerCallback(TIMER_ID timer_id, void *arg);
+static void                updateWifiDisplay(AI_UI_WIFI_STATUS_E status);
+static void                updateStatusDisplay(const char *status);
 static AI_UI_WIFI_STATUS_E getWifiStatus(void);
 /***********************************************************
 ***********************public functions*********************
@@ -48,7 +48,7 @@ static AI_UI_WIFI_STATUS_E getWifiStatus(void);
 OPERATE_RET appStatusInit()
 {
     OPERATE_RET rt = OPRT_OK;
-    
+
     // Create and start heap print timer
     rt = tal_sw_timer_create(printHeapTimerCallback, NULL, &gPrintHeapTimer);
     if (rt != OPRT_OK) {
@@ -56,12 +56,14 @@ OPERATE_RET appStatusInit()
         return OPRT_COM_ERROR;
     }
     tal_sw_timer_start(gPrintHeapTimer, PRINTF_FREE_HEAP_TIME, TAL_TIMER_CYCLE);
-    
+
     // Display initial status
     updateWifiDisplay(gLastWifiStatus);
+#if !defined(TUYA_T5_RESOURCES) || (UI_TYPE == BOT_UI_USER)
     updateStatusDisplay(INITIALIZING);
+#endif
     appStatusUpdateMode(TuyaAI.getChatMode());
-    
+
     // Create and start display status update timer
     rt = tal_sw_timer_create(dispStatusTimerCallback, NULL, &gDispStatusTimer);
     if (rt != OPRT_OK) {
@@ -69,9 +71,9 @@ OPERATE_RET appStatusInit()
         return OPRT_COM_ERROR;
     }
     tal_sw_timer_start(gDispStatusTimer, DISP_NET_STATUS_TIME, TAL_TIMER_CYCLE);
-    
+
     gStatusReady = true;
-    
+
     return OPRT_OK;
 }
 
@@ -82,13 +84,13 @@ void appStatusDeinit(void)
         tal_sw_timer_delete(gPrintHeapTimer);
         gPrintHeapTimer = NULL;
     }
-    
+
     if (gDispStatusTimer) {
         tal_sw_timer_stop(gDispStatusTimer);
         tal_sw_timer_delete(gDispStatusTimer);
         gDispStatusTimer = NULL;
     }
-    
+
     gStatusReady = false;
     PR_NOTICE("Status monitoring deinitialized");
 }
@@ -125,10 +127,14 @@ static void printHeapTimerCallback(TIMER_ID timer_id, void *arg)
 {
     (void)timer_id;
     (void)arg;
-    
+
 #if defined(ENABLE_EXT_RAM) && (ENABLE_EXT_RAM == 1)
     uint32_t freeHeap = tal_system_get_free_heap_size();
+#if defined(ARDUINO_ESP32S3_BREAD_COMPACT_WIFI)
+    uint32_t freePsram = tkl_system_psram_get_free_heap_size();
+#else
     uint32_t freePsram = tal_psram_get_free_heap_size();
+#endif
     PR_INFO("Free heap: %d, Free PSRAM: %d", freeHeap, freePsram);
 #else
     uint32_t freeHeap = tal_system_get_free_heap_size();
@@ -143,7 +149,7 @@ static void dispStatusTimerCallback(TIMER_ID timer_id, void *arg)
 {
     (void)timer_id;
     (void)arg;
-    
+
     // Update WiFi status if changed
     AI_UI_WIFI_STATUS_E currentStatus = getWifiStatus();
     if (currentStatus != gLastWifiStatus) {
@@ -160,7 +166,7 @@ static void dispStatusTimerCallback(TIMER_ID timer_id, void *arg)
 static AI_UI_WIFI_STATUS_E getWifiStatus(void)
 {
     AI_UI_WIFI_STATUS_E wifiStatus = AI_UI_WIFI_STATUS_DISCONNECTED;
-    
+
     // Use Arduino WiFi library
     WF_STATION_STAT_E wfStatus = WiFi.status();
     if (wfStatus == WSS_CONN_SUCCESS || wfStatus == WSS_GOT_IP) {
@@ -168,7 +174,7 @@ static AI_UI_WIFI_STATUS_E getWifiStatus(void)
     } else {
         wifiStatus = AI_UI_WIFI_STATUS_DISCONNECTED;
     }
-    
+
     return wifiStatus;
 }
 

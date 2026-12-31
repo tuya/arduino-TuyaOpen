@@ -15,7 +15,12 @@ The IoT products developed based on TuyaOpen can use the functions of tuya_cloud
 At the same time, TuyaOpen will continue to expand, providing more cloud platform access functions, as well as voice, video, and face recognition functions, and arduino-tuyaopen will also be updated to support more functions.
 
 # Supported chips
-Currently, the project supports T2, T3 and TUYA_T5AI chips.
+This branch provides 41 board entries across T2, T3, T5, LN882H, ESP32, ESP32-C2, ESP32-C3, ESP32-C6 and ESP32-S3.
+
+The packaged BoardCheck, T5AI_Expansion and YourChatBot examples have a `TuyaOptions.h` reference tab. Open **Sketch → Show Sketch Folder** to create or edit `appConfig.json`. See the [editor schema](tools/appConfig.schema.json). Board-specific drivers and wiring are managed by the core.
+
+Install the matching core and vendor packages. Use **Tools → Flash Size / TuyaOpen OTA Layout** on generic boards. Generic ESP32-S3 offers octal, quad or disabled PSRAM and UART0 or USB Serial/JTAG. TyuTool writes ESP firmware. Uploads default to application only. For a blank device select Full image, then switch back. Full uploads overwrite NVS and OTA state. Set **TUYA_PRODUCT_ID** and **PROJECT_VERSION** in the sketch's **appConfig.json**. See the [board and packaging guide (Chinese)](tools/README.md).
+
 | Chip |                          Datasheet                           |
 | :--: | :----------------------------------------------------------: |
 |  T2  | [T2](https://developer.tuya.com/en/docs/iot/T2-U-module-datasheet?id=Kce1tncb80ldq) |
@@ -23,6 +28,8 @@ Currently, the project supports T2, T3 and TUYA_T5AI chips.
 |  TUYA_T5AI  | [TUYA_T5AI](https://developer.tuya.com/en/docs/iot/T5-E1-Module-Datasheet?id=Kdar6hf0kzmfi) |
 |  LN882H  | LN882H|
 | ESP32  | [ESP32](https://www.espressif.com/en/products/socs/esp32/resources) |
+
+All boards include Tuya IoT. See the [Arduino guides](https://github.com/Tuya-Community/TuyaOpen.io/tree/master/docs/hardware/tuya-t5/develop-with-Arduino).
 
 # Supported operating systems
 

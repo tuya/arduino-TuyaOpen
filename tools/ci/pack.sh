@@ -14,7 +14,7 @@
 #   ./pack.sh 1.2.5 arduino     # Package arduino core only
 #
 # Available targets are read from package-config.json:
-#   arduino, t2, t3, t5, ln882h, esp32, enabled, all
+#   arduino, t2, t3, t5, ln882h, esp32, esp32c2, esp32c3, esp32c6, esp32s3, enabled, release, all
 
 set -euo pipefail
 
@@ -42,6 +42,7 @@ for key, plat in config['platforms'].items():
     print(f'  {key:22s} - {plat[\"toolName\"]} ({status})')
 " 2>/dev/null || true
     echo "  enabled                  - All enabled platforms"
+    echo "  release                  - Arduino core + enabled vendor SDKs"
     echo "  all                      - Arduino core + all platforms"
     exit 1
 fi
@@ -80,6 +81,7 @@ echo ""
 python3 "$SCRIPT_DIR/package_release.py" \
     --version "$VERSION" \
     --target "$TARGET" \
+    --checkout-path "$SCRIPT_DIR/../.." \
     --output "$SCRIPT_DIR/output" \
     --log-level "$LOG_LEVEL"
 

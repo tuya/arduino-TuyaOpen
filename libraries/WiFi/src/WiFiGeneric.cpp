@@ -21,8 +21,10 @@
 #include "lwip/dns.h"
 #include "lwip/err.h"
 #include <vector>
+#if !defined(ARDUINO_CHIP_LN882H)
 #include "lwip_netif_address.h"
 #include "net.h"
+#endif
 #include "tal_api.h"
 #include "tkl_wifi.h"
 #include "tal_wifi.h"
@@ -448,10 +450,15 @@ bool WiFiGenericClass::enableAP(bool enable)
 
 bool WiFiGenericClass::setSleep(bool enabled)
 {
+#ifdef ARDUINO_CHIP_esp32
+    extern bool espSetStationSleep(bool);
+    return espSetStationSleep(enabled);
+#else
     if (enabled)
         return tal_wifi_lp_enable();
     else
         return tal_wifi_lp_disable();
+#endif
 }
 
 bool WiFiGenericClass::setDualAntennaConfig(uint8_t gpio_ant1, uint8_t gpio_ant2, wifi_rx_ant_t rx_mode,

@@ -2,7 +2,6 @@
 
 import logging
 import os
-import re
 import subprocess
 import shutil
 import json
@@ -121,9 +120,6 @@ class PackagePlatformT5(PackagePlatform):
         with open(os.path.join(output_path, "include_vendor.txt"), "w") as f:
             f.write("\n".join(vendor_include_list) + "\n")
         return True
-
-    def copy_tuya_kconfig(self, output_path):
-        pass
 
     def copy_assets(self, output_tmp_path, chip, partitions_file):
         build_ninja_path = os.path.join(
@@ -318,34 +314,6 @@ class PackagePlatformT5(PackagePlatform):
             self.vendor_path, "t5_os", "projects", "tuya_app", "config", "bk7258", "configuration.json"
         )
         if not self.copy_assets(output_tmp_path, "bk7258", partitions_file):
-            return False
-
-        tuya_kconfig_src = os.path.join(
-            self.build_app_path, ".build", "include", "tuya_kconfig.h"
-        )
-        tuya_kconfig_dst_dir = os.path.join(
-            output_tmp_path, "platform", "T5AI", "tuyaos", "tuyaos_adapter", "include"
-        )
-        os.makedirs(tuya_kconfig_dst_dir, exist_ok=True)
-        tuya_kconfig_dst = os.path.join(tuya_kconfig_dst_dir, "tuya_kconfig.h")
-
-        if os.path.exists(tuya_kconfig_src):
-            with open(tuya_kconfig_src, "r") as f:
-                content = f.read()
-            content = re.sub(
-                r'(#define\s+PROJECT_VERSION\s+"[^"]+")',
-                r'#ifndef PROJECT_VERSION\n\1\n#endif',
-                content,
-            )
-            content = re.sub(
-                r'(#define\s+TUYA_PRODUCT_ID\s+"[^"]+")',
-                r'#ifndef TUYA_PRODUCT_ID\n\1\n#endif',
-                content,
-            )
-            with open(tuya_kconfig_dst, "w") as f:
-                f.write(content)
-        else:
-            logging.error(f"tuya_kconfig.h not found at {tuya_kconfig_src}")
             return False
 
         if not self.copy_tuya_open(output_tmp_path):

@@ -142,6 +142,8 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
 
     platform_versions = [item.get("version") for item in platforms if isinstance(item, dict)]
     base_versions = [item.get("version") for item in base_platforms if isinstance(item, dict)]
+    if version in base_versions:
+        errors.append(f"Core {version} already published")
     expected_versions = [version] + [item for item in base_versions if item != version]
     if platform_versions != expected_versions:
         errors.append("Generated index must add the requested version first and retain all other platform versions")
@@ -162,10 +164,11 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
     expected_boards = [dict(board) for board in base_platforms[0].get("boards", [])]
     expected_board_names = [board.get("name") for board in expected_boards]
     for platform_config in config.get("platforms", {}).values():
-        board_name = platform_config.get("boardName")
-        if board_name and board_name not in expected_board_names:
-            expected_board_names.append(board_name)
-            expected_boards.append({"name": board_name})
+        for board_name in [platform_config.get("boardName"), *platform_config.get("boardAliases", []),
+                           *platform_config.get("fixedBoards", {})]:
+            if board_name and board_name not in expected_board_names:
+                expected_board_names.append(board_name)
+                expected_boards.append({"name": board_name})
     board_names = [board.get("name") for board in target_platform.get("boards", []) if isinstance(board, dict)]
     if board_names != expected_board_names:
         errors.append("New platform must retain the base boards and add only configured boards")
@@ -189,6 +192,13 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
                 len(expected_dependencies),
             )
             expected_dependencies.insert(insert_at, dependency)
+    for compiler in config.get("toolchains", []):
+        name = compiler["name"]
+        matches = [dep for dep in expected_dependencies if dep["name"] == name]
+        if matches:
+            matches[0]["version"] = compiler["version"]
+        else:
+            expected_dependencies.append({"name": name, "version": compiler["version"], "packager": "tuya_open"})
     if target_platform.get("toolsDependencies") != expected_dependencies:
         errors.append("New platform toolsDependencies do not match the base index and enabled package config")
 
@@ -199,6 +209,11 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
     base_tools_by_key = _index_map(base_tools, tool_key, "base tool", errors)
     expected_tool_keys = set(base_tools_by_key)
     expected_tool_keys.update((name.lower(), tool_version) for name, tool_version, _ in enabled_tools)
+    for compiler in config.get("toolchains", []):
+        key = tool_key(compiler)
+        expected_tool_keys.add(key)
+        if tools_by_key.get(key) != compiler:
+            errors.append(f"Toolchain {key} must match the pinned archives and checksums")
     if set(tools_by_key) != expected_tool_keys:
         errors.append("Generated index must retain existing tools and include each enabled tool version")
 
@@ -219,7 +234,14 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
     required_artifacts = [expected_core_name]
     for tool_name, tool_version, platform_config in enabled_tools:
         archive_type = platform_config.get("archiveType", "tar.bz2")
-        required_artifacts.append(f"{tool_name}-{tool_version}.{archive_type}")
+        filename = f"{tool_name}-{tool_version}.{archive_type}"
+        if (tool_name.lower(), tool_version) in base_tools_by_key:
+            if filename in manifest_by_name:
+                errors.append(f"Cannot replace published vendor {filename}")
+        else:
+            required_artifacts.append(filename)
+    for extra in manifest_by_name.keys() - set(required_artifacts):
+        errors.append(f"Unexpected release artifact: {extra}")
     for artifact_name in required_artifacts:
         artifact = manifest_by_name.get(artifact_name)
         if artifact is None:
@@ -273,7 +295,8 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
 
         template_tool = next(
             (entry for entry in base_tools if entry.get("name", "").lower() == tool_name.lower()),
-            base_tools[0] if base_tools else {},
+            {"systems": [{"host": host} for host in ("x86_64-linux-gnu", "x86_64-cygwin",
+                                                   "arm64-apple-darwin", "x86_64-apple-darwin")]},
         )
         expected_hosts = [system.get("host") for system in template_tool.get("systems", [])]
         systems = tool.get("systems", [])
@@ -295,10 +318,7 @@ def validate_index_data(index, version, manifest, base_index, config, owner, rep
                 if system.get(field) != expected_value:
                     errors.append(f"Tool {tool_name} {tool_version} system {field} does not match release manifest")
 
-    enabled_keys = {(name.lower(), tool_version) for name, tool_version, _ in enabled_tools}
     for key, base_tool in base_tools_by_key.items():
-        if key in enabled_keys:
-            continue
         if tools_by_key.get(key) != base_tool:
             errors.append(f"Existing tool {base_tool.get('name')} {base_tool.get('version')} was unexpectedly modified")
 

@@ -2,6 +2,8 @@
 # packager/packager.py
 
 import os
+import json
+from pathlib import Path
 import shutil
 import logging
 import platform
@@ -11,7 +13,7 @@ from .chip_info import chip_info_class
 from .packager_t2 import get_qio_binary_t2
 from .packager_t3_t5 import get_qio_binary_t3_t5
 from .packager_ln882h import get_qio_binary_ln882h
-from .packager_esp32 import get_qio_binary_esp32
+from .packager_esp32 import get_qio_binary_esp32, esptool, flash_profile, upload_manifest
 
 class packager_class():
     def __init__(self, chip, board, compiler_path, tools_path, output_path, sketch_name, sketch_version):
@@ -20,24 +22,14 @@ class packager_class():
     def elf_to_binary(self):
         # .elf -> .bin tool
         objcopy_tool = ''
-        if self.chip_info.chip == 'esp32':
-            if platform.system() == 'Linux':
-                objcopy_tool = os.path.join(self.chip_info.tools_path, 'linux', 'esptool')
-            elif platform.system() == 'Windows':
-                objcopy_tool = os.path.join(self.chip_info.tools_path, 'windows', 'esptool')
-            elif platform.system() == 'Darwin':
-                mac_arch = platform.machine()
-                logging.info(f"MAC machine is: {mac_arch}")
-                objcopy_tool = os.path.join(self.chip_info.tools_path, 'mac', mac_arch, 'esptool')
-            else:
-                logging.error(f"Unknown OS: {platform.system()}")
-                return False
+        if self.chip_info.chip.startswith("esp32"):
+            objcopy_tool = esptool(self.chip_info.esp_tools)
         else:
             objcopy_tool = os.path.join(self.chip_info.compiler_path, 'bin', 'arm-none-eabi-objcopy')
         elf_file = os.path.join(self.chip_info.output_path, self.chip_info.sketch_name + '.elf')
         bin_file = os.path.join(self.chip_info.output_path, self.chip_info.sketch_name + '.bin')
 
-        if platform.system() == 'Windows':
+        if platform.system() == 'Windows' and not objcopy_tool.endswith('.exe'):
             objcopy_tool += '.exe'
 
         if not os.path.exists(objcopy_tool):
@@ -49,10 +41,11 @@ class packager_class():
             return False
 
         objcopy_command = []
-        if self.chip_info.chip == 'esp32':
-            # TODO: flash_freq and flash_size should be configurable
-            bin_file = os.path.join(self.chip_info.output_path, self.chip_info.sketch_name + '_app.bin')
-            objcopy_command = [objcopy_tool, '--chip', 'esp32', 'elf2image', '--flash_mode', 'dio', '--flash_freq', '40m', '--flash_size', '4MB', '--elf-sha256-offset', '0xb0', '--min-rev-full', '0', '--max-rev-full', '399', '-o', bin_file, elf_file]
+        if self.chip_info.chip.startswith("esp32"):
+            info = self.chip_info
+            bin_file = os.path.join(info.output_path, info.sketch_name + '_app.bin')
+            objcopy_command = [objcopy_tool, '--chip', info.chip, 'elf2image',
+                               *flash_profile(info)["elf2image"], '-o', bin_file, elf_file]
         else:
             objcopy_command = [objcopy_tool, '-O', 'binary', elf_file, bin_file]
         logging.debug("objcopy_command: " + ' '.join(objcopy_command))
@@ -72,7 +65,7 @@ class packager_class():
             return get_qio_binary_t3_t5(self.chip_info)
         elif self.chip_info.chip == 'ln882h':
             return get_qio_binary_ln882h(self.chip_info)
-        elif self.chip_info.chip == 'esp32':
+        elif self.chip_info.chip.startswith("esp32"):
             return get_qio_binary_esp32(self.chip_info)
         else:
             return False
@@ -86,5 +79,10 @@ class packager_class():
             os.remove(arduino_upload_binary)
 
         shutil.copy2(self.chip_info.bin_file_QIO, arduino_upload_binary)
+        info = self.chip_info
+        if info.chip.startswith("esp32"):
+            metadata = upload_manifest(Path(info.bin_file_QIO).read_bytes(), info.chip,
+                                       info.board, info.flash_mb, info.tools_path, info.console)
+            Path(arduino_upload_binary).with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
 
         return True

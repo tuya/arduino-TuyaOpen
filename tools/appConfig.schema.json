@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TuyaOpen Arduino sketch",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "TUYA_PRODUCT_ID": {
+      "description": "Product ID supplied by the sketch. Do not put device secrets here.",
+      "type": "string", "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "PROJECT_VERSION": {
+      "description": "Firmware version in X.Y.Z format.",
+      "type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$", "default": "1.0.0"
+    },
+    "hardware": {
+      "description": "TUYA_T5AI_BOARD only. Leave fixed wiring to the board variant.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "display": {
+          "description": "35565 LCD, one or two eye displays, OLED or no screen.",
+          "enum": ["ili9488", "st7735s", "dual-st7735s", "ssd1306", "none"],
+          "default": "ili9488"
+        },
+        "touch": {
+          "description": "GT1151 is enabled by default on ili9488 only.",
+          "type": "boolean"
+        },
+        "camera": {
+          "description": "DVP sensor. true selects gc2145, false disables it. ov2640 is experimental.",
+          "enum": ["gc2145", "ov2640", "none", true, false], "default": "gc2145"
+        }
+      },
+      "if": {"required": ["display"], "properties": {"display": {"not": {"const": "ili9488"}}}},
+      "then": {"properties": {"touch": {"const": false}}}
+    },
+    "defines": {
+      "description": "T5/T5AI UI selection. Omit TUYA_AI_UI for headless mode.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "TUYA_AI_UI": {
+          "description": "Defaults to WeChat. SSD1306 selects OLED automatically. USER is custom LVGL.",
+          "enum": ["BOT_UI_WECHAT", "BOT_UI_CHATBOT", "BOT_UI_OLED", "BOT_UI_USER"]
+        }
+      }
+    },
+    "resources": {
+      "description": "T5/T5AI only. Omit to retain SDK defaults. Select only resources needed at runtime.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "languages": {
+          "description": "Local UI languages.",
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"$ref": "#/definitions/locale"}, "default": ["zh-CN"]
+        },
+        "defaultLanguage": {"description": "One selected language. Defaults to the first.", "$ref": "#/definitions/locale"},
+        "audio": {
+          "description": "Subset of languages for prompts. [] disables prompts.",
+          "type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/locale"}
+        },
+        "fonts": {
+          "description": "Text fonts available to the application.",
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"$ref": "#/definitions/font"}, "default": ["puhui_18_2"]
+        },
+        "defaultFont": {"description": "One selected font. Defaults to the first.", "$ref": "#/definitions/font"}
+      }
+    }
+  },
+  "definitions": {
+    "locale": {"enum": ["zh-CN", "en-US"]},
+    "font": {"enum": ["puhui_14_1", "puhui_16_2", "puhui_16_4", "puhui_18_2", "puhui_20_2", "puhui_20_4", "puhui_30_4"]},
+    "display": {
+      "required": ["hardware"],
+      "properties": {"hardware": {"required": ["display"]}}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"$ref": "#/definitions/display"},
+      "then": {
+        "if": {"properties": {"hardware": {"properties": {"display": {"const": "none"}}}}},
+        "then": {"properties": {"defines": {"not": {"required": ["TUYA_AI_UI"]}}}},
+        "else": {
+          "if": {"properties": {"hardware": {"properties": {"display": {"const": "ssd1306"}}}}},
+          "then": {"properties": {"defines": {"properties": {"TUYA_AI_UI": {"enum": ["BOT_UI_OLED", "BOT_UI_USER"]}}}}},
+          "else": {"properties": {"defines": {"properties": {"TUYA_AI_UI": {"not": {"const": "BOT_UI_OLED"}}}}}}
+        }
+      }
+    }
+  ]
+}

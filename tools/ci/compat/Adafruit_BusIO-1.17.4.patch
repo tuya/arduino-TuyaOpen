@@ -1,0 +1,7 @@
+--- a/Adafruit_SPIDevice.h
++++ b/Adafruit_SPIDevice.h
+@@ -60,3 +60,3 @@
+
+-#elif defined(__MBED__) || defined(__ZEPHYR__)
++#elif defined(__MBED__) || defined(__ZEPHYR__) || defined(ARDUINO_ARCH_TUYA_OPEN)
+ // Boards based on RTOS cores like mbed or Zephyr are not going to expose the
